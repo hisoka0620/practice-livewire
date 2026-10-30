@@ -347,8 +347,9 @@ test("returns more link content as an HTML object, not escaped text", () => {
 // area when eventMaxStack collapses the overflow. The moreLinkDidMount hook
 // must reposition it as a compact badge that shares the chip row: keep the
 // inline `top` (the collision-slot anchor that keeps separate collision
-// clusters' badges apart), clear only the inline `bottom` stretch, and narrow
-// the chip whose harness would sit under the badge.
+// clusters' badges apart) and clear only the inline `bottom` stretch. The
+// chip narrowing is NOT done here — it belongs to refreshMoreOverlayBadges,
+// which the badge observer re-runs after every in-place patch.
 test("repositions the week view more-link as a chip-row overlay badge", () => {
     const options = createCalendarOptions({
         userTimeZone: "America/Los_Angeles",
@@ -408,8 +409,8 @@ test("repositions the week view more-link as a chip-row overlay badge", () => {
     assert.equal(el.style.left, "auto");
     assert.equal(el.style.height, "auto");
     assert.equal(el.style.width, "auto");
-    // The chip under the badge was narrowed to free the badge's room
-    assert.equal(harness.style.right, "calc(0% + 30px)");
+    // Placement only: the chip is narrowed later by refreshMoreOverlayBadges
+    assert.equal(harness.style.right, "0%");
 });
 
 test("does not reposition the month view more-link", () => {
