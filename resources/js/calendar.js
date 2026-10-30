@@ -8,7 +8,10 @@ import {
 } from "./calendar/layout";
 import { createLoadingState } from "./calendar/loading-state";
 import { registerCalendarCommitLoadingHook } from "./calendar/commit-hook";
-import { processEventsByView } from "./calendar/event-utils";
+import {
+    observeMoreOverlayBadges,
+    processEventsByView,
+} from "./calendar/event-utils";
 import {
     createCalendarOptions,
     createEventTooltipController,
@@ -47,6 +50,7 @@ export default (wire) => ({
     _calendarEl: null,
     _onCalendarMouseDown: null,
     _layoutResizeObserver: null, // ResizeObserver watching the toolbar height (reflects --fc-header-height)
+    _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and chip narrowing
     _eventTooltipController: null,
     contextMenu: {
         visible: false,
@@ -121,6 +125,8 @@ export default (wire) => ({
         }
         this.removeCalendarMouseDownListener();
         this._layoutResizeObserver?.disconnect();
+        this._moreBadgeObserver?.disconnect();
+        this._moreBadgeObserver = null;
         this.flatPickr?.destroy();
         this.calendar?.destroy();
         this._eventTooltipController?.destroy();
@@ -196,6 +202,8 @@ export default (wire) => ({
         this._eventTooltipController?.destroy();
         this._eventTooltipController = null;
         this.removeCalendarMouseDownListener();
+        this._moreBadgeObserver?.disconnect();
+        this._moreBadgeObserver = null;
 
         // While the context menu is open, swallow the click that closes it
         // during the capture phase of mousedown, so it never reaches
@@ -328,6 +336,12 @@ export default (wire) => ({
             }),
         );
 
+        // Watch FullCalendar's DOM patches before the first render: it
+        // re-applies inline styles in place without re-running mount hooks
+        // (there is no moreLinkDidUpdate), which would drop the "+N more"
+        // badge placement and the chip narrowing around it. The observer
+        // re-applies them in a rAF callback, before the frame is painted.
+        this._moreBadgeObserver = observeMoreOverlayBadges(calendarEl);
         this.calendar.render();
         // Right after the first render, start watching the header height and attach the overlay to the harness
         this.observeCalendarLayout();

@@ -237,6 +237,10 @@ export function createCalendarOptions({
         moreLinkContent: (args) => ({
             html: `+${args.num}<span class="fc-more-link-label"> more</span>`,
         }),
+        // Placement only: the chip narrowing that frees the badge's room is
+        // recomputed by the badge observer wired in calendar.js, because this
+        // mount-only hook does not re-run when FullCalendar patches the link
+        // in place (there is no moreLinkDidUpdate hook).
         moreLinkDidMount: (info) => positionMoreOverlayBadge(info.el),
         eventOrder: (firstEvent, secondEvent) => {
             const priorityRank = {
