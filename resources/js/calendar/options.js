@@ -3,6 +3,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import tippy from "tippy.js";
 import { formatEventTimeParts, formatTooltipDeadline } from "./date-utils.js";
+import { positionMoreOverlayBadge } from "./event-utils.js";
 
 export const MOBILE_CALENDAR_MAX_WIDTH = 639;
 export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
@@ -236,6 +237,7 @@ export function createCalendarOptions({
         moreLinkContent: (args) => ({
             html: `+${args.num}<span class="fc-more-link-label"> more</span>`,
         }),
+        moreLinkDidMount: (info) => positionMoreOverlayBadge(info.el),
         eventOrder: (firstEvent, secondEvent) => {
             const priorityRank = {
                 high: 3,

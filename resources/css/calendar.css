@@ -526,18 +526,60 @@
 }
 
 /* ============================================================
-   timeGridWeek: free the "+N more" box height from FullCalendar's
-   inline styles (top/bottom) and fix it to a compact size
+   timeGridWeek: the "+N more" link becomes a compact badge that
+   shares the chip row of its own collision slot.
+
+   FullCalendar stretches the link across the hidden events' whole
+   time range with inline `top`/`bottom`, covering the lane chips.
+   moreLinkDidMount (event-utils.js) keeps the inline `top` — it
+   anchors the badge to the start of its own collision slot, so
+   separate collision clusters in one day keep separate badges —
+   drops the `bottom` stretch, and narrows the chips that would
+   sit under the badge so it fits at the row's right edge.
+
+   Sharing the chip row keeps the badge inside its own hour band:
+   a badge pushed below the chips would spill past the next hour
+   grid line whenever the deadline is not aligned to the hour
+   (e.g. 11:30), because the chips already fill the top 22px of
+   the ~50px band. The !important below guards the `bottom` drop:
+   FullCalendar re-applies its inline styles when it patches an
+   existing link in place (e.g. a fourth event joins the same
+   collision group), and only !important beats an inline style
+   (same pattern as the .fc-popover rules).
    ============================================================ */
 #task-calendar .fc-timeGridWeek-view .fc-timegrid-more-link.fc-more-link {
-    height: 1.6rem; /* Adjusted preferred height */
+    position: absolute;
+    right: 0;
+    /* The app is LTR-only; `left: auto` also defeats FullCalendar's RTL rule */
+    left: auto;
+    width: auto;
+    height: auto;
+    /* !important: FullCalendar writes `bottom` as an inline style that
+       stretches the link over the hidden events' time range */
+    bottom: auto !important;
     margin: 0;
-    padding: 0;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    max-width: 50%;
+    overflow: hidden;
 }
 
-/* Sticky is no longer needed once the height is fixed, so unset it */
+/* Badge typography lives on the inner element, keeping the outer link a
+   pure positioning box (FullCalendar sizes it at 0.85em for slot math). */
 #task-calendar .fc-timeGridWeek-view .fc-timegrid-more-link-inner.fc-sticky {
     position: static;
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Keep " more" for assistive tech while the badge stays compact: sr-only
+   hides it visually without removing it from the accessibility tree. */
+#task-calendar .fc-timeGridWeek-view .fc-more-link-label {
+    @apply sr-only;
 }
 
 /* ============================================================
