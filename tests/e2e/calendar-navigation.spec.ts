@@ -1228,6 +1228,141 @@ test("keeps week chips visible beside the +N more overlays", async ({
     await chipDialog.getByRole("button", { name: "Close modal" }).click();
 });
 
+test("keeps the +N more badge usable in narrow week columns", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 768, height: 1000 });
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await signInAndOpenCalendar(page);
+
+    // Sep 30 — a day of the displayed week that no other spec creates tasks
+    // on (the seeder and the other specs take Oct 1-3), so parallel workers
+    // never add badges to this column. Three mid-hour deadlines (11:30):
+    // eventMaxStack 2 folds one event into a "+1 more" badge, and at this
+    // width a day column is ~85px, so the 28px chip floor frees less room
+    // than the badge needs — the documented partial-overlap fallback. The
+    // badge must then stay off the chip's priority dot, and the chip must
+    // stay clickable and expose its full title through its hover tooltip.
+    const prefix = "Narrow badge event";
+    for (const suffix of ["one", "two", "three"]) {
+        await page.getByRole("button", { name: "Create Task" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByLabel("Title").fill(`${prefix} ${suffix}`);
+        await dialog.getByLabel("Deadline").fill("2026-09-30T11:30");
+        const creation = page.waitForResponse((response) =>
+            response.url().includes("/livewire/update"),
+        );
+        await dialog.getByRole("button", { name: "Create" }).click();
+        await creation;
+        await expect(dialog).toBeHidden();
+    }
+
+    await page.locator(".fc-timeGridWeek-button").click();
+    await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
+
+    const clusterChip = page
+        .locator("#task-calendar .fc-timegrid-event")
+        .filter({ hasText: prefix })
+        .first();
+    await expect(clusterChip).toBeVisible();
+
+    const column = clusterChip.locator("xpath=ancestor::td[1]");
+    const moreLinks = column.locator(".fc-timegrid-more-link");
+    await expect(moreLinks).toHaveCount(1);
+
+    const badge = moreLinks.first();
+    const geometry = await badge.evaluate((badgeEl) => {
+        const columnEl = badgeEl.closest("td");
+        const badgeRect = badgeEl.getBoundingClientRect();
+        const chipRects = Array.from(
+            columnEl.querySelectorAll(".fc-timegrid-event"),
+        ).map((chipEl) => chipEl.getBoundingClientRect());
+        const narrowedAmounts = Array.from(
+            columnEl.querySelectorAll(
+                ".fc-timegrid-event-harness[data-badge-original-right]",
+            ),
+        ).map((harnessEl) => {
+            const match = /([\d.]+)px\)$/.exec(harnessEl.style.right ?? "");
+            return match ? parseFloat(match[1]) : 0;
+        });
+        const overlap = (a, b) =>
+            Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+                Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) >
+            0.5;
+        return {
+            badgeTop: badgeRect.top,
+            badgeHeight: badgeRect.height,
+            badgeWidth: badgeRect.width,
+            columnWidth: columnEl.getBoundingClientRect().width,
+            chipTop: Math.min(...chipRects.map((rect) => rect.top)),
+            chipWidths: chipRects.map((rect) => rect.width),
+            narrowedAmounts,
+            dotCoveredByBadge: Array.from(
+                columnEl.querySelectorAll(
+                    ".fc-timegrid-event .fc-priority-dot",
+                ),
+            ).some((dotEl) => overlap(dotEl.getBoundingClientRect(), badgeRect)),
+        };
+    });
+
+    // The badge shares its cluster's chip row and stays inside the hour band
+    expect(Math.abs(geometry.badgeTop - geometry.chipTop)).toBeLessThanOrEqual(3);
+    expect(geometry.badgeHeight).toBeLessThanOrEqual(24);
+    expect(geometry.badgeWidth / geometry.columnWidth).toBeLessThanOrEqual(0.5);
+
+    // Narrow-column fallback: the 28px chip floor frees less room than the
+    // badge needs, so the badge partially overlaps the narrowed chip — but
+    // the narrowing is still capped at what the badge needs and never
+    // crushes a chip below the floor
+    expect(geometry.narrowedAmounts.length).toBeGreaterThan(0);
+    const narrowedAmount = Math.max(...geometry.narrowedAmounts);
+    expect(narrowedAmount).toBeGreaterThan(0);
+    expect(narrowedAmount).toBeLessThanOrEqual(geometry.badgeWidth + 3);
+    for (const chipWidth of geometry.chipWidths) {
+        expect(chipWidth).toBeGreaterThanOrEqual(27.5);
+    }
+    // The partial overlap never reaches the chip's priority dot
+    expect(geometry.dotCoveredByBadge).toBe(false);
+
+    // The badge still opens the popover listing the cluster's hidden event
+    await badge.click();
+    const popover = page.locator("#task-calendar .fc-popover");
+    await expect(popover).toBeVisible();
+    await expect(popover.locator(".fc-event-title")).toHaveCount(1);
+    await popover.locator(".fc-event-title").first().click();
+    const detailDialog = page.getByRole("dialog");
+    await expect(detailDialog).toBeVisible();
+    await detailDialog.getByRole("button", { name: "Close modal" }).click();
+
+    // Close the popover before interacting with the chips again
+    await page.locator(".fc-toolbar-title").click();
+    await expect(popover).toBeHidden();
+
+    // The narrowed chip stays clickable at its uncovered left edge
+    const narrowedChip = page
+        .locator(
+            "#task-calendar .fc-timegrid-event-harness[data-badge-original-right] .fc-timegrid-event",
+        )
+        .filter({ hasText: prefix });
+    await expect(narrowedChip).toHaveCount(1);
+    await narrowedChip.click({ position: { x: 8, y: 11 } });
+    const chipDialog = page.getByRole("dialog");
+    await expect(chipDialog).toBeVisible();
+    await chipDialog.getByRole("button", { name: "Close modal" }).click();
+
+    // Even visually truncated by the badge overlap, the chip exposes its
+    // full title through the hover tooltip
+    const chipTitle =
+        (await narrowedChip.locator(".fc-event-title").textContent())?.trim() ??
+        "";
+    await narrowedChip.hover({ position: { x: 8, y: 11 } });
+    const tooltip = page.locator(".tippy-box");
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip.locator("strong")).toHaveText(chipTitle);
+});
+
 async function localStorageView(page: Page) {
     return page.evaluate(() => localStorage.getItem("calendarView"));
 }
