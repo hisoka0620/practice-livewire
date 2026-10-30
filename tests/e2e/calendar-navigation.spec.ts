@@ -1099,6 +1099,135 @@ test("drops the week chip time before the title in narrow lanes", async ({
     }
 });
 
+test("keeps week chips visible beside the +N more overlays", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await signInAndOpenCalendar(page);
+
+    // Two independent collision clusters on Oct 3 — a day no other spec
+    // creates tasks on, so the column holds exactly these two groups even
+    // while the suite runs its files in parallel (the Oct 1/2 deadlines are
+    // taken by the seeder and the other specs). Three deadlines at 11:30
+    // and three at 15:30 — deliberately mid-hour, the hard case: eventMaxStack
+    // 2 folds one event of each cluster into its own "+N more" badge, and a
+    // badge pushed below the chips would spill into the next hour band.
+    // Which event gets hidden is not deterministic, so the assertions anchor
+    // on the clusters' visible chips, never on a specific title.
+    const clusters = [
+        { prefix: "Week overlay event", deadline: "2026-10-03T11:30" },
+        { prefix: "Stacked cluster", deadline: "2026-10-03T15:30" },
+    ];
+    for (const cluster of clusters) {
+        for (const suffix of ["one", "two", "three"]) {
+            await page.getByRole("button", { name: "Create Task" }).click();
+            const dialog = page.getByRole("dialog");
+            await dialog.getByLabel("Title").fill(`${cluster.prefix} ${suffix}`);
+            await dialog.getByLabel("Deadline").fill(cluster.deadline);
+            const creation = page.waitForResponse((response) =>
+                response.url().includes("/livewire/update"),
+            );
+            await dialog.getByRole("button", { name: "Create" }).click();
+            await creation;
+            await expect(dialog).toBeHidden();
+        }
+    }
+
+    await page.locator(".fc-timeGridWeek-button").click();
+    await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
+
+    const chipA = page
+        .locator("#task-calendar .fc-timegrid-event")
+        .filter({ hasText: "Week overlay event" })
+        .first();
+    const chipB = page
+        .locator("#task-calendar .fc-timegrid-event")
+        .filter({ hasText: "Stacked cluster" })
+        .first();
+    await expect(chipA).toBeVisible();
+    await expect(chipB).toBeVisible();
+
+    const column = chipA.locator("xpath=ancestor::td[1]");
+    const moreLinks = column.locator(".fc-timegrid-more-link");
+    await expect(moreLinks).toHaveCount(2);
+
+    // Each badge is a compact overlay sharing its own cluster's chip row,
+    // not the full-width strip: it fits within half the day column, aligns
+    // with the chip row of its own collision slot (never covering a chip or
+    // its trigger — the chip under it is narrowed instead), does not overlap
+    // any chip, and stays inside its own hour band even for mid-hour
+    // deadlines. The two badges stay far apart instead of stacking at the
+    // day column's top, which would hide one of them behind the other.
+    const geometry = await moreLinks.first().evaluate((badgeEl) => {
+        const columnEl = badgeEl.closest("td");
+        const columnWidth = columnEl.getBoundingClientRect().width;
+        const clusterTop = (title) =>
+            Array.from(columnEl.querySelectorAll(".fc-timegrid-event"))
+                .find((chip) => chip.textContent.includes(title))
+                ?.getBoundingClientRect().top ?? null;
+        const topA = clusterTop("Week overlay event");
+        const topB = clusterTop("Stacked cluster");
+        const chipRects = Array.from(
+            columnEl.querySelectorAll(".fc-timegrid-event"),
+        ).map((chipEl) => chipEl.getBoundingClientRect());
+        const overlap = (a, b) =>
+            Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+                Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) >
+            0.5;
+        const badges = Array.from(
+            columnEl.querySelectorAll(".fc-timegrid-more-link"),
+        )
+            .map((badge) => badge.getBoundingClientRect())
+            .sort((first, second) => first.top - second.top)
+            .map((badgeRect) => ({
+                top: badgeRect.top,
+                height: badgeRect.height,
+                widthRatio: badgeRect.width / columnWidth,
+                intersectsChip: chipRects.some((chipRect) =>
+                    overlap(badgeRect, chipRect),
+                ),
+            }));
+        return { badges, topA, topB };
+    });
+
+    expect(geometry.topA).not.toBeNull();
+    expect(geometry.topB).not.toBeNull();
+    expect(geometry.badges).toHaveLength(2);
+    // Each badge shares its own cluster's chip row (aligned with the chips,
+    // not pushed 24px below them — that would cross the next hour line)
+    expect(Math.abs(geometry.badges[0].top - geometry.topA)).toBeLessThanOrEqual(3);
+    expect(Math.abs(geometry.badges[1].top - geometry.topB)).toBeLessThanOrEqual(3);
+    expect(geometry.badges[1].top - geometry.badges[0].top).toBeGreaterThan(40);
+    for (const badge of geometry.badges) {
+        expect(badge.height).toBeLessThanOrEqual(24);
+        expect(badge.widthRatio).toBeLessThanOrEqual(0.5);
+        expect(badge.intersectsChip).toBe(false);
+    }
+
+    // Clicking a badge opens a popover listing that cluster's hidden event,
+    // and the hidden event stays reachable through it
+    await moreLinks.first().click();
+    const popover = page.locator("#task-calendar .fc-popover");
+    await expect(popover).toBeVisible();
+    await expect(popover.locator(".fc-event-title")).toHaveCount(1);
+    await popover.locator(".fc-event-title").first().click();
+    const detailDialog = page.getByRole("dialog");
+    await expect(detailDialog).toBeVisible();
+    await detailDialog.getByRole("button", { name: "Close modal" }).click();
+
+    // Close the popover before clicking the chip underneath it
+    await page.locator(".fc-toolbar-title").click();
+    await expect(popover).toBeHidden();
+
+    // A visible chip is still clickable (not blocked by the overlay badges)
+    await chipA.locator(".fc-event-title").click();
+    const chipDialog = page.getByRole("dialog");
+    await expect(chipDialog).toBeVisible();
+    await chipDialog.getByRole("button", { name: "Close modal" }).click();
+});
+
 async function localStorageView(page: Page) {
     return page.evaluate(() => localStorage.getItem("calendarView"));
 }
