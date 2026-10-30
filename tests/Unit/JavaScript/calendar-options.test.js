@@ -342,3 +342,109 @@ test("returns more link content as an HTML object, not escaped text", () => {
         '+5<span class="fc-more-link-label"> more</span>',
     );
 });
+
+// FullCalendar's timeGridWeek more-link stretches across the visible event
+// area when eventMaxStack collapses the overflow. The moreLinkDidMount hook
+// must reposition it as a compact badge that shares the chip row: keep the
+// inline `top` (the collision-slot anchor that keeps separate collision
+// clusters' badges apart), clear only the inline `bottom` stretch, and narrow
+// the chip whose harness would sit under the badge.
+test("repositions the week view more-link as a chip-row overlay badge", () => {
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    });
+
+    assert.equal(typeof options.moreLinkDidMount, "function");
+
+    const harness = { style: { right: "0%" } };
+    const chip = {
+        style: {},
+        closest(selector) {
+            return selector === ".fc-timegrid-event-harness" ? harness : null;
+        },
+        getBoundingClientRect() {
+            // Right-lane chip under the badge (badge rect: left 120..148)
+            return { left: 74, right: 148, top: 100, bottom: 122, width: 74, height: 22 };
+        },
+    };
+    const el = {
+        style: {
+            top: "575px",
+            bottom: "573px",
+            position: "",
+            right: "",
+            left: "",
+            height: "",
+            width: "",
+            removeProperty(prop) {
+                delete this[prop];
+            },
+        },
+        closest(selector) {
+            return selector === ".fc-timeGridWeek-view" ? this : null;
+        },
+        parentElement: {
+            querySelectorAll(selector) {
+                return selector === ".fc-timegrid-event" ? [chip] : [];
+            },
+        },
+        getBoundingClientRect() {
+            return { left: 120, right: 148, top: 100, bottom: 122, width: 28, height: 22 };
+        },
+    };
+
+    options.moreLinkDidMount({ el });
+
+    assert.equal(el.style.position, "absolute");
+    // The inline top is FullCalendar's collision-slot anchor: it must survive
+    assert.equal(el.style.top, "575px");
+    assert.equal(el.style.bottom, undefined);
+    assert.equal(el.style.right, "0");
+    assert.equal(el.style.left, "auto");
+    assert.equal(el.style.height, "auto");
+    assert.equal(el.style.width, "auto");
+    // The chip under the badge was narrowed to free the badge's room
+    assert.equal(harness.style.right, "calc(0% + 30px)");
+});
+
+test("does not reposition the month view more-link", () => {
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    });
+
+    assert.equal(typeof options.moreLinkDidMount, "function");
+
+    const el = {
+        style: {
+            top: "550px",
+            bottom: "530px",
+            position: "",
+            right: "",
+            left: "",
+            height: "",
+            width: "",
+            removeProperty(prop) {
+                delete this[prop];
+            },
+        },
+        closest(selector) {
+            return null;
+        },
+    };
+
+    options.moreLinkDidMount({ el });
+
+    assert.equal(el.style.top, "550px");
+    assert.equal(el.style.bottom, "530px");
+    assert.equal(el.style.position, "");
+});
