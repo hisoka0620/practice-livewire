@@ -1,0 +1,110 @@
+# Mobile Real-Device Manual QA Checklist
+
+Manual verification checklist for the calendar view on physical mobile
+devices. All automated coverage (Pest, Playwright E2E) runs against a
+fixed-viewport emulation; the items below cover what emulation cannot
+reproduce. Run this checklist once per significant calendar UI change.
+
+## Why a real device is required
+
+Playwright emulation cannot reproduce:
+
+| Gap | Why it matters |
+| --- | --- |
+| iOS Safari dynamic viewport | The address bar expands/collapses during use, changing the viewport height while the calendar is mounted. Affects `getCalendarHeight()` and the bottom-sheet popover placement. |
+| Real font metrics | The measured "+N more" label widths (worst case "+99 more" ≈ 63.5px, hide threshold 65px row width, display boundary ≈ 528px viewport) were taken with headless Chromium fonts. Device fonts (San Francisco) may differ, and the ~2px slack is thin. |
+| Real touch | `hasTouch` synthesizes the event sequence but not finger hit areas, sticky hover states, or double-tap zoom. |
+| Orientation change | Emulation substitutes `setViewportSize`; real rotation triggers relayout plus address-bar movement. Rotation is also the only way to cross the container-query boundaries on a fixed-width phone (portrait 390px → hidden side, landscape 844px → visible side for both the ≈528px label boundary and the 639px view-switch boundary). |
+
+## Setup
+
+1. Serve the app on the LAN: `php artisan serve --host=0.0.0.0 --port=8017`,
+   then open `http://<mac-lan-ip>:8017` on the phone (same Wi-Fi).
+2. Prepare test data by hand:
+   - Section A: 5–6 tasks on one date (e.g. Oct 6, 10:00) to surface a
+     "+N more" link in month view.
+   - Section B: two tasks 5 minutes apart, plus enough tasks to fold one
+     into a "+1 more" badge (eventMaxStack 2).
+3. Budget: 15–30 minutes for all sections.
+
+**Out of scope:** Web Push on a real device. Push requires a secure
+context, which plain HTTP on a LAN does not provide — testing it needs a
+tunnel (ngrok/expose) and is tracked separately.
+
+## Recording results
+
+For every item record: OK / NG, a screenshot, device model, OS and Safari
+version, orientation, and `window.innerWidth` at the time. The width and
+orientation are required for any NG — boundary bugs are diagnosed from
+them.
+
+## A. Month view "+N more" label (container-query boundary)
+
+The label visibility is driven by a container query on the link's row
+wrapper (`.fc-daygrid-day-bottom`): hidden while the row is under 65px
+(the widest realistic label, "+99 more", measures ≈63.5px), visible above.
+On a month grid the row is (viewport − chrome) / 7 − 5, so the boundary
+sits near a 528px viewport.
+
+- [ ] **A1. Portrait (390px)** — the more-link shows "+N" only (no
+      " more" suffix) and does not bleed into the adjacent cell.
+- [ ] **A2. Rotate to landscape (844px)** — the label switches to the
+      full "+N more" form (rotation crosses the ≈528px boundary).
+- [ ] **A3. Rotate back to portrait** — the label returns to "+N" only
+      (the container query re-evaluates in both directions).
+- [ ] **A4. Tap the "+N" link** — the popover opens and every folded
+      event is reachable.
+- [ ] **A5. iPad (768px)** — the full label renders and stays inside its
+      cell (this is the real-font check of the 65px threshold).
+
+## B. Week view chips and badges (P1–P4) — iPad or phone landscape (>639px)
+
+- [ ] **B1. Chip height ≈22px** — the content (dot / time / title / ⋮)
+      stays inside the chip box.
+- [ ] **B2. Narrow lanes** — two deadlines 5 minutes apart render side by
+      side; with the time notation dropped, the dot and title remain
+      visible and inside the chip.
+- [ ] **B3. Badge placement** — the "+1 more" badge (eventMaxStack 2)
+      wraps below the chips and does not spill into the next hour band.
+- [ ] **B4. Re-render reapply (P3 observer)** — after a filter change or
+      task creation re-renders the calendar, the badge placement and chip
+      narrowing are re-applied and do not drift.
+- [ ] **B5. Tablet 768px** — the partial overlap between the badge and
+      the narrowed chip never reaches the dot.
+
+## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
+
+- [ ] **C1. Portrait (390px)** — month view is forced; the week button is
+      hidden.
+- [ ] **C2. Rotate to landscape (844px)** — the week button appears and
+      month/week switching works.
+- [ ] **C3. Rotate back to portrait while in week view** — the calendar
+      returns to month view without a broken layout (six-week fit, no
+      clipped rows).
+- [ ] **C4. Reload** — after a reload in portrait, localStorage restores
+      month view (the week selection is not restored into an impossible
+      state).
+
+## D. Popover (bottom sheet)
+
+- [ ] **D1. Scrolling** — on a dense day the popover body scrolls and the
+      last event is reachable.
+- [ ] **D2. Closing** — both the ✕ button and an outside tap close it.
+- [ ] **D3. Tap inside the popover** — tapping an event opens the edit
+      modal, not a context menu (regression check for the mobile tap
+      fix).
+- [ ] **D4. Rotate with the popover open** — position, size, and
+      maxHeight follow the new viewport.
+
+## E. iOS Safari specifics
+
+- [ ] **E1. Address bar** — collapsing/expanding the address bar keeps
+      the calendar height correct: the last week is never cut off and no
+      dead space is left at the bottom.
+- [ ] **E2. Safe areas** — the notch/home indicator never hides the
+      header or the last week row.
+- [ ] **E3. Scroll bounce taps** — tapping while the rubber-band scroll
+      is settling does not trigger unintended actions (e.g. accidental
+      modal opens).
+- [ ] **E4. Double-tap zoom** — rapid taps on chips or the more-link
+      never trigger page zoom.
