@@ -1,71 +1,66 @@
 # Copilot instructions for Practice Livewire
 
+Repository-wide rules. Path-specific rules live in `.github/instructions/*.instructions.md` and mirror nested `AGENTS.md` files. Treat those `AGENTS.md` files as the source of truth if the two ever diverge.
+
 ## Project overview
 
-This is a personal Todo application built with **PHP 8.2+**, **Laravel 12**, **Livewire 3**, **Volt**, **Flux UI**, **Blade**, **Alpine.js 3**, **Tailwind CSS 4**, and **Vite**. It supports per-user task CRUD, search and filters, deadline/calendar views, and web-push deadline reminders.
+Personal Todo app with calendar view and web-push deadline reminders.
 
-Prefer small, focused changes that follow the patterns already present in the surrounding code. Do not introduce a new architectural layer, dependency, or JavaScript framework unless the task clearly requires it.
+- **Backend:** PHP 8.2+, Laravel 12, Livewire 3.7 (Volt), Pest 4
+- **Frontend:** Flux UI 2, Tailwind CSS 4, Alpine.js 3.14, Vite 7, FullCalendar 6
+- **Database/Queue:** MySQL (dev/prod), SQLite `:memory:` (Pest), `database/e2e.sqlite` (E2E), Database Queue
 
-## Source of truth and project conventions
+Prefer small, focused changes that follow nearby code. Do not introduce a new architectural layer, package, or JavaScript framework unless explicitly requested. Preserve existing public behavior and URL query parameters unless a change is requested.
 
-- Check nearby code, tests, route definitions, migrations, and `composer.json`/`package.json` before proposing an API or behavior.
-- Preserve the existing public behavior and URL query parameters unless a change is explicitly requested.
-- Use English for identifiers, class names, methods, and commit-style messages. User-facing copy should follow the language and tone already used in the relevant view (currently mostly Japanese).
-- Follow Laravel Pint formatting. Do not manually edit generated files, `vendor/`, `node_modules/`, build output, or lockfiles unless dependency changes require it.
+## Language
 
-## Application structure
+- User-facing replies and explanations: **Japanese**.
+- Identifiers, comments, commit messages, and documentation: **English**.
+- User-facing UI copy: follow the language already used in the relevant view (currently mostly Japanese).
 
-- Keep Eloquent persistence, casts, relationships, and reusable query scopes in `app/Models`.
-- Keep typed, UI-independent task query/filter behavior in `app/Application/Tasks`:
-  - `TaskFilters` normalizes Livewire input into enums.
-  - `TaskQuery` builds user-scoped task queries and aggregate queries.
-  - `TaskActions` performs task mutations that are shared outside a form.
-- Keep request/UI state, event handling, and rendering orchestration in `app/Livewire`. Put create/update validation and form persistence in Livewire Form objects under `app/Livewire/Forms`.
-- Use backed enums in `app/Enums` for finite UI/domain states instead of duplicating string literals.
-- Keep Blade markup in `resources/views`, and put non-trivial browser behavior in the appropriate module under `resources/js`. Register Alpine components during `livewire:init` as done in `resources/js/app.js`.
+## Architecture (do not invert)
 
-## Laravel, Eloquent, and authorization
+| Path | Responsibility |
+| --- | --- |
+| `app/Models` | Eloquent persistence, casts, relationships, reusable query scopes |
+| `app/Application/Tasks/` | Business logic and query building (`TaskQuery`, `TaskFilters`, `TaskActions`). Never put query/mutation logic in Livewire components |
+| `app/Livewire/` & `app/Livewire/Forms/` | UI orchestration; create/update validation and persistence in form objects (`TaskForm`) |
+| `app/Presenters/` | Data mappers for the UI (e.g. `TaskCalendarEventMapper`) |
+| `app/Enums/` | Backed enums for status, priority, filter, and view states |
+| `app/Policies/` | Authorization (`TaskPolicy`) |
+| `resources/views/` | Blade / Flux markup only |
+| `resources/js/` | Alpine components (registered in `app.js` on `livewire:init`) and FullCalendar modules |
+| `resources/css/` | Tailwind 4 entry + FullCalendar/flatpickr skins |
 
-- Use strict parameter and return types for new PHP code where Laravel conventions allow them. Prefer constructor property promotion and `readonly` DTO-style objects where they improve clarity.
-- Use Eloquent relationships and local scopes for composable queries. Scope every task query through the authenticated user (for example, `$user->tasks()`) before looking up or mutating a task.
-- Enforce ownership with `TaskPolicy`/Laravel authorization for every task read or mutation that accepts a task ID or model. Never trust a client-supplied `user_id`, and never make `user_id` mass assignable.
-- Validate all Livewire input server-side. Use the existing `TaskForm` pattern for task create/update rules; do not rely on HTML validation alone.
-- Add a migration for every schema change. Keep migrations forward-only and compatible with a fresh database. Update factories, casts, fillable fields, and tests when a model attribute changes.
-- Preserve deadline reminder semantics: when a deadline changes, reset `deadline_notified_at`; do not send duplicate notifications. Queue/scheduler changes must be safe to retry.
-- Avoid N+1 queries; eager-load relationships when a view or notification iterates over related models.
+Always scope task operations through the authenticated user (`$user->tasks()`) and enforce `TaskPolicy`. Never trust a client-supplied `user_id`; never make `user_id` mass assignable.
 
-## Livewire and Alpine.js
+## Context
 
-- Use Livewire 3 syntax and attributes such as `#[On]`, `#[Url]`, `#[Validate]`, and `#[Modelable]` when they fit the existing component style.
-- In Livewire 3, plain `wire:model` is deferred. Use `wire:model.live` only when the UI genuinely needs immediate server synchronization, and debounce high-frequency inputs such as search.
-- Use targeted Livewire events (`->to(Component::class)`) when the receiver is known. After a mutation, refresh every affected component state (task list, calendar, counters) through the established events.
-- Use Alpine.js 3 directives and `$wire` for Livewire interaction. Do not introduce legacy Livewire interop such as `@this`.
-- When a third-party DOM library manages an element (for example FullCalendar or Flatpickr), isolate it with `wire:ignore` as appropriate and synchronize through explicit events. Clean up listeners/instances when the component is reinitialized.
-- Escape user-provided values in Blade with `{{ }}`. If rendering intentionally generated HTML, keep sanitization/escaping in one audited helper and document why the output is safe.
+- Do not read `vendor/`, `node_modules/`, `storage/`, `public/build/`, build outputs, or `*.sqlite`.
+- Search the relevant layer instead of the whole repository.
+- Check nearby code, tests, routes, migrations, and `composer.json`/`package.json` before proposing an API or behavior.
+- Do not edit generated files or lockfiles unless a dependency change requires it. Format PHP with Laravel Pint (`vendor/bin/pint --dirty`).
 
-## Frontend and accessibility
+## Commands
 
-- Reuse existing Blade components, Flux components, Tailwind utilities, and the established visual language before creating new components or custom CSS.
-- Keep UI controls keyboard-accessible: use semantic elements, visible focus states, labels for inputs, and accessible names for icon-only buttons. Modals must support Escape and restore sensible focus behavior.
-- Keep responsive behavior intact for both the list and calendar views. Avoid inline scripts and styles unless a local component convention already uses them.
+- Dev stack: `composer run dev`
+- PHP tests: `./vendor/bin/pest` (narrowest relevant file first)
+- Calendar JS unit tests: `npm run test:unit:calendar` (forces `TZ=America/Los_Angeles`)
+- E2E: `npm run test:e2e -- tests/e2e/<spec>.spec.ts` (Playwright on port **8017**, `database/e2e.sqlite`)
+- Frontend: `npm run build` after any Blade/JS/CSS edit
+- After significant calendar UI changes, update `docs/mobile-manual-qa.md`
 
-## Tests and verification
+Required before finalizing: `./vendor/bin/pest`, `vendor/bin/pint --dirty`, and `npm run build` when Blade/JS/CSS changed.
 
-- Use Pest for new tests. Place browser-independent domain/query behavior in `tests/Unit` and authenticated Livewire, routes, notifications, policies, and persistence behavior in `tests/Feature`.
-- For each behavior change, cover the happy path and relevant edge cases. For task features, always consider cross-user access, validation, empty/invalid filter values, completion state, and deadline boundaries.
-- Use `RefreshDatabase` for tests that persist models. Create data with factories and keep time-dependent tests deterministic with Laravel time helpers.
-- Before completing a change, run the narrowest relevant test first, then run the full suite when practical:
+## Setup gotchas
 
-  ```bash
-  ./vendor/bin/pest
-  vendor/bin/pint --dirty
-  npm run build
-  ```
+- **Flux UI** is a paid package via `composer.fluxui.dev`. Do not hand-edit auth/installation configs if install fails.
+- **Web Push / VAPID:** `php artisan webpush:vapid`. Never print, read, or commit `.env` or VAPID private keys.
+- Read config through `config()`, not `env()`, in application code. Preserve CSRF and authenticated route middleware. Treat push subscriptions and search text as untrusted.
 
-- Do not change production code merely to make a test pass without confirming that the resulting behavior is intended.
+## Safety
 
-## Security and configuration
-
-- Keep secrets, VAPID keys, credentials, and `.env` files out of source control. Read configuration through `config()`/environment-backed config, not `env()` in application code.
-- Preserve CSRF protection and authenticated route middleware. Treat push subscriptions and user-provided search text as untrusted input.
-- Do not weaken authorization, validation, queue retry safety, or tests to simplify an implementation. Explain any necessary trade-off in the pull request or response.
+- Do not run `migrate:fresh`, `migrate:reset`, `db:wipe`, or `git reset --hard` without explicit user permission.
+- Do not commit `.env`, credentials, or secret keys.
+- PHP 8.2 syntax only. No PHP 8.3/8.4-only features (typed class constants, `#[\Override]`).
+- Do not weaken authorization, validation, queue retry safety, or tests to simplify an implementation.
