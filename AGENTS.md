@@ -74,6 +74,11 @@ files and are injected automatically when working inside that directory:
 - **Frontend Build:** `npm run build` (required check after any Blade/JS/CSS edits)
 - **JS Unit Tests (Calendar):** `npm run test:unit:calendar` (_Forces `TZ=America/Los_Angeles`_)
 - **E2E Tests:** `npm run test:e2e -- tests/e2e/<spec>.spec.ts` (Playwright runs server on port 8017 using `database/e2e.sqlite`)
+- **Manual Mobile QA:** After significant calendar UI changes, run and update
+  `docs/mobile-manual-qa.md` — a real-device checklist covering what Playwright
+  emulation cannot verify (dynamic viewport, real font metrics, real touch,
+  rotation). When adding or changing calendar UI, keep that checklist in sync
+  (add items for new UI, retire obsolete ones).
 
 ### Commits
 
