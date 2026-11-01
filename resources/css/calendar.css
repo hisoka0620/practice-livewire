@@ -391,26 +391,36 @@
     opacity: 0.9;
 }
 
-/* Below 425px a ~40-44px month cell cannot fit the full "+N more" label (its
-   default 0.85em text plus padding is ~50-56px wide) and it bleeds over the
-   adjacent cell, so show only "+N". The container query below targets the
-   daygrid's inline size; overflow:hidden below guards against content
-   bleeding in edge cases. */
-#task-calendar .fc-daygrid {
+/* Whether the full "+N more" label fits is a property of the DAY CELL's
+   width, not the viewport, so the label visibility is driven by a container
+   query on the link's own row wrapper (.fc-daygrid-day-bottom — a plain
+   block div whose inline size equals the day cell's content width, ~5px
+   narrower than the td):
+
+   - The widest realistic label is a 2-digit count ("+99 more"), probed at
+     ~63.5px in the rendered month grid. The label stays hidden while the row
+     is narrower than that plus ~2px of slack (65px), leaving the compact
+     "+N" (~21px), which always fits — even a 1-digit "+N more" (~51px) does
+     not fit the ~35-58px rows below the 425px viewport range.
+   - FullCalendar writes no inline styles on this link, so plain rules are
+     enough (no !important). */
+#task-calendar .fc-daygrid-day-bottom {
     container-type: inline-size;
 }
 
-@container (max-width: 424px) {
+@container (max-width: 65px) {
     #task-calendar .fc-daygrid-more-link .fc-more-link-label {
         display: none;
     }
 }
 
-/* Safety net: if the container query doesn't apply, ensure label stays
-   contained within its cell on very narrow screens. */
-#task-calendar .fc-daygrid-more-link .fc-more-link-label {
+/* Safety net for pathological counts (3-digit "+N more") or font-metric
+   outliers: cap the link at its row and clip the text at the cell edge
+   instead of letting it paint over the adjacent day cell. Unreachable while
+   the container query above governs the label. */
+#task-calendar .fc-daygrid-more-link {
+    max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
