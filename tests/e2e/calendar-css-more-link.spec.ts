@@ -7,6 +7,14 @@ test.use({
     hasTouch: true,
 });
 
+// Whether the full "+N more" label fits is a property of the day cell's
+// width, not the viewport: a container query on the link's row wrapper
+// (.fc-daygrid-day-bottom, ~5px narrower than the day cell) hides the
+// " more" suffix while the row is under 65px — the widest realistic label
+// ("+99 more") measures ~63.5px, and the compact "+N" (~21px) always fits.
+// On a month grid the row is (viewport - chrome) / 7 - 5, so the boundary
+// sits near a 530px viewport: hidden at 479px (~58px row), visible at 560px
+// (~70px row).
 test("toggles the +N more label visibility at the mobile container-query boundary", async ({
     page,
 }) => {
@@ -15,13 +23,15 @@ test("toggles the +N more label visibility at the mobile container-query boundar
     });
     await signInAndOpenCalendar(page);
 
-    // Create enough tasks on Oct 1 to overflow the day cell and surface a "+N more" link.
+    // Create enough tasks on Oct 6 to overflow the day cell and surface a
+    // "+N more" link. Oct 6 is a date no other spec touches, so parallel
+    // workers never change this cluster's count.
     const taskCount = 5;
     for (let i = 0; i < taskCount; i++) {
         await page.getByRole("button", { name: "Create Task" }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Title").fill(`Dense mobile event ${i + 1}`);
-        await dialog.getByLabel("Deadline").fill("2026-10-01T10:00");
+        await dialog.getByLabel("Deadline").fill("2026-10-06T10:00");
         const creation = page.waitForResponse((response) =>
             response.url().includes("/livewire/update"),
         );
@@ -31,23 +41,25 @@ test("toggles the +N more label visibility at the mobile container-query boundar
     }
 
     const day = page.locator(
-        '#task-calendar .fc-daygrid-day[data-date="2026-10-01"]',
+        '#task-calendar .fc-daygrid-day[data-date="2026-10-06"]',
     );
     const moreLink = day.locator(".fc-daygrid-more-link");
     const label = moreLink.locator(".fc-more-link-label");
 
     await expect(moreLink).toBeVisible();
 
-    // Narrow viewports: the container query hides the " more" suffix, showing only "+N".
-    for (const width of [320, 390, 424]) {
+    // Narrow rows: the container query hides the " more" suffix, showing only
+    // "+N". The toHaveCSS retries absorb FullCalendar's debounced re-render
+    // after each resize, which is what flips the queried row width.
+    for (const width of [320, 390, 424, 479]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "none");
         await expect(moreLink).toHaveText(/^\+\d+ more$/);
     }
 
-    // Wider viewports: the full "+N more" label is shown.
-    for (const width of [479, 640]) {
+    // Wider rows: the full "+N more" label is shown.
+    for (const width of [560, 640]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "inline");
@@ -55,21 +67,19 @@ test("toggles the +N more label visibility at the mobile container-query boundar
     }
 });
 
-test("applies the overflow safety net to the +N more label", async ({
-    page,
-}) => {
+test("applies the overflow guard to the +N more link", async ({ page }) => {
     await page.clock.install({
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
     await signInAndOpenCalendar(page);
 
-    // Create enough tasks on Oct 1 to surface a "+N more" link.
+    // Create enough tasks on Oct 7 to surface a "+N more" link.
     const taskCount = 3;
     for (let i = 0; i < taskCount; i++) {
         await page.getByRole("button", { name: "Create Task" }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Title").fill(`Safety net event ${i + 1}`);
-        await dialog.getByLabel("Deadline").fill("2026-10-01T10:00");
+        await dialog.getByLabel("Deadline").fill("2026-10-07T10:00");
         const creation = page.waitForResponse((response) =>
             response.url().includes("/livewire/update"),
         );
@@ -79,29 +89,30 @@ test("applies the overflow safety net to the +N more label", async ({
     }
 
     const day = page.locator(
-        '#task-calendar .fc-daygrid-day[data-date="2026-10-01"]',
+        '#task-calendar .fc-daygrid-day[data-date="2026-10-07"]',
     );
-    const label = day.locator(".fc-daygrid-more-link .fc-more-link-label");
+    const moreLink = day.locator(".fc-daygrid-more-link");
 
-    // The label exists in the DOM even when hidden by the container query
-    // (narrow viewport), so assert attachment rather than visibility.
-    await expect(label).toHaveCount(1);
+    await expect(moreLink).toBeVisible();
 
-    const styles = await label.evaluate((el) => {
+    // The guard lives on the link itself (an inline span's overflow property
+    // is inert): a pathological label must clip at the cell edge instead of
+    // painting over the adjacent day cell.
+    const styles = await moreLink.evaluate((el) => {
         const computed = getComputedStyle(el);
         return {
+            maxWidth: computed.maxWidth,
             overflow: computed.overflow,
-            textOverflow: computed.textOverflow,
             whiteSpace: computed.whiteSpace,
         };
     });
 
+    expect(styles.maxWidth).toBe("100%");
     expect(styles.overflow).toBe("hidden");
-    expect(styles.textOverflow).toBe("ellipsis");
     expect(styles.whiteSpace).toBe("nowrap");
 });
 
-test("keeps the +N more label inside its day cell at all widths", async ({
+test("keeps the +N more link and its text inside the day cell at all widths", async ({
     page,
 }) => {
     await page.clock.install({
@@ -109,12 +120,13 @@ test("keeps the +N more label inside its day cell at all widths", async ({
     });
     await signInAndOpenCalendar(page);
 
+    // Create enough tasks on Oct 8 to surface a "+N more" link.
     const taskCount = 6;
     for (let i = 0; i < taskCount; i++) {
         await page.getByRole("button", { name: "Create Task" }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Title").fill(`Containment event ${i + 1}`);
-        await dialog.getByLabel("Deadline").fill("2026-10-01T10:00");
+        await dialog.getByLabel("Deadline").fill("2026-10-08T10:00");
         const creation = page.waitForResponse((response) =>
             response.url().includes("/livewire/update"),
         );
@@ -124,43 +136,48 @@ test("keeps the +N more label inside its day cell at all widths", async ({
     }
 
     const day = page.locator(
-        '#task-calendar .fc-daygrid-day[data-date="2026-10-01"]',
+        '#task-calendar .fc-daygrid-day[data-date="2026-10-08"]',
     );
     const moreLink = day.locator(".fc-daygrid-more-link");
 
     await expect(moreLink).toBeVisible();
 
-    for (const width of [320, 390, 424, 479, 640]) {
+    for (const width of [320, 390, 479, 560, 640]) {
         await page.setViewportSize({ width, height: 844 });
+        // FullCalendar re-renders behind a windowResize debounce; the cell
+        // geometry (and with it the queried row width) is stale until then,
+        // so settle before reading boxes — boundingBox() does not retry.
+        await page.waitForTimeout(450);
         await expect(moreLink).toBeVisible();
 
-        const dayRect = await day.boundingBox();
-        const moreRect = await moreLink.boundingBox();
-        expect(dayRect).toBeTruthy();
-        expect(moreRect).toBeTruthy();
+        const geometry = await moreLink.evaluate((link) => {
+            const cell = link.closest(".fc-daygrid-day") as HTMLElement;
+            const linkRect = link.getBoundingClientRect();
+            const cellRect = cell.getBoundingClientRect();
+            return {
+                linkLeft: linkRect.x,
+                linkRight: linkRect.x + linkRect.width,
+                cellLeft: cellRect.x,
+                cellRight: cellRect.x + cellRect.width,
+                // With overflow:hidden, scrollWidth > clientWidth means the
+                // text is clipped by the guard — i.e. the label did not fit
+                clipped: link.scrollWidth > link.clientWidth + 1,
+            };
+        });
 
-        if (dayRect && moreRect) {
-            // The overflow safety net targets .fc-more-link-label. When the
-            // container query hides the label (narrow viewports) only "+N"
-            // remains, so require the more-link to stay within the viewport
-            // rather than the day cell. At wider viewports the full "+N more"
-            // label is shown, so require the whole more-link to stay inside
-            // its day cell.
-            if (width >= 425) {
-                expect(
-                    moreRect.x + moreRect.width,
-                    `more-link right edge at ${width}px`,
-                ).toBeLessThanOrEqual(dayRect.x + dayRect.width + 1);
-                expect(
-                    moreRect.x,
-                    `more-link left edge at ${width}px`,
-                ).toBeGreaterThanOrEqual(dayRect.x - 1);
-            } else {
-                expect(
-                    moreRect.x + moreRect.width,
-                    `more-link right edge at ${width}px`,
-                ).toBeLessThanOrEqual(width - 1);
-            }
-        }
+        // The link box stays inside its day cell at every width — the label
+        // is hidden exactly when the text would not fit, so no width needs a
+        // weaker viewport-level assertion
+        expect(
+            geometry.linkLeft,
+            `more-link left edge at ${width}px`,
+        ).toBeGreaterThanOrEqual(geometry.cellLeft - 1);
+        expect(
+            geometry.linkRight,
+            `more-link right edge at ${width}px`,
+        ).toBeLessThanOrEqual(geometry.cellRight + 1);
+        // The visible text is never clipped mid-glyph: either it fits or the
+        // container query has already hidden the " more" suffix
+        expect(geometry.clipped, `text clipped at ${width}px`).toBe(false);
     }
 });

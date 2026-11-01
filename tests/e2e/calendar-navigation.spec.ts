@@ -614,8 +614,10 @@ test.describe("dense mobile month calendar", () => {
             await expect(moreLink).toBeVisible();
 
             // The " more" label must be a real <span> (string content is escaped
-            // text for FullCalendar, so the HTML form is required), and a media
-            // query hides it below 425px to keep "+N" inside the cell
+            // text for FullCalendar, so the HTML form is required), and a
+            // container query on the link's row wrapper (.fc-daygrid-day-bottom)
+            // hides it while the row (< 65px) cannot fit the widest realistic
+            // label ("+99 more", ~63.5px)
             const moreLinkHtml = await moreLink.evaluate(
                 (link) => link.innerHTML,
             );
@@ -624,10 +626,10 @@ test.describe("dense mobile month calendar", () => {
             const labelDisplay = await moreLink
                 .locator(".fc-more-link-label")
                 .evaluate((label) => getComputedStyle(label).display);
-            // At 479px the ~68px cell fits the full label, so it must stay visible
-            expect(labelDisplay, `label at ${width}px`).toBe(
-                width <= 424 ? "none" : "inline",
-            );
+            // The row is ~35/46/58px at 320/390/479px — all below the 65px
+            // threshold, so the label stays hidden here. The visible side of
+            // the boundary is pinned in calendar-css-more-link.spec.ts
+            expect(labelDisplay, `label at ${width}px`).toBe("none");
             // The visible text must be the clean "+N more" label — an escaped
             // markup regression would surface "<span ...>" characters here
             await expect(moreLink).toHaveText(/^\+\d+ more$/);
