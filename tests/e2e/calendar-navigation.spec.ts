@@ -566,6 +566,11 @@ test.describe("dense mobile month calendar", () => {
 
         const longTitle =
             "A deliberately long mobile calendar event title that should truncate on one visible line";
+        // Sep 28 instead of Oct 1: Oct 1 is the seeded day the timezone specs
+        // drag around, and two workers mutating one day's task list in
+        // parallel made the drag race (the source event vanished into the
+        // more popover mid-test). Sep 28 sits in the same month-grid week row
+        // as Oct 1, so the popover geometry below stays calibrated.
         const titles = [
             "Dense mobile event one",
             "Dense mobile event two",
@@ -592,7 +597,7 @@ test.describe("dense mobile month calendar", () => {
             await page.getByRole("button", { name: "Create Task" }).click();
             const dialog = page.getByRole("dialog");
             await dialog.getByLabel("Title").fill(title);
-            await dialog.getByLabel("Deadline").fill("2026-10-01T10:00");
+            await dialog.getByLabel("Deadline").fill("2026-09-28T10:00");
             const creation = page.waitForResponse((response) =>
                 response.url().includes("/livewire/update"),
             );
@@ -602,7 +607,7 @@ test.describe("dense mobile month calendar", () => {
         }
 
         const day = page.locator(
-            '#task-calendar .fc-daygrid-day[data-date="2026-10-01"]',
+            '#task-calendar .fc-daygrid-day[data-date="2026-09-28"]',
         );
         const moreLink = day.locator(".fc-daygrid-more-link");
 
@@ -732,6 +737,8 @@ test.describe("dense mobile month calendar", () => {
         });
         await signInAndOpenCalendar(page);
 
+        // Sep 28 for the same reason as the scrollable-popover test above:
+        // Oct 1 belongs to the timezone specs' drag race
         const titles = [
             "Dense close event one",
             "Dense close event two",
@@ -743,7 +750,7 @@ test.describe("dense mobile month calendar", () => {
             await page.getByRole("button", { name: "Create Task" }).click();
             const dialog = page.getByRole("dialog");
             await dialog.getByLabel("Title").fill(title);
-            await dialog.getByLabel("Deadline").fill("2026-10-01T10:00");
+            await dialog.getByLabel("Deadline").fill("2026-09-28T10:00");
             const creation = page.waitForResponse((response) =>
                 response.url().includes("/livewire/update"),
             );
@@ -753,7 +760,7 @@ test.describe("dense mobile month calendar", () => {
         }
 
         const day = page.locator(
-            '#task-calendar .fc-daygrid-day[data-date="2026-10-01"]',
+            '#task-calendar .fc-daygrid-day[data-date="2026-09-28"]',
         );
         const moreLink = day.locator(".fc-daygrid-more-link");
         await expect(moreLink).toBeVisible();
