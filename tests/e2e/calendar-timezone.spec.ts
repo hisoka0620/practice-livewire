@@ -52,33 +52,63 @@ test("shows and drags a Tokyo deadline in Los Angeles local time", async ({
         .filter({ hasText: "Timezone boundary task" })
         .click();
     await expect(deadlineInput).toHaveValue("2026-10-01T23:30");
+    // Closing the modal fires a Livewire update whose response morphs the
+    // page. Starting the drag before that morph lands makes the mousedown
+    // hit a detached event element: the drop never registers and the
+    // mouseup degenerates into a dateClick that opens the create-task
+    // modal (observed in a trace as a flake under parallel CPU load).
+    // Settle the roundtrip before reading any geometry.
+    const closeUpdate = page.waitForResponse((response) =>
+        response.url().includes("/livewire/update"),
+    );
     await page.getByRole("button", { name: "Cancel" }).click();
+    await closeUpdate;
 
-    const sourceBox = await sourceEvent.boundingBox();
-    const targetBox = await page
-        .locator(
-            '.fc-daygrid-day[data-date="2026-10-03"] .fc-daygrid-day-frame',
-        )
-        .boundingBox();
-
-    expect(sourceBox).not.toBeNull();
-    expect(targetBox).not.toBeNull();
-
-    await page.mouse.move(
-        sourceBox!.x + sourceBox!.width / 2,
-        sourceBox!.y + sourceBox!.height / 2,
-    );
-    await page.mouse.down();
-    await page.mouse.move(
-        targetBox!.x + targetBox!.width / 2,
-        targetBox!.y + targetBox!.height / 2,
-        { steps: 12 },
-    );
-    await page.mouse.up();
-
+    // Raw mouse-coordinate drags cannot retry on their own, so bound the
+    // whole move: if a re-render slips in anyway, the drag never engages
+    // and the mouseup opens the create-task modal instead. Retry a bounded
+    // number of times, dismissing that modal between attempts, and let the
+    // assertions below produce the real failure once exhausted.
     const movedEvent = page
         .locator('.fc-daygrid-day[data-date="2026-10-03"] .fc-event')
         .filter({ hasText: "Timezone boundary task" });
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        const sourceBox = await sourceEvent.boundingBox();
+        if (sourceBox === null) {
+            // The event already left Oct 1 — an earlier attempt landed
+            break;
+        }
+        const targetBox = await page
+            .locator(
+                '.fc-daygrid-day[data-date="2026-10-03"] .fc-daygrid-day-frame',
+            )
+            .boundingBox();
+        expect(targetBox).not.toBeNull();
+
+        await page.mouse.move(
+            sourceBox.x + sourceBox.width / 2,
+            sourceBox.y + sourceBox.height / 2,
+        );
+        await page.mouse.down();
+        await page.mouse.move(
+            targetBox!.x + targetBox!.width / 2,
+            targetBox!.y + targetBox!.height / 2,
+            { steps: 12 },
+        );
+        await page.mouse.up();
+
+        try {
+            await expect(movedEvent).toBeVisible({ timeout: 2500 });
+            break;
+        } catch {
+            // The failed attempt may have opened the create-task modal via
+            // a stray dateClick; Escape closes it client-side (no extra
+            // Livewire morph to race the next attempt against)
+            await page.keyboard.press("Escape");
+            await expect(page.getByRole("dialog")).toBeHidden();
+        }
+    }
 
     await expect(movedEvent).toBeVisible();
     await expect(movedEvent.locator(".fc-event-time")).toHaveText("11:30 pm");
