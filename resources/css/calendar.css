@@ -444,9 +444,22 @@
     flex: 1 1 0%;
     min-width: 0;
     /* The shared layout has no gap, so the fully rendered time ran flush
-       into the title ("2:00Tier p…"). The popover rule below needs the same
-       treatment for the same reason. */
-    gap: 0.25rem;
+       into the title ("2:00Tier p…"). Half the shared 0.25rem gap keeps a
+       readable seam while saving lane space (the 1rem trigger above and the
+       tightened .fc-custom-event gaps already freed several px). The
+       popover rule below needs the same treatment for the same reason. */
+    gap: 0.125rem;
+}
+
+#task-calendar .fc-timeGridWeek-view ~ .fc-popover .fc-event-content {
+    gap: 0.125rem;
+}
+
+/* Tighten the dot|content and content|trigger gaps of the shared single-row
+   layout inside the week chip: desktop lane space is scarce and the trigger
+   is down to 1rem. */
+#task-calendar .fc-timeGridWeek-view .fc-custom-event {
+    gap: 0.125rem;
 }
 
 /* FullCalendar pads the event main box vertical by `padding: 1px 1px 0` and
@@ -500,6 +513,12 @@
        line box so the chip stays at eventMinHeight instead of growing taller */
     height: auto;
     align-self: center;
+    /* Desktop only: the 20px default trigger eats a fifth of an already
+       narrow lane. Narrow it to the 1rem glyph box; the coarse-pointer
+       override below keeps the 24px tap target on touch devices. The chip
+       itself remains the row-wide tap surface for opening the modal. */
+    flex: 0 0 1rem;
+    width: 1rem;
     /* The coarse-pointer rule below sizes this trigger to a 24px tap target,
        which is taller than the 1rem glyph the chip needs. Cap the box so the
        glyph (line-height 1, ~16px) stays the trigger's height and centers
@@ -508,21 +527,33 @@
     max-height: 16px;
 }
 
+@media (any-pointer: coarse) {
+    /* Touch: the desktop shrink above must not eat the 24px tap target. This
+       must come after the week rule (same specificity, order decides), or
+       fine-pointer touch devices would lose the tap target. The base
+       coarse-pointer rule further up adds the min-width/min-height. */
+    #task-calendar .fc-timeGridWeek-view .fc-event-actions-trigger {
+        flex: 0 0 24px;
+        width: 24px;
+    }
+}
+
 /* Progressive time notation as the lane narrows (the row above is the query
    container). The meridiem goes first — the chip's position on the time axis
    already disambiguates am/pm — then the whole time. The priority dot and
    the title stay visible at every width. Measured at the 12px chip font:
-   "10:00 am" is ~51px and "10:00" ~31px, the fixed row overhead (dot, gaps,
-   trigger, time/title gap) ~41px, so the thresholds keep ~24px (2-3 glyphs)
-   of title: the full notation fits above ~116px of row content, the
-   compact one above ~96px. */
-@container (max-width: 116px) {
+   "10:00 am" is ~51px and "10:00" ~31px, the fixed row overhead (dot,
+   0.125rem gaps, 1rem desktop trigger) ~31px, so the thresholds keep ~24px
+   (2-3 glyphs) of title: the full notation fits above ~106px of row content,
+   the compact one above ~86px. (On coarse-pointer devices the 24px trigger
+   costs ~8px more, leaving a still-legible sliver of title.) */
+@container (max-width: 106px) {
     #task-calendar .fc-timeGridWeek-view .fc-event-time-meridiem {
         display: none;
     }
 }
 
-@container (max-width: 96px) {
+@container (max-width: 86px) {
     #task-calendar .fc-timeGridWeek-view .fc-event-time {
         display: none;
     }
@@ -535,10 +566,6 @@
 
 #task-calendar .fc-timegrid-more-link.fc-more-link:hover {
     opacity: 0.9;
-}
-
-#task-calendar .fc-timeGridWeek-view ~ .fc-popover .fc-event-content {
-    gap: 0.25rem;
 }
 
 /* ============================================================
