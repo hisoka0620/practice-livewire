@@ -65,12 +65,23 @@ sits near a 528px viewport.
       side; with the time notation dropped, the dot and title remain
       visible and inside the chip.
 - [ ] **B3. Badge placement** — the "+1 more" badge (eventMaxStack 2)
-      wraps below the chips and does not spill into the next hour band.
+      sits at the chip row's right edge, centered in the 22px row with no
+      extra padding, painted over the right-hand chip (chips keep their
+      natural half/half lanes — no narrowing), and never covers a chip's
+      priority dot.
 - [ ] **B4. Re-render reapply (P3 observer)** — after a filter change or
-      task creation re-renders the calendar, the badge placement and chip
-      narrowing are re-applied and do not drift.
-- [ ] **B5. Tablet 768px** — the partial overlap between the badge and
-      the narrowed chip never reaches the dot.
+      task creation re-renders the calendar, the badge placement and
+      late-night chip clamp are re-applied and do not drift.
+- [ ] **B5. Badge vs. dot** — the badge overlays the right-hand chip at
+      the column's right edge and never covers either chip's priority
+      dot; covered chips stay clickable and expose their titles via the
+      hover tooltip.
+- [ ] **B6. Late-night chips** — create a few deadlines at 23:45–23:59:
+      every chip stays fully visible, its bottom edge clamped to the
+      day's bottom boundary instead of being clipped at 24:00.
+- [ ] **B7. ⋮ tap target** — the ⋮ trigger stays a 24px tap area on touch
+      (the compact 1rem size is desktop-only) and the chip still opens
+      the modal when tapped outside the trigger.
 
 ## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
 
