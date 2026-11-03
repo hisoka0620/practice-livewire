@@ -35,14 +35,13 @@ export function processEventsByView(events, currentView) {
  * covering the side-by-side event chips. This function keeps the inline `top` —
  * it anchors the badge to the start of its own collision slot, so separate
  * collision clusters in the same day each keep their own badge — and clears
- * `bottom` so the badge shrinks to its content height at the right edge of the
- * chip row.
+ * `bottom` so the badge keeps the CSS-owned 22px chip-row height (see
+ * applyBadgePlacement) at the right edge of the chip row.
  *
- * This is placement only. Freeing the row space by narrowing the chips that
- * would sit under the badge is done by refreshMoreOverlayBadges(): the
- * narrowing must be recomputed whenever FullCalendar re-renders, and this
- * mount-only hook does not re-run when FullCalendar patches an existing link
- * in place (there is no moreLinkDidUpdate hook).
+ * This is placement only. The badge is an intentional overlay: the collision
+ * slot's visible chips keep their natural side-by-side lanes (roughly
+ * half/half for two events) and the badge paints over the right-hand chip at
+ * the row's right edge, so no chip geometry is touched here or elsewhere.
  *
  * @param {HTMLElement} el - The more-link element (<a class="fc-timegrid-more-link fc-more-link">)
  * @returns {boolean} true if repositioned, false if not a week view more-link
@@ -68,6 +67,10 @@ export function positionMoreOverlayBadge(el) {
  * calendar.css mirrors this placement and defeats a re-applied inline `bottom`
  * with `bottom: auto !important`, because FullCalendar re-applies its inline
  * styles when it patches an existing link in place.
+ *
+ * The badge's height is CSS-owned (the 22px chip row height in calendar.css,
+ * keeping the "+N" centered in the chip row): an inline `height: auto` here
+ * would beat that rule, so none is written.
  */
 function applyBadgePlacement(el) {
     el.style.removeProperty("bottom");
@@ -77,38 +80,34 @@ function applyBadgePlacement(el) {
     el.style.position = "absolute";
     el.style.right = "0";
     el.style.left = "auto";
-    el.style.height = "auto";
     el.style.width = "auto";
 }
 
-// Horizontal breathing room between the badge and the narrowed chip, and the
-// minimum width a chip keeps so its title stays readable.
-const BADGE_GAP_PX = 2;
-const BADGE_CHIP_MIN_WIDTH = 28;
-
-// Marks a harness narrowed for a badge. The harness's original inline `right`
-// ("" when FullCalendar wrote none) is kept so the narrowing can be rolled
-// back and recomputed from FullCalendar's own layout on every refresh.
-const NARROWED_BASE_ATTR = "badgeOriginalRight";
-const NARROWED_SELECTOR = "[data-badge-original-right]";
+// The week-view "+N more" badge is an overlay by design: the collision slot's
+// visible chips keep their natural side-by-side lanes (roughly half/half for
+// two events) and the badge sits ON TOP of the right-hand chip, pinned to the
+// row's right edge. Nothing narrows the chips to make room — only the
+// placement (below) differs from FullCalendar's stretched default.
 const BADGE_SELECTOR =
     ".fc-timeGridWeek-view .fc-timegrid-more-link.fc-more-link";
 
 /**
- * Re-apply the "+N more" badge placement and the chip narrowing it needs.
+ * Re-apply the "+N more" badge placement and the day-end clamp for chips that
+ * would overflow past the day boundary.
  *
  * FullCalendar has no moreLinkDidUpdate hook: when it re-renders in place (a
  * fourth event joins a collision group, an event is dragged, the events are
  * refetched, the window is resized), it rewrites the inline styles of existing
- * elements, and both the badge placement and the chip narrowing from the
- * previous pass are lost or stale. This function is idempotent and meant to
- * run after every such patch:
+ * elements, and the badge placement and day-end clamp from the previous pass
+ * are lost or stale. This function is idempotent and meant to run after every
+ * such patch:
  *
- * 1. Re-assert every badge's inline placement.
- * 2. Per container, roll back the narrowing this module owns so chip geometry
- *    reflects FullCalendar's current layout, then re-narrow the chips that
- *    overlap a badge from those fresh measurements.
- * 3. Roll back narrowing left behind in containers whose badge is gone.
+ * 1. Re-clamp chips that would overflow past the day's bottom boundary, so
+ *    their content stays fully visible (see clampDayEndChips()). Done first:
+ *    the clamp shifts chips vertically, so the badge pass must measure the
+ *    clamped layout.
+ * 2. Re-assert every badge's inline placement — an overlay on the row's
+ *    right-hand chip at the right edge (see positionMoreOverlayBadge()).
  *
  * Paired with observeMoreOverlayBadges(), which calls it whenever FullCalendar
  * touches the calendar DOM.
@@ -121,180 +120,18 @@ export function refreshMoreOverlayBadges(root) {
     }
 
     // Month view (and every other view) has no timegrid badges and no
-    // narrowing — its more-link is FullCalendar's native dayGrid one.
+    // day-end clamp — its more-link is FullCalendar's native dayGrid one.
     if (!root.querySelector(".fc-timeGridWeek-view")) {
         return;
     }
 
-    // Re-clamp late-night chips first: the clamp shifts chips vertically,
-    // and the narrowing pass below must measure the clamped layout.
+    // The clamp shifts chips vertically; the badge pass below must measure
+    // the clamped layout, so it runs first.
     clampDayEndChips(root);
 
-    const badges = Array.from(root.querySelectorAll(BADGE_SELECTOR));
-
-    const containers = new Map();
-    for (const badge of badges) {
+    for (const badge of root.querySelectorAll(BADGE_SELECTOR)) {
         applyBadgePlacement(badge);
-        const container = badge.parentElement;
-        if (!container?.querySelectorAll) {
-            continue;
-        }
-        if (!containers.has(container)) {
-            containers.set(container, []);
-        }
-        containers.get(container).push(badge);
     }
-
-    // Containers without a badge can no longer use their leftover narrowing.
-    for (const harness of root.querySelectorAll(NARROWED_SELECTOR)) {
-        if (!containers.has(harness.parentElement)) {
-            restoreHarness(harness);
-        }
-    }
-
-    for (const [container, containerBadges] of containers) {
-        refreshBadgeContainer(container, containerBadges);
-    }
-}
-
-/**
- * Recompute the chip narrowing of one container against its badges. Restores
- * first so every measurement is FullCalendar's own layout, then re-narrows
- * from the fresh geometry. A chip is narrowed at most once per refresh even
- * when several badges overlap it (badges sit in disjoint slot bands, so this
- * is a safety net, not an expected case).
- */
-function refreshBadgeContainer(container, badges) {
-    const entries = [];
-    for (const chip of container.querySelectorAll(".fc-timegrid-event")) {
-        const harness = chip.closest?.(".fc-timegrid-event-harness") ?? chip;
-        entries.push({ harness, chip });
-    }
-
-    for (const { harness } of entries) {
-        restoreHarness(harness);
-    }
-
-    const narrowed = new Set();
-    for (const badge of badges) {
-        const badgeRect = badge.getBoundingClientRect?.();
-        if (!badgeRect) {
-            continue;
-        }
-
-        for (const { harness, chip } of entries) {
-            if (narrowed.has(harness)) {
-                continue;
-            }
-
-            const rect = chip.getBoundingClientRect?.();
-            if (!rect) {
-                continue;
-            }
-
-            const overlapsBadge =
-                rect.right > badgeRect.left + BADGE_GAP_PX &&
-                rect.top < badgeRect.bottom - BADGE_GAP_PX &&
-                rect.bottom > badgeRect.top + BADGE_GAP_PX;
-            if (!overlapsBadge) {
-                continue;
-            }
-
-            // FullCalendar positions the chip via its harness's `inset`
-            // shorthand; narrowing the harness's inline `right` moves the
-            // chip's right edge away from the badge.
-            const base = harness.style?.right || "0px";
-            if (base === "auto") {
-                // Positioned by left+width: an inline `right` is ignored
-                // (over-constrained), so narrowing cannot free space here.
-                continue;
-            }
-
-            // Chips narrower than BADGE_CHIP_MIN_WIDTH are left alone — in
-            // ultra-narrow columns the badge may partially overlap rather
-            // than crush a chip.
-            const shrink = Math.min(
-                badgeRect.width + BADGE_GAP_PX,
-                rect.width - BADGE_CHIP_MIN_WIDTH,
-            );
-            if (shrink <= 0) {
-                continue;
-            }
-
-            const amount = Math.ceil(shrink);
-            harness.style.right = `calc(${base} + ${amount}px)`;
-            harness.dataset[NARROWED_BASE_ATTR] = base;
-            narrowed.add(harness);
-        }
-    }
-}
-
-/**
- * Roll back one harness's narrowing to the inline `right` FullCalendar last
- * wrote. When FullCalendar rewrote the style attribute in place, our calc()
- * is already gone and the current inline style is FullCalendar's truth — only
- * the stale marker is dropped then.
- */
-function restoreHarness(harness) {
-    const base = harness.dataset?.[NARROWED_BASE_ATTR];
-    if (base === undefined) {
-        return;
-    }
-
-    if ((harness.style?.right ?? "").includes("calc(")) {
-        if (base === "") {
-            harness.style.removeProperty("right");
-        } else {
-            harness.style.right = base;
-        }
-    }
-
-    delete harness.dataset[NARROWED_BASE_ATTR];
-}
-
-/**
- * Call refreshMoreOverlayBadges() whenever FullCalendar patches the calendar
- * DOM in place: it re-applies inline styles without re-running mount hooks,
- * and there is no moreLinkDidUpdate to hook into. Mutations are coalesced
- * into one requestAnimationFrame, and the observer is paused while the
- * refresh writes its own styles so the loop cannot feed back into itself.
- *
- * Attach before Calendar#render() so the initial render is covered too; the
- * refresh then runs in the frame's callback, before the first paint.
- *
- * @param {HTMLElement} rootEl - Calendar root element (#task-calendar)
- * @returns {MutationObserver|null} null when MutationObserver is unavailable (e.g. Node tests)
- */
-export function observeMoreOverlayBadges(rootEl) {
-    if (typeof MutationObserver === "undefined" || !rootEl) {
-        return null;
-    }
-
-    const options = {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ["style"],
-    };
-
-    let frame = 0;
-    const observer = new MutationObserver(() => {
-        if (frame) {
-            return;
-        }
-        frame = requestAnimationFrame(() => {
-            frame = 0;
-            observer.disconnect();
-            try {
-                refreshMoreOverlayBadges(rootEl);
-            } finally {
-                observer.observe(rootEl, options);
-            }
-        });
-    });
-    observer.observe(rootEl, options);
-
-    return observer;
 }
 
 // ============================================================
@@ -371,4 +208,51 @@ export function clampDayEndChips(root) {
     }
 
     return clamped;
+}
+
+/**
+ * Call refreshMoreOverlayBadges() whenever FullCalendar patches the calendar
+ * DOM in place: it re-applies inline styles without re-running mount hooks,
+ * and there is no moreLinkDidUpdate to hook into, so the badge placement and
+ * the day-end chip clamp would be lost or stale. Mutations
+ * are coalesced into one requestAnimationFrame, and the observer is paused
+ * while the refresh writes its own styles so the loop cannot feed back into
+ * itself.
+ *
+ * Attach before Calendar#render() so the initial render is covered too; the
+ * refresh then runs in the frame's callback, before the first paint.
+ *
+ * @param {HTMLElement} rootEl - Calendar root element (#task-calendar)
+ * @returns {MutationObserver|null} null when MutationObserver is unavailable (e.g. Node tests)
+ */
+export function observeMoreOverlayBadges(rootEl) {
+    if (typeof MutationObserver === "undefined" || !rootEl) {
+        return null;
+    }
+
+    const options = {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["style"],
+    };
+
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+        if (frame) {
+            return;
+        }
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            observer.disconnect();
+            try {
+                refreshMoreOverlayBadges(rootEl);
+            } finally {
+                observer.observe(rootEl, options);
+            }
+        });
+    });
+    observer.observe(rootEl, options);
+
+    return observer;
 }

@@ -137,7 +137,9 @@ test("repositions week view more-link as a chip-row badge", () => {
     assert.equal(el.style.bottom, undefined);
     assert.equal(el.style.right, "0");
     assert.equal(el.style.left, "auto");
-    assert.equal(el.style.height, "auto");
+    // The badge height is CSS-owned (22px chip row in calendar.css): the JS
+    // must not write an inline height that would beat that rule
+    assert.equal(el.style.height, "");
     assert.equal(el.style.width, "auto");
 });
 
@@ -157,50 +159,9 @@ test("does nothing for null or non-DOM element", () => {
     assert.equal(positionMoreOverlayBadge({}), false);
 });
 
-// --- refreshMoreOverlayBadges (badge placement + chip narrowing) ---
+// --- refreshMoreOverlayBadges (badge placement re-assert + clamp trigger) ---
 
-function makeHarnessEl({ right = "0%", dataset = {} } = {}) {
-    return {
-        style: {
-            right,
-            removeProperty(name) {
-                delete this[name];
-            },
-        },
-        dataset,
-    };
-}
-
-function makeChipEl({ left, width, top = 100, harness = makeHarnessEl() } = {}) {
-    return {
-        harness,
-        closest(selector) {
-            return selector === ".fc-timegrid-event-harness" ? harness : null;
-        },
-        getBoundingClientRect() {
-            return {
-                left,
-                right: left + width,
-                top,
-                bottom: top + 22,
-                width,
-                height: 22,
-            };
-        },
-    };
-}
-
-const BADGE_RECT = { left: 120, right: 148, top: 100, bottom: 122, width: 28, height: 22 };
-
-function makeContainerEl(chips) {
-    return {
-        querySelectorAll(selector) {
-            return selector === ".fc-timegrid-event" ? chips : [];
-        },
-    };
-}
-
-function makeBadgeEl({ container, badgeRect = BADGE_RECT } = {}) {
+function makeBadgeEl() {
     return {
         style: {
             top: "575px",
@@ -214,17 +175,10 @@ function makeBadgeEl({ container, badgeRect = BADGE_RECT } = {}) {
                 delete this[name];
             },
         },
-        closest(selector) {
-            return selector === ".fc-timeGridWeek-view" ? this : null;
-        },
-        parentElement: container,
-        getBoundingClientRect() {
-            return badgeRect;
-        },
     };
 }
 
-function makeRootEl({ weekView = true, badges = [], marked = [] } = {}) {
+function makeBadgeRoot({ weekView = true, badges = [], chips = [] } = {}) {
     return {
         querySelector(selector) {
             return weekView && selector === ".fc-timeGridWeek-view"
@@ -238,174 +192,63 @@ function makeRootEl({ weekView = true, badges = [], marked = [] } = {}) {
             ) {
                 return badges;
             }
-            if (selector === "[data-badge-original-right]") {
-                return marked;
+            if (selector === ".fc-timeGridWeek-view .fc-timegrid-event") {
+                return chips.map(({ chip }) => chip);
             }
             return [];
         },
     };
 }
 
-test("narrowing: frees chip space for the badge and records the original right", () => {
-    const laneOne = makeChipEl({ left: 0, width: 74 });
-    const laneTwo = makeChipEl({ left: 74, width: 74 });
-    // A chip from a later collision cluster, below the badge's band
-    const nextCluster = makeChipEl({ left: 74, width: 74, top: 130 });
-    const badge = makeBadgeEl({
-        container: makeContainerEl([laneOne, laneTwo, nextCluster]),
-    });
-    const root = makeRootEl({ badges: [badge] });
+test("refresh: re-asserts every badge's inline overlay placement", () => {
+    const badge = makeBadgeEl();
+    const root = makeBadgeRoot({ badges: [badge] });
 
     refreshMoreOverlayBadges(root);
 
-    // The chip under the badge (right lane) is narrowed; the left-lane chip
-    // and the next cluster's chip keep their harness positioning
-    assert.equal(laneTwo.harness.style.right, "calc(0% + 30px)");
-    assert.equal(laneTwo.harness.dataset.badgeOriginalRight, "0%");
-    assert.equal(laneOne.harness.style.right, "0%");
-    assert.equal(nextCluster.harness.style.right, "0%");
-    // The badge placement is re-asserted as part of the refresh
+    // The badge overlays the row's right-hand chip at the right edge: the
+    // inline `bottom` stretch FullCalendar wrote must go, the placement is
+    // re-asserted, and no chip geometry is touched (half/half lanes stay)
     assert.equal(badge.style.position, "absolute");
+    assert.equal(badge.style.top, "575px");
     assert.equal(badge.style.bottom, undefined);
+    assert.equal(badge.style.right, "0");
+    assert.equal(badge.style.left, "auto");
+    assert.equal(badge.style.height, "");
+    assert.equal(badge.style.width, "auto");
 });
 
-test("narrowing: recomputes a stale narrowing when the badge grows", () => {
-    // FullCalendar patched the harness in place: the previous narrowing is
-    // still present but was computed against a smaller badge
-    const laneTwo = makeChipEl({
-        left: 74,
-        width: 74,
-        harness: makeHarnessEl({
-            right: "calc(0% + 30px)",
-            dataset: { badgeOriginalRight: "0%" },
-        }),
+test("refresh: runs the day-end chip clamp as part of the pass", () => {
+    const { chip, harness } = makeClampChip({
+        chipBottom: 1015,
+        frameBottom: 1000,
     });
-    const badge = makeBadgeEl({
-        container: makeContainerEl([laneTwo]),
-        badgeRect: { left: 120, right: 168, top: 100, bottom: 122, width: 48, height: 22 },
-    });
-    const root = makeRootEl({ badges: [badge] });
+    const root = makeBadgeRoot({ chips: [{ chip }] });
 
     refreshMoreOverlayBadges(root);
 
-    // The narrowed amount is recomputed from the fresh badge, not kept
-    assert.equal(laneTwo.harness.style.right, "calc(0% + 46px)");
-    assert.equal(laneTwo.harness.dataset.badgeOriginalRight, "0%");
+    assert.equal(harness.style.transform, "translateY(-15px)");
 });
 
-test("narrowing: rolls back a chip the badge no longer overlaps", () => {
-    const laneTwo = makeChipEl({
-        left: 74,
-        width: 74,
-        harness: makeHarnessEl({
-            right: "calc(0% + 30px)",
-            dataset: { badgeOriginalRight: "0%" },
-        }),
+test("refresh: does nothing outside the week view", () => {
+    const badge = makeBadgeEl();
+    const { chip, harness } = makeClampChip({
+        chipBottom: 1015,
+        frameBottom: 1000,
     });
-    // The badge moved to a later collision cluster, below the chip's band
-    const badge = makeBadgeEl({
-        container: makeContainerEl([laneTwo]),
-        badgeRect: { left: 120, right: 148, top: 200, bottom: 222, width: 28, height: 22 },
+    const root = makeBadgeRoot({
+        weekView: false,
+        badges: [badge],
+        chips: [{ chip }],
     });
-    const root = makeRootEl({ badges: [badge] });
 
     refreshMoreOverlayBadges(root);
 
-    assert.equal(laneTwo.harness.style.right, "0%");
-    assert.equal(laneTwo.harness.dataset.badgeOriginalRight, undefined);
-});
-
-test("narrowing: rolls back narrowing left behind by a removed badge", () => {
-    const orphan = makeHarnessEl({
-        right: "calc(0% + 30px)",
-        dataset: { badgeOriginalRight: "0%" },
-    });
-    const root = makeRootEl({ badges: [], marked: [orphan] });
-
-    refreshMoreOverlayBadges(root);
-
-    assert.equal(orphan.style.right, "0%");
-    assert.equal(orphan.dataset.badgeOriginalRight, undefined);
-});
-
-test("narrowing: re-narrows from FullCalendar's styles after it wiped the calc", () => {
-    // FullCalendar rewrote the harness style attribute in place: the calc()
-    // is gone but the marker from the previous refresh is still attached
-    const laneTwo = makeChipEl({
-        left: 74,
-        width: 74,
-        harness: makeHarnessEl({
-            right: "0%",
-            dataset: { badgeOriginalRight: "50%" },
-        }),
-    });
-    const badge = makeBadgeEl({ container: makeContainerEl([laneTwo]) });
-    const root = makeRootEl({ badges: [badge] });
-
-    refreshMoreOverlayBadges(root);
-
-    // The base comes from FullCalendar's current inline right, not the stale marker
-    assert.equal(laneTwo.harness.style.right, "calc(0% + 30px)");
-    assert.equal(laneTwo.harness.dataset.badgeOriginalRight, "0%");
-});
-
-test("narrowing: caps the chip shrink so narrow chips stay readable", () => {
-    const narrowChip = makeChipEl({ left: 108, width: 40 });
-    const badge = makeBadgeEl({ container: makeContainerEl([narrowChip]) });
-    const root = makeRootEl({ badges: [badge] });
-
-    refreshMoreOverlayBadges(root);
-
-    // min(badge width + gap = 30, chip width - min width = 12)
-    assert.equal(narrowChip.harness.style.right, "calc(0% + 12px)");
-});
-
-test("narrowing: leaves ultra-narrow chips alone so the badge only partially overlaps", () => {
-    const tinyChip = makeChipEl({ left: 120, width: 24 });
-    const badge = makeBadgeEl({ container: makeContainerEl([tinyChip]) });
-    const root = makeRootEl({ badges: [badge] });
-
-    refreshMoreOverlayBadges(root);
-
-    // chip width - min width = -4: crushing the chip is worse than overlapping
-    assert.equal(tinyChip.harness.style.right, "0%");
-    assert.equal(tinyChip.harness.dataset.badgeOriginalRight, undefined);
-});
-
-test("narrowing: narrows a chip at most once when several badges overlap it", () => {
-    const chip = makeChipEl({ left: 74, width: 74 });
-    const container = makeContainerEl([chip]);
-    const badgeA = makeBadgeEl({ container });
-    const badgeB = makeBadgeEl({
-        container,
-        badgeRect: { left: 120, right: 158, top: 100, bottom: 122, width: 38, height: 22 },
-    });
-    const root = makeRootEl({ badges: [badgeA, badgeB] });
-
-    refreshMoreOverlayBadges(root);
-
-    // The first badge wins; the second must not stack another narrowing
-    assert.equal(chip.harness.style.right, "calc(0% + 30px)");
-});
-
-test("narrowing: does nothing outside the week view", () => {
-    const harness = makeHarnessEl({
-        right: "calc(0% + 30px)",
-        dataset: { badgeOriginalRight: "0%" },
-    });
-    const root = makeRootEl({ weekView: false, marked: [harness] });
-
-    refreshMoreOverlayBadges(root);
-
-    assert.equal(harness.style.right, "calc(0% + 30px)");
-    assert.equal(harness.dataset.badgeOriginalRight, "0%");
-});
-
-// --- observeMoreOverlayBadges ---
-
-test("returns null when MutationObserver is unavailable (Node tests)", () => {
-    assert.equal(observeMoreOverlayBadges({}), null);
-    assert.equal(observeMoreOverlayBadges(null), null);
+    // Month view keeps FullCalendar's native more-link untouched, and the
+    // day-grid chips never need a day-end transform
+    assert.equal(badge.style.position, "");
+    assert.equal(badge.style.bottom, "574px");
+    assert.equal(harness.style.transform, undefined);
 });
 
 // --- clampDayEndChips (day-boundary chip clamp) ---
@@ -543,4 +386,11 @@ test("clamp: returns 0 for null or non-DOM roots", () => {
     assert.equal(clampDayEndChips(null), 0);
     assert.equal(clampDayEndChips(undefined), 0);
     assert.equal(clampDayEndChips({}), 0);
+});
+
+// --- observeMoreOverlayBadges ---
+
+test("returns null when MutationObserver is unavailable (Node tests)", () => {
+    assert.equal(observeMoreOverlayBadges({}), null);
+    assert.equal(observeMoreOverlayBadges(null), null);
 });

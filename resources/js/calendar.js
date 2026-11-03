@@ -50,7 +50,7 @@ export default (wire) => ({
     _calendarEl: null,
     _onCalendarMouseDown: null,
     _layoutResizeObserver: null, // ResizeObserver watching the toolbar height (reflects --fc-header-height)
-    _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and chip narrowing
+    _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
     _eventTooltipController: null,
     contextMenu: {
         visible: false,
@@ -339,7 +339,7 @@ export default (wire) => ({
         // Watch FullCalendar's DOM patches before the first render: it
         // re-applies inline styles in place without re-running mount hooks
         // (there is no moreLinkDidUpdate), which would drop the "+N more"
-        // badge placement and the chip narrowing around it. The observer
+        // badge placement and the day-end chip clamp. The observer
         // re-applies them in a rAF callback, before the frame is painted.
         this._moreBadgeObserver = observeMoreOverlayBadges(calendarEl);
         this.calendar.render();

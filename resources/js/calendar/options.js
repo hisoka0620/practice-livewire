@@ -237,8 +237,9 @@ export function createCalendarOptions({
         moreLinkContent: (args) => ({
             html: `+${args.num}<span class="fc-more-link-label"> more</span>`,
         }),
-        // Placement only: the chip narrowing that frees the badge's room is
-        // recomputed by the badge observer wired in calendar.js, because this
+        // Placement only: the badge is an intentional overlay on the right
+        // chip at the row's right edge; the re-assert pass recomputed by the
+        // badge observer wired in calendar.js is needed because this
         // mount-only hook does not re-run when FullCalendar patches the link
         // in place (there is no moreLinkDidUpdate hook).
         moreLinkDidMount: (info) => positionMoreOverlayBadge(info.el),
