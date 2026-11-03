@@ -126,6 +126,10 @@ export function refreshMoreOverlayBadges(root) {
         return;
     }
 
+    // Re-clamp late-night chips first: the clamp shifts chips vertically,
+    // and the narrowing pass below must measure the clamped layout.
+    clampDayEndChips(root);
+
     const badges = Array.from(root.querySelectorAll(BADGE_SELECTOR));
 
     const containers = new Map();
@@ -291,4 +295,80 @@ export function observeMoreOverlayBadges(rootEl) {
     observer.observe(rootEl, options);
 
     return observer;
+}
+
+// ============================================================
+// timeGridWeek: keep late-night chips fully visible at the day boundary.
+//
+// Timed deadline events render as a 1-minute range (defaultTimedEventDuration)
+// with a CSS-forced minimum height (eventMinHeight, 22px in calendar/options.js).
+// A chip whose deadline sits within ~eventMinHeight of 24:00 in the week grid
+// (from about 23:34 on at the default slot height) starts near the day's
+// bottom edge and stretches below it, where the scroller's overflow clips it:
+// the chip's time text and title disappear entirely.
+//
+// clampDayEndChips() pulls such chips up with a translateY() so their bottom
+// edge lands on the day boundary and all of the chip stays visible. The chip
+// no longer sits exactly on its deadline position — showing the whole chip is
+// the better trade. The transform lives on the harness, so it never fights
+// FullCalendar's inline top/bottom positioning.
+// ============================================================
+const DAY_END_CHIP_SELECTOR = ".fc-timeGridWeek-view .fc-timegrid-event";
+const DAY_END_FRAME_SELECTOR = ".fc-timegrid-col-frame";
+const DAY_END_CLAMP_EPSILON_PX = 1;
+
+/**
+ * Clamp every week-view chip that would overflow past its day's bottom
+ * boundary so its content stays fully visible.
+ *
+ * The day boundary is the bottom edge of the chip's `.fc-timegrid-col-frame`
+ * (a full-slot-height box whose bottom edge is the 24:00 line). Do NOT
+ * measure against the harness's `offsetParent`: in FullCalendar v6 that is
+ * `.fc-timegrid-col-events`, a **zero-height** positioned wrapper that the
+ * harnesses hang below via inline `inset` tops — its bottom edge is the day's
+ * TOP, so measuring against it shifts every chip far above the scroller and
+ * hides all of them.
+ *
+ * Runs on each refresh (FullCalendar drops our transform when it rewrites
+ * the harness styles in place, and there is no moreLinkDidUpdate hook),
+ * idempotently: the previous clamp is dropped first so every measurement is
+ * FullCalendar's own layout, then the overflow is recomputed from the fresh
+ * geometry.
+ *
+ * @param {HTMLElement} root - Calendar root element (#task-calendar)
+ * @returns {number} the number of chips that were clamped
+ */
+export function clampDayEndChips(root) {
+    if (!root?.querySelectorAll) {
+        return 0;
+    }
+
+    let clamped = 0;
+    for (const chip of root.querySelectorAll(DAY_END_CHIP_SELECTOR)) {
+        const harness = chip.closest?.(".fc-timegrid-event-harness") ?? chip;
+        if (!harness.style) {
+            continue;
+        }
+
+        // The day column's full-slot-height frame: its bottom edge is the
+        // day boundary (see the JSDoc for why offsetParent is unusable).
+        const frame = chip.closest?.(DAY_END_FRAME_SELECTOR);
+        if (!frame?.getBoundingClientRect) {
+            continue;
+        }
+
+        // Drop the previous clamp first so the measurement below is
+        // FullCalendar's own geometry, not the stale clamped position.
+        harness.style.transform = "";
+
+        const overflow =
+            chip.getBoundingClientRect().bottom -
+            frame.getBoundingClientRect().bottom;
+        if (overflow > DAY_END_CLAMP_EPSILON_PX) {
+            harness.style.transform = `translateY(-${Math.ceil(overflow)}px)`;
+            clamped++;
+        }
+    }
+
+    return clamped;
 }

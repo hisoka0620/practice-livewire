@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+    clampDayEndChips,
     observeMoreOverlayBadges,
     positionMoreOverlayBadge,
     processEventsByView,
@@ -405,4 +406,141 @@ test("narrowing: does nothing outside the week view", () => {
 test("returns null when MutationObserver is unavailable (Node tests)", () => {
     assert.equal(observeMoreOverlayBadges({}), null);
     assert.equal(observeMoreOverlayBadges(null), null);
+});
+
+// --- clampDayEndChips (day-boundary chip clamp) ---
+
+// Real DOM anchors the chip's day frame via chip.closest(), and the harness
+// (when one exists) via the same closest(".fc-timegrid-event-harness") call
+// the clamp uses.
+function makeClampChip({
+    chipBottom,
+    frameBottom,
+    staleTransform = undefined,
+} = {}) {
+    const frame = {
+        getBoundingClientRect: () => ({ bottom: frameBottom }),
+    };
+    const harness = {
+        style: {},
+        closest(selector) {
+            return selector === ".fc-timegrid-col-frame" ? frame : null;
+        },
+    };
+    if (staleTransform !== undefined) {
+        harness.style.transform = staleTransform;
+    }
+    const chip = {
+        closest(selector) {
+            return selector === ".fc-timegrid-event-harness"
+                ? harness
+                : selector === ".fc-timegrid-col-frame"
+                  ? frame
+                  : null;
+        },
+        getBoundingClientRect: () => ({ bottom: chipBottom }),
+    };
+    return { chip, harness, frame };
+}
+
+function makeClampRoot(chips) {
+    return {
+        querySelectorAll(selector) {
+            return selector === ".fc-timeGridWeek-view .fc-timegrid-event"
+                ? chips.map(({ chip }) => chip)
+                : [];
+        },
+    };
+}
+
+// Real DOM regression guard: the harness's offsetParent (.fc-timegrid-col-events)
+// is a zero-height wrapper, so the day end must come from the chip's
+// .fc-timegrid-col-frame instead — measuring against the wrapper used to
+// translateY(-everything) and hide every week-view chip.
+test("clamp: pulls up a chip overflowing past the day's bottom boundary", () => {
+    const { chip, harness } = makeClampChip({
+        chipBottom: 1015,
+        frameBottom: 1000,
+    });
+    const root = makeClampRoot([{ chip }]);
+
+    const clamped = clampDayEndChips(root);
+
+    assert.equal(clamped, 1);
+    assert.equal(harness.style.transform, "translateY(-15px)");
+});
+
+test("clamp: rounds the shift up to whole pixels", () => {
+    const { chip, harness } = makeClampChip({
+        chipBottom: 1015.2,
+        frameBottom: 1000,
+    });
+
+    const clamped = clampDayEndChips(makeClampRoot([{ chip }]));
+
+    assert.equal(clamped, 1);
+    assert.equal(harness.style.transform, "translateY(-16px)");
+});
+
+test("clamp: leaves chips fully inside the day boundary alone", () => {
+    const { chip, harness } = makeClampChip({
+        chipBottom: 990,
+        frameBottom: 1000,
+    });
+
+    const clamped = clampDayEndChips(makeClampRoot([{ chip }]));
+
+    assert.equal(clamped, 0);
+    assert.equal(harness.style.transform, "");
+});
+
+test("clamp: ignores a sub-pixel overflow", () => {
+    const { chip, harness } = makeClampChip({
+        chipBottom: 1000.4,
+        frameBottom: 1000,
+    });
+
+    const clamped = clampDayEndChips(makeClampRoot([{ chip }]));
+
+    assert.equal(clamped, 0);
+    assert.equal(harness.style.transform, "");
+});
+
+test("clamp: drops the stale clamp once the chip is back inside the day", () => {
+    const { chip, harness } = makeClampChip({
+        chipBottom: 990,
+        frameBottom: 1000,
+        staleTransform: "translateY(-15px)",
+    });
+
+    const clamped = clampDayEndChips(makeClampRoot([{ chip }]));
+
+    assert.equal(clamped, 0);
+    assert.equal(harness.style.transform, "");
+});
+
+test("clamp: skips chips outside a day column frame", () => {
+    const harness = {
+        style: {},
+        closest() {
+            return null;
+        },
+    };
+    const chip = {
+        closest(selector) {
+            return selector === ".fc-timegrid-event-harness" ? harness : null;
+        },
+        getBoundingClientRect: () => ({ bottom: 1015 }),
+    };
+
+    const clamped = clampDayEndChips(makeClampRoot([{ chip }]));
+
+    assert.equal(clamped, 0);
+    assert.equal(harness.style.transform, undefined);
+});
+
+test("clamp: returns 0 for null or non-DOM roots", () => {
+    assert.equal(clampDayEndChips(null), 0);
+    assert.equal(clampDayEndChips(undefined), 0);
+    assert.equal(clampDayEndChips({}), 0);
 });
