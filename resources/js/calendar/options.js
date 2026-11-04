@@ -170,11 +170,12 @@ export function createCalendarOptions({
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
         timeZone: "local",
         initialView,
-        headerToolbar: {
-            left: "prev,next today",
-            center: "title",
-            right: "dayGridMonth,timeGridWeek",
-        },
+        // The command bar (navigation, period picker, view toggle, filters)
+        // is app-owned markup (x-calendar.toolbar) wired to prev()/next()/
+        // today()/changeView() in calendar.js. FullCalendar's built-in
+        // toolbar is disabled so the card renders one Flux-styled bar instead
+        // of two stacked toolbars.
+        headerToolbar: false,
         views: {
             timeGridWeek: {
                 allDaySlot: false,
@@ -268,6 +269,7 @@ export function createCalendarOptions({
         eventContent: (arg) => {
             const props = arg.event.extendedProps || {};
             const rawPriority = String(props.priority ?? "").toLowerCase();
+            const rawStatus = String(props.status ?? "").toLowerCase();
             const title = escapeHtml(arg.event.title || "");
             const priorityMap = {
                 low: { color: "#3b82f6" },
@@ -276,6 +278,18 @@ export function createCalendarOptions({
             };
 
             const priority = priorityMap[rawPriority] || { color: "#94a3b8" };
+            // The chip carries its information in three channels: the priority
+            // lives on the left color band, the deadline status tints the time
+            // label (overdue/due-soon badges), and a completed task fades out
+            // with a strikethrough title (calendar.css owns the visuals).
+            const timeStateClass = rawStatus === "overdue" || props.isOverdue
+                ? " fc-event-time--overdue"
+                : rawStatus === "due soon"
+                  ? " fc-event-time--due-soon"
+                  : "";
+            const completedClass = props.completed
+                ? " fc-event-completed"
+                : "";
             const timeParts = formatEventTimeParts(props.deadline, userTimeZone);
             // The meridiem is a separate node so the week view can drop it
             // (then the whole time) via container queries as the lane narrows.
@@ -289,13 +303,13 @@ export function createCalendarOptions({
 
             return {
                 html: /* HTML */ `
-                    <div class="fc-custom-event">
+                    <div class="fc-custom-event${completedClass}">
                         <span
-                            class="fc-priority-dot"
+                            class="fc-priority-band"
                             style="background:${priority.color};"
                         ></span>
                         <div class="fc-event-content">
-                            <div class="fc-event-time">${timeHtml}</div>
+                            <div class="fc-event-time${timeStateClass}">${timeHtml}</div>
                             <div class="fc-event-title">${title}</div>
                         </div>
                         <button

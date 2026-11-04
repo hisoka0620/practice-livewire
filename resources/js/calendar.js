@@ -49,9 +49,12 @@ export default (wire) => ({
     _onWindowResize: null,
     _calendarEl: null,
     _onCalendarMouseDown: null,
-    _layoutResizeObserver: null, // ResizeObserver watching the toolbar height (reflects --fc-header-height)
+    _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
     _eventTooltipController: null,
+    activeView: "dayGridMonth", // Mirrors calendar.view.type so the toolbar's Month/Week toggle can mark the active segment
+    periodTitle: "", // Mirrors calendar.view.title for the command bar's period heading
+    isMobile: false, // Drives the toolbar's Week toggle (x-show/:disabled) — reactive so Livewire morphs cannot wipe it
     contextMenu: {
         visible: false,
         x: 0,
@@ -178,6 +181,12 @@ export default (wire) => ({
             defaultDate: this.calendar?.getDate() ?? new Date(),
             onChange: (_selectedDates, dateStr) => this.jumpToDate(dateStr),
         });
+        // Stable hook for tests and styling: the visible altInput mirrors the
+        // displayed period (the hidden original input keeps the x-ref)
+        this.flatPickr.altInput?.setAttribute(
+            "data-calendar-toolbar-date",
+            "",
+        );
     },
     /**
      * Sync only flatpickr's displayed value to the FullCalendar display period.
@@ -274,6 +283,12 @@ export default (wire) => ({
                 },
                 onDatesSet: (info) => {
                     const viewType = info.view.type;
+                    // Keep the toolbar's Month/Week toggle and the period
+                    // heading in sync with the actual view (covers nav
+                    // buttons, resize fallback, and the persisted-view
+                    // restore alike)
+                    this.activeView = viewType;
+                    this.periodTitle = info.view.title;
                     if (this.datePickerViewType !== viewType) {
                         // Switching between dayGridMonth ⇔ timeGridWeek: rebuild flatpickr
                         this.initFlatPickr(viewType);
@@ -349,9 +364,16 @@ export default (wire) => ({
     },
 
     syncResponsiveView() {
+        const isMobile = window.innerWidth <= MOBILE_CALENDAR_MAX_WIDTH;
+        // The Week toggle's hidden/disabled state is bound in the Blade
+        // markup from this reactive flag: imperative style/attribute writes
+        // would be wiped by Livewire morphs, because the command bar is
+        // Livewire-rendered markup (unlike the old FullCalendar button,
+        // which lived inside the wire:ignore'd container)
+        this.isMobile = isMobile;
+
         if (!this.calendar) return;
 
-        const isMobile = window.innerWidth <= MOBILE_CALENDAR_MAX_WIDTH;
         const dayMaxEvents = getDayMaxEvents();
         const dayHeaderFormat = getDayHeaderFormat();
         const calendarHeight = getCalendarHeight();
@@ -368,19 +390,25 @@ export default (wire) => ({
             this.calendar.setOption("height", calendarHeight);
         }
 
-        const weekButton = this.$el?.querySelector(
-            ".fc-timeGridWeek-button",
-        );
-        if (weekButton) {
-            weekButton.disabled = isMobile;
-            weekButton.style.display = isMobile ? "none" : "";
-            weekButton.setAttribute("aria-hidden", String(isMobile));
-            weekButton.tabIndex = isMobile ? -1 : 0;
-        }
-
         if (isMobile && this.calendar.view.type === "timeGridWeek") {
             this.calendar.changeView("dayGridMonth");
         }
+    },
+
+    // Command bar handlers (x-calendar.toolbar). They delegate to
+    // FullCalendar; datesSet then syncs the picker, the toggle state, and
+    // the event fetch exactly as native toolbar navigation did.
+    goPrev() {
+        this.calendar?.prev();
+    },
+    goNext() {
+        this.calendar?.next();
+    },
+    goToday() {
+        this.calendar?.today();
+    },
+    changeView(viewType) {
+        this.calendar?.changeView(viewType);
     },
 
     removeCalendarMouseDownListener() {

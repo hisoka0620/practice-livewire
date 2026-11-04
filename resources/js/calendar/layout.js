@@ -1,9 +1,12 @@
 function updateCalendarHeaderHeight(calendarEl) {
-    const toolbarEl = calendarEl.querySelector(".fc-header-toolbar");
+    // The weekday header row is the only FullCalendar-owned chrome left above
+    // the grid — the command bar is app markup outside #task-calendar. The
+    // no-events overlay offsets by this height to center below the row.
+    const headerEl = calendarEl.querySelector(".fc-col-header");
 
     const marginBottom = (element) =>
         element ? parseFloat(getComputedStyle(element).marginBottom) || 0 : 0;
-    const height = (toolbarEl?.offsetHeight ?? 0) + marginBottom(toolbarEl);
+    const height = (headerEl?.offsetHeight ?? 0) + marginBottom(headerEl);
 
     if (height > 0) {
         calendarEl.style.setProperty("--fc-header-height", `${height}px`);
@@ -15,8 +18,8 @@ export function createCalendarLayoutObserver(calendarEl) {
         updateCalendarHeaderHeight(calendarEl);
     });
 
-    const toolbarEl = calendarEl.querySelector(".fc-header-toolbar");
-    if (toolbarEl) observer.observe(toolbarEl);
+    const headerEl = calendarEl.querySelector(".fc-col-header");
+    if (headerEl) observer.observe(headerEl);
     observer.observe(calendarEl);
     updateCalendarHeaderHeight(calendarEl);
 

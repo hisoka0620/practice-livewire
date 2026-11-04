@@ -4,29 +4,8 @@
         x-data="taskCalendar($wire)"
     >
 
-        {{-- Calendar Header --}}
-        <x-calendar.header />
-
-        <!-- Calendar Legend -->
-        <x-calendar.legend />
-
-        <div
-            x-data="{
-                get hasFilter() {
-                    return Boolean(
-                        $wire.filters.priority ||
-                        $wire.filters.taskStatus
-                    )
-                }
-            }"
-            id="calendar-controls"
-            class="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/90 px-3 py-2.5 text-zinc-100 shadow-sm"
-        >
-            {{-- Date picker --}}
-            <x-calendar.date-picker />
-
-            <x-calendar.filters />
-        </div>
+        {{-- Command bar: navigation, period picker, view toggle, filters --}}
+        <x-calendar.toolbar />
 
         <!-- Calendar Container -->
         <div

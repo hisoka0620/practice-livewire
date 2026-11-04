@@ -7,7 +7,7 @@
     background: rgba(38, 38, 38, 0.9);
     color: #e2e8f0;
     width: 100%;
-    --fc-header-height: 63px; /* Fallback for toolbar + weekday row height. Can be measured and overridden from JS */
+    --fc-header-height: 33px; /* Fallback for the weekday header row height (measured from JS). Offsets the no-events overlay below the row */
     /* Neutralize FullCalendar's default light "today" tint (it leaks onto the
        weekday header of today's column); today is styled explicitly below */
     --fc-today-bg-color: transparent;
@@ -20,7 +20,6 @@
     min-height: 120px;
 }
 
-#task-calendar .fc-toolbar-title,
 #task-calendar .fc-col-header-cell-cushion,
 #task-calendar .fc-daygrid-day-number,
 #task-calendar .fc-daygrid-event-title,
@@ -36,26 +35,6 @@
     color: #cbd5e1;
 }
 
-#task-calendar .fc-toolbar-chunk,
-#task-calendar .fc-toolbar-chunk > * {
-    color: #cbd5e1;
-}
-
-#task-calendar .fc-toolbar {
-    gap: 0.5rem;
-}
-
-#task-calendar .fc-toolbar-title {
-    font-size: 1.6rem;
-    line-height: 1.2;
-}
-
-#task-calendar .fc-toolbar .fc-button {
-    padding: 0.35rem 0.6rem;
-    font-size: 1rem;
-    min-height: 2rem;
-}
-
 @media (max-width: 639px) {
     #calendar-container {
         height: clamp(520px, 68vh, 640px);
@@ -63,45 +42,6 @@
 
     #task-calendar .fc-daygrid-day-frame {
         min-height: 64px;
-    }
-
-    /* Single-row toolbar: prev/next/today | title.
-       The view-switch chunk is hidden on mobile since the view is fixed to month view */
-    #task-calendar .fc-toolbar {
-        flex-wrap: nowrap;
-        align-items: center;
-        gap: 0.25rem;
-    }
-
-    #task-calendar .fc-toolbar-chunk {
-        flex-shrink: 0;
-        min-width: 0;
-    }
-
-    #task-calendar .fc-toolbar-chunk:nth-child(2) {
-        flex: 1 1 auto;
-        justify-content: center;
-        text-align: center;
-    }
-
-    #task-calendar .fc-toolbar-chunk:nth-child(2) .fc-toolbar-title {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    #task-calendar .fc-toolbar-chunk:nth-child(3) {
-        display: none;
-    }
-
-    #task-calendar .fc-toolbar-title {
-        font-size: 1.05rem;
-    }
-
-    #task-calendar .fc-toolbar .fc-button {
-        padding: 0.3rem 0.45rem;
-        font-size: 0.875rem;
     }
 
     #task-calendar .fc-daygrid-event .fc-custom-event {
@@ -163,11 +103,11 @@
     }
 }
 
-/* Narrowest screens: with a cell width of about 40-50px, showing the priority dot
-   and a 24px action button side by side nearly erases the title area, and browser
+/* Narrowest screens: with a cell width of about 40-50px, showing a 24px action
+   button side by side with the title nearly erases the title area, and browser
    tap correction absorbs taps onto the adjacent button, so restore the usual
-   "priority stripe + title / tap → modal" behavior. The (+N more) popover keeps
-   enough row width to keep showing the dot and ⋮ */
+   "band + title / tap → modal" behavior. The (+N more) popover keeps enough
+   row width to keep showing the ⋮ */
 @media (max-width: 479px) {
     #task-calendar
         .fc-daygrid-day
@@ -182,33 +122,6 @@
         .fc-event-actions-trigger {
         display: flex;
     }
-
-    /* The 0.55rem dot plus flex gap costs ~11px of a ~49px cell and squeezes the
-       title down to "● Ti…". Show the priority color as a slim vertical stripe on
-       the chip's left edge instead: out of the flex flow, so the title recovers
-       the width while the priority mapping stays visible in-cell. The popover
-       keeps the round dot on wider rows. The left padding only reserves the strap
-       width plus a 1px gap, so no blank column is left before/after the strap. */
-    #task-calendar
-        .fc-daygrid-day
-        .fc-daygrid-event
-        .fc-custom-event {
-        padding-left: 0.25rem;
-    }
-
-    #task-calendar
-        .fc-daygrid-day
-        .fc-daygrid-event
-        .fc-priority-dot {
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 3px;
-        height: auto;
-        /* Keep the rounding below the 3px strap width so the strap's left edge
-           stays visible instead of being rounded away (looks like blank space) */
-        border-radius: 0.125rem 0 0 0.125rem;
-        box-shadow: none;
-    }
 }
 
 @media (max-height: 640px) {
@@ -219,22 +132,6 @@
     #task-calendar .fc-daygrid-day-frame {
         min-height: 64px;
     }
-}
-
-#task-calendar .fc-button {
-    color: #cbd5e1;
-    border-color: rgba(148, 163, 184, 0.24);
-    background: rgba(148, 163, 184, 0.08);
-}
-
-#task-calendar .fc-button:hover,
-#task-calendar .fc-button:focus,
-#task-calendar .fc-button-active {
-    background: rgba(148, 163, 184, 0.32);
-}
-
-#task-calendar .fc-button-primary {
-    background: rgba(148, 163, 184, 0.14);
 }
 
 /* Distinguish weekend columns with a subtle background (the today rule below comes later and overrides it) */
@@ -258,6 +155,14 @@
 /* Use the default mouse cursor over the whole event element */
 #task-calendar .fc-event {
     cursor: default;
+    /* The mapper sends each event's deadline status as the FullCalendar
+       `color` prop, which FullCalendar writes as an INLINE background/border
+       on the event element — only !important beats an inline style (same
+       pattern as the .fc-popover rules). The redesign moves the status
+       signal onto the time label badge and the priority onto the left band,
+       so the chip fill itself is neutral. */
+    background-color: rgba(39, 39, 42, 0.92) !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
 }
 
 /* Layout inside an event */
@@ -268,7 +173,9 @@
     gap: 0.25rem;
     white-space: nowrap;
     overflow: hidden;
-    padding: 0 0.125rem;
+    /* The left padding reserves the priority band's 3px width plus a 1px gap,
+       so no blank column is left between the band and the content */
+    padding: 0 0.125rem 0 0.25rem;
 }
 
 #task-calendar .fc-event-actions-trigger {
@@ -326,13 +233,16 @@
     }
 }
 
-#task-calendar .fc-custom-event .fc-priority-dot {
-    display: inline-block;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    flex-shrink: 0;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+/* The priority band: a slim vertical stripe on the chip's left edge, out of
+   the flex flow so it costs no lane width (the left padding above reserves
+   its space). It replaces the old in-flow priority dot everywhere. */
+#task-calendar .fc-custom-event .fc-priority-band {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    /* Keep the rounding below the 3px band width so the band's left edge
+       stays visible instead of being rounded away (looks like blank space) */
+    border-radius: 0.125rem 0 0 0.125rem;
 }
 
 #task-calendar .fc-custom-event .fc-event-content {
@@ -359,6 +269,36 @@
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--fc-event-text, #ffffff);
+}
+
+/* Deadline status on the time label: overdue and due-soon deadlines get a
+   tinted badge instead of the plain time text (the colors mirror the legend
+   and the mapper's status colors). Horizontal padding only — the week chip's
+   12px line box must not grow. */
+#task-calendar .fc-custom-event .fc-event-time--overdue,
+#task-calendar .fc-custom-event .fc-event-time--due-soon {
+    padding: 0 0.25rem;
+    border-radius: 0.2rem;
+    color: #ffffff;
+}
+
+#task-calendar .fc-custom-event .fc-event-time--overdue {
+    background: #991b1b;
+}
+
+#task-calendar .fc-custom-event .fc-event-time--due-soon {
+    background: #d97706;
+}
+
+/* A completed task fades out: muted text and a strikethrough title (the
+   priority band keeps its color so the priority mapping stays readable) */
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-time,
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-title {
+    color: #94a3b8;
+}
+
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-title {
+    text-decoration: line-through;
 }
 
 @media (min-width: 640px) and (max-width: 900px) {
@@ -429,7 +369,7 @@
 }
 
 /* ============================================================
-   timeGridWeek only: compact single-row chips (dot | time | title | ⋮)
+   timeGridWeek only: compact single-row chips (band | time | title | ⋮)
    that inherit the shared month-view event layout above and sit inside
    a 22px eventMinHeight chip (~35 minutes of grid space at the view's
    ~0.6px/min scale). Deadlines closer than that overlap and are laid
@@ -484,9 +424,11 @@
    the row compute taller than the 22px chip, overflow: hidden clips inside
    this box instead of the text painting below the pill's bottom edge. The
    horizontal padding insets the row from the pill's rounded edges so the
-   content does not sit flush against them. The row is also the inline-size
-   query container for the progressive time notation below: its content-box
-   width tells how much of the time text fits next to the dot and trigger. */
+   content does not sit flush against them (the left padding reserves the
+   priority band's width, as in the shared layout). The row is also the
+   inline-size query container for the progressive time notation below: its
+   content-box width tells how much of the time text fits next to the band
+   and trigger. */
 #task-calendar .fc-timeGridWeek-view .fc-custom-event {
     height: 100%;
     padding: 0 0.25rem;
@@ -540,20 +482,23 @@
 
 /* Progressive time notation as the lane narrows (the row above is the query
    container). The meridiem goes first — the chip's position on the time axis
-   already disambiguates am/pm — then the whole time. The priority dot and
-   the title stay visible at every width. Measured at the 12px chip font:
-   "10:00 am" is ~51px and "10:00" ~31px, the fixed row overhead (dot,
-   0.125rem gaps, 1rem desktop trigger) ~31px, so the thresholds keep ~24px
-   (2-3 glyphs) of title: the full notation fits above ~106px of row content,
-   the compact one above ~86px. (On coarse-pointer devices the 24px trigger
-   costs ~8px more, leaving a still-legible sliver of title.) */
-@container (max-width: 106px) {
+   already disambiguates am/pm — then the whole time. The priority band is out
+   of the flex flow (only its reserved 4px padding costs lane space), so the
+   fixed row overhead (padding, 0.125rem gaps, 1rem desktop trigger) is ~24px.
+   Measured at the 12px chip font: "10:00 am" is ~51px and "10:00" ~31px, so
+   the thresholds keep ~24px (2-3 glyphs) of title: the full notation fits
+   above ~99px of row content and the compact one above ~79px. (An
+   overdue/due-soon badge adds ~8px of padding around the time, so those
+   chips may drop the meridiem slightly earlier — the chip's position on the
+   time axis disambiguates. On coarse-pointer devices the 24px trigger costs
+   ~8px more, leaving a still-legible sliver of title.) */
+@container (max-width: 99px) {
     #task-calendar .fc-timeGridWeek-view .fc-event-time-meridiem {
         display: none;
     }
 }
 
-@container (max-width: 86px) {
+@container (max-width: 79px) {
     #task-calendar .fc-timeGridWeek-view .fc-event-time {
         display: none;
     }
@@ -583,9 +528,10 @@
    time range with inline `top`/`bottom`, covering the lane chips.
    moreLinkDidMount (event-utils.js) keeps the inline `top` — it
    anchors the badge to the start of its own collision slot, so
-   separate collision clusters in one day keep separate badges —
-   drops the `bottom` stretch, and narrows the chips that would
-   sit under the badge so it fits at the row's right edge.
+   separate collision clusters in one day keep separate badges — and
+   drops the `bottom` stretch so the badge becomes a compact overlay
+   pinned to the row's right edge, painted over its cluster's
+   right-hand chip (the visible chips keep their natural lanes).
 
    Sharing the chip row keeps the badge inside its own hour band:
    a badge pushed below the chips would spill past the next hour
