@@ -59,22 +59,22 @@ sits near a 528px viewport.
 
 ## B. Week view chips and badges (P1–P4) — iPad or phone landscape (>639px)
 
-- [ ] **B1. Chip height ≈22px** — the content (dot / time / title / ⋮)
-      stays inside the chip box.
+- [ ] **B1. Chip height ≈22px** — the content (time / title / ⋮) stays
+      inside the chip box, with the priority band on the left edge.
 - [ ] **B2. Narrow lanes** — two deadlines 5 minutes apart render side by
-      side; with the time notation dropped, the dot and title remain
+      side; with the time notation dropped, the band and title remain
       visible and inside the chip.
 - [ ] **B3. Badge placement** — the "+1 more" badge (eventMaxStack 2)
       sits at the chip row's right edge, centered in the 22px row with no
       extra padding, painted over the right-hand chip (chips keep their
       natural half/half lanes — no narrowing), and never covers a chip's
-      priority dot.
+      priority band.
 - [ ] **B4. Re-render reapply (P3 observer)** — after a filter change or
       task creation re-renders the calendar, the badge placement and
       late-night chip clamp are re-applied and do not drift.
-- [ ] **B5. Badge vs. dot** — the badge overlays the right-hand chip at
+- [ ] **B5. Badge vs. band** — the badge overlays the right-hand chip at
       the column's right edge and never covers either chip's priority
-      dot; covered chips stay clickable and expose their titles via the
+      band; covered chips stay clickable and expose their titles via the
       hover tooltip.
 - [ ] **B6. Late-night chips** — create a few deadlines at 23:45–23:59:
       every chip stays fully visible, its bottom edge clamped to the
@@ -119,3 +119,17 @@ sits near a 528px viewport.
       modal opens).
 - [ ] **E4. Double-tap zoom** — rapid taps on chips or the more-link
       never trigger page zoom.
+
+## F. Command bar and filter popover
+
+- [ ] **F1. Period title** — the month/year heading next to the nav
+      buttons shows the displayed period ("October 2026" in month view,
+      the week's range in week view) and truncates instead of wrapping
+      or overflowing at 320px.
+- [ ] **F2. Filter popover** — the Filter button opens the popover with
+      the color legend on top and the filters below; the popover stays
+      inside the viewport (no horizontal overflow at 320px) and an
+      outside tap closes it without hitting a nav button.
+- [ ] **F3. Filters in the popover** — changing the priority/status
+      select re-renders the calendar, and the Clear Filters button
+      appears only while a filter is active.
