@@ -122,14 +122,23 @@ sits near a 528px viewport.
 
 ## F. Command bar and filter popover
 
-- [ ] **F1. Period title** — the month/year heading next to the nav
-      buttons shows the displayed period ("October 2026" in month view,
-      the week's range in week view) and truncates instead of wrapping
-      or overflowing at 320px.
-- [ ] **F2. Filter popover** — the Filter button opens the popover with
+- [ ] **F1. Tablet command bar (768px–1439px)** — the period title
+      ("October 2026" in month view, the week's range in week view) is on
+      the upper row, fully visible and centered. The lower row keeps
+      previous/next, Today, and date picker on the left, with Month/Week
+      and Filter on the right. Controls do not overlap; the date-picker
+      value is fully visible in its compact control, with no extra Flux
+      input frame.
+- [ ] **F2. Wide command bar (1440px and wider)** — the one-row layout is
+      retained, with the period title centered and all controls naturally
+      aligned without overlap.
+- [ ] **F3. Narrow command bar** — the period title shows the displayed
+      period in full, wrapping if needed rather than truncating or
+      overflowing at 320px.
+- [ ] **F4. Filter popover** — the Filter button opens the popover with
       the color legend on top and the filters below; the popover stays
       inside the viewport (no horizontal overflow at 320px) and an
       outside tap closes it without hitting a nav button.
-- [ ] **F3. Filters in the popover** — changing the priority/status
+- [ ] **F5. Filters in the popover** — changing the priority/status
       select re-renders the calendar, and the Clear Filters button
       appears only while a filter is active.

@@ -15,6 +15,7 @@ test("keeps calendar controls usable across viewport widths", async ({
         [640, 75],
         [768, 90],
         [1280, 125],
+        [1440, 125],
     ]);
 
     for (const width of minimumDayCellWidths.keys()) {
@@ -45,7 +46,11 @@ test("keeps calendar controls usable across viewport widths", async ({
             // covers both
             const controls = document.querySelector("#calendar-controls");
             const controlBounds = rect(controls);
-            const controlRects = Array.from(controls.children)
+            const controlRects = [
+                ...controls.querySelectorAll(
+                    '[data-calendar-nav], [data-calendar-date-picker], [data-calendar-period], [data-calendar-view], [data-calendar-filter-toggle]',
+                ),
+            ]
                 .filter((element) => element.getClientRects().length > 0)
                 .map(rect);
 
@@ -79,6 +84,111 @@ test("keeps calendar controls usable across viewport widths", async ({
             layout.dayCellWidth,
             `day cell width at ${width}px`,
         ).toBeGreaterThanOrEqual(minimumDayCellWidths.get(width));
+
+        if (width >= 768) {
+            const toolbar = await page.evaluate(() => {
+                const controls = document.querySelector("#calendar-controls");
+                const leftControls = [
+                    controls.querySelector('[data-calendar-nav="prev"]'),
+                    controls.querySelector('[data-calendar-nav="next"]'),
+                    controls.querySelector('[data-calendar-nav="today"]'),
+                    controls.querySelector("[data-calendar-date-picker]"),
+                ];
+                const rightControls = [
+                    controls.querySelector(
+                        '[data-calendar-view="dayGridMonth"]',
+                    ),
+                    controls.querySelector(
+                        '[data-calendar-view="timeGridWeek"]',
+                    ),
+                    controls.querySelector("[data-calendar-filter-toggle]"),
+                ];
+                const bounds = (element) => {
+                    const { left, right, top, bottom, height } =
+                        element.getBoundingClientRect();
+                    return { left, right, top, bottom, height };
+                };
+                const fontSize = (selector) =>
+                    getComputedStyle(controls.querySelector(selector))
+                        .fontSize;
+                const title = controls.querySelector("[data-calendar-period]");
+                const titleBounds = bounds(title);
+                const controlsBounds = bounds(controls);
+
+                return {
+                    viewportWidth: window.innerWidth,
+                    gridColumns: getComputedStyle(controls).gridTemplateColumns,
+                    titleGridRow: getComputedStyle(title).gridRowStart,
+                    leftGridRow: getComputedStyle(
+                        controls.querySelector("[data-calendar-date-picker]")
+                            .parentElement,
+                    ).gridRowStart,
+                    rightGridRow: getComputedStyle(
+                        controls.querySelector("[data-calendar-filter-toggle]")
+                            .parentElement.parentElement,
+                    ).gridRowStart,
+                    leftPositions: [
+                        ...leftControls,
+                        ...rightControls,
+                    ].map((element) => bounds(element).left),
+                    leftOrderIsPreserved: leftControls.every(
+                        (element, index) =>
+                            index === 0 ||
+                            bounds(leftControls[index - 1]).right <=
+                                bounds(element).left,
+                    ),
+                    rightOrderIsPreserved: rightControls.every(
+                        (element, index) =>
+                            index === 0 ||
+                            bounds(rightControls[index - 1]).right <=
+                                bounds(element).left,
+                    ),
+                    titleCentered:
+                        Math.abs(
+                            (titleBounds.left + titleBounds.right) / 2 -
+                                (controlsBounds.left + controlsBounds.right) / 2,
+                        ) <= 1,
+                    titleTop: titleBounds.top,
+                    gridColumnCount: getComputedStyle(controls)
+                        .gridTemplateColumns.split(" ").length,
+                    controlHeights: [
+                        bounds(leftControls[0]).height,
+                        bounds(leftControls[2]).height,
+                        bounds(leftControls[3]).height,
+                        bounds(rightControls[2]).height,
+                    ],
+                    actionFontSizes: [
+                        fontSize('[data-calendar-nav="today"]'),
+                        fontSize("[data-calendar-toolbar-date]"),
+                        fontSize('[data-calendar-view="dayGridMonth"]'),
+                        fontSize("[data-calendar-filter-toggle]"),
+                    ],
+                    periodFontSize: fontSize("[data-calendar-period]"),
+                };
+            });
+
+            expect(toolbar.leftOrderIsPreserved).toBe(true);
+            expect(toolbar.rightOrderIsPreserved).toBe(true);
+            expect(toolbar.titleCentered).toBe(true);
+            if (width < 1440) {
+                expect(toolbar.titleGridRow).toBe("1");
+                expect(toolbar.leftGridRow).toBe("2");
+                expect(toolbar.rightGridRow).toBe("2");
+                expect(toolbar.gridColumnCount).toBe(2);
+            } else {
+                expect(toolbar.titleGridRow).toBe("1");
+                expect(toolbar.leftGridRow).toBe("1");
+                expect(toolbar.rightGridRow).toBe("1");
+                expect(toolbar.gridColumnCount).toBe(3);
+            }
+            expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
+                Math.min(...toolbar.controlHeights) + 1,
+            );
+            expect(new Set(toolbar.actionFontSizes).size).toBe(1);
+            expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
+                parseFloat(toolbar.actionFontSizes[0]),
+            );
+        }
     }
 });
 
@@ -801,9 +911,98 @@ test("keeps the date picker synchronized across calendar views and jumps", async
     await expect(datePicker).toHaveValue("October 2026");
     await expect(periodTitle).toContainText("October 2026");
 
+    for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const layout = await page.evaluate(() => {
+            const title = document.querySelector("[data-calendar-period]");
+            const date = document.querySelector(
+                "[data-calendar-toolbar-date]",
+            );
+            const titleBounds = title.getBoundingClientRect();
+            const controlsBounds = document
+                .querySelector("#calendar-controls")
+                .getBoundingClientRect();
+            const titleStyle = getComputedStyle(title);
+
+            return {
+                titleCentered:
+                    Math.abs(
+                        (titleBounds.left + titleBounds.right) / 2 -
+                            (controlsBounds.left + controlsBounds.right) / 2,
+                    ) <= 1,
+                titleFits:
+                    title.scrollWidth <= title.clientWidth &&
+                    titleStyle.textOverflow !== "ellipsis",
+                titleWidth: {
+                    scroll: title.scrollWidth,
+                    client: title.clientWidth,
+                    overflow: titleStyle.textOverflow,
+                    flexBasis: titleStyle.flexBasis,
+                },
+                dateFits:
+                    date.scrollWidth <= date.clientWidth &&
+                    getComputedStyle(date).textOverflow !== "ellipsis",
+                datePickerHasFluxWrapper: Boolean(
+                    date.closest("[data-flux-input]"),
+                ),
+            };
+        });
+
+        if (width >= 768) {
+            expect(layout.titleCentered, `title center at ${width}px`).toBe(
+                true,
+            );
+        }
+        expect(
+            layout.titleFits,
+            `title fits at ${width}px: ${JSON.stringify(layout.titleWidth)}`,
+        ).toBe(true);
+        expect(layout.dateFits, `date fits at ${width}px`).toBe(true);
+        expect(
+            layout.datePickerHasFluxWrapper,
+            `date picker Flux wrapper at ${width}px`,
+        ).toBe(false);
+    }
+
     await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator(".fc-timegrid")).toBeVisible();
     await expect(datePicker).toHaveValue("October 1, 2026");
+    await expect(periodTitle).toHaveText("Sep 27 – Oct 3, 2026");
+    for (const width of [640, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const layout = await page.evaluate(() => {
+            const title = document.querySelector("[data-calendar-period]");
+            const date = document.querySelector(
+                "[data-calendar-toolbar-date]",
+            );
+            const titleBounds = title.getBoundingClientRect();
+            const controlsBounds = document
+                .querySelector("#calendar-controls")
+                .getBoundingClientRect();
+
+            return {
+                titleFits:
+                    title.scrollWidth <= title.clientWidth &&
+                    getComputedStyle(title).textOverflow !== "ellipsis",
+                titleCentered:
+                    Math.abs(
+                        (titleBounds.left + titleBounds.right) / 2 -
+                            (controlsBounds.left + controlsBounds.right) / 2,
+                    ) <= 1,
+                dateFits:
+                    date.scrollWidth <= date.clientWidth &&
+                    getComputedStyle(date).textOverflow !== "ellipsis",
+            };
+        });
+
+        expect(layout.titleFits, `week title at ${width}px`).toBe(true);
+        expect(layout.dateFits, `week date at ${width}px`).toBe(true);
+        if (width >= 768) {
+            expect(layout.titleCentered, `week title center at ${width}px`).toBe(
+                true,
+            );
+        }
+    }
 
     await page.locator('[data-calendar-nav="next"]').click();
     await expect(datePicker).toHaveValue("October 4, 2026");

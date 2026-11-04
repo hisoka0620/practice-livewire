@@ -1,56 +1,58 @@
-{{-- Single command bar for the calendar: period navigation, the period title
-     (mirroring calendar.view.title), the date picker, the Month/Week toggle,
+{{-- Single command bar for the calendar: period navigation, the date picker,
+     the period title (mirroring calendar.view.title), the Month/Week toggle,
      and a popover holding the color legend and the filters. All navigation
      buttons delegate to the taskCalendar Alpine component, whose datesSet
      handler keeps the title, the picker, the toggle state, and the event
      fetch in sync. --}}
 <div
     id="calendar-controls"
-    class="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/90 px-2 py-2 text-zinc-100 shadow-sm"
+    class="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/90 px-2 py-2 text-zinc-100 shadow-sm md:grid md:grid-cols-2 md:gap-x-3 md:gap-y-2 calendar-wide:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] calendar-wide:gap-y-0"
 >
-    {{-- Period navigation --}}
-    <div class="flex shrink-0 items-center gap-1">
-        <button
-            type="button"
-            data-calendar-nav="prev"
-            aria-label="Previous period"
-            x-on:click="goPrev()"
-            class="flex size-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500"
-        >
-            <flux:icon name="chevron-left" class="size-4" />
-        </button>
-        <button
-            type="button"
-            data-calendar-nav="next"
-            aria-label="Next period"
-            x-on:click="goNext()"
-            class="flex size-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500"
-        >
-            <flux:icon name="chevron-right" class="size-4" />
-        </button>
-        <button
-            type="button"
-            data-calendar-nav="today"
-            x-on:click="goToday()"
-            class="flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500"
-        >
-            Today
-        </button>
+    <div class="flex min-w-0 shrink-0 items-center gap-2 md:col-start-1 md:row-start-2 calendar-wide:row-start-1">
+        {{-- Period navigation --}}
+        <div class="flex shrink-0 items-center gap-1">
+            <button
+                type="button"
+                data-calendar-nav="prev"
+                aria-label="Previous period"
+                x-on:click="goPrev()"
+                class="flex size-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 md:size-9"
+            >
+                <flux:icon name="chevron-left" class="size-4 md:size-5" />
+            </button>
+            <button
+                type="button"
+                data-calendar-nav="next"
+                aria-label="Next period"
+                x-on:click="goNext()"
+                class="flex size-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 md:size-9"
+            >
+                <flux:icon name="chevron-right" class="size-4 md:size-5" />
+            </button>
+            <button
+                type="button"
+                data-calendar-nav="today"
+                x-on:click="goToday()"
+                class="flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 md:h-9 md:text-sm"
+            >
+                Today
+            </button>
+        </div>
+
+        {{-- Date picker --}}
+        <x-calendar.date-picker />
     </div>
 
     {{-- Period title — mirrors calendar.view.title ("October 2026" in month
-         view, the week's date range in week view). Sits next to the nav
-         buttons, command-bar style; truncates when the bar runs out of room --}}
+         view, the week's date range in week view). It is the visual focus of
+         the command bar and stays centered without truncating. --}}
     <h2
         data-calendar-period
         x-text="periodTitle"
-        class="min-w-0 flex-1 truncate text-base font-semibold text-zinc-100"
+        class="min-w-[8rem] flex-1 basis-auto text-center text-base font-semibold leading-tight text-zinc-100 md:col-span-2 md:row-start-1 md:w-fit md:max-w-full md:min-w-0 md:justify-self-center md:text-xl calendar-wide:col-start-2 calendar-wide:col-span-1"
     ></h2>
 
-    {{-- Date picker --}}
-    <x-calendar.date-picker />
-
-    <div class="ml-auto flex shrink-0 items-center gap-2">
+    <div class="ml-auto flex shrink-0 items-center gap-2 md:col-start-2 md:row-start-2 md:ml-0 md:justify-self-end calendar-wide:col-start-3 calendar-wide:row-start-1">
         {{-- Month / Week toggle (Week is disabled on mobile by syncResponsiveView) --}}
         <div
             role="group"
@@ -65,7 +67,7 @@
                 :class="activeView === 'dayGridMonth'
                     ? 'bg-zinc-700 text-zinc-100 shadow-sm'
                     : 'text-zinc-400 hover:text-zinc-200'"
-                class="rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-sky-500"
+                class="rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-sky-500 md:px-3 md:py-1.5 md:text-sm"
             >
                 Month
             </button>
@@ -81,7 +83,7 @@
                 :class="activeView === 'timeGridWeek'
                     ? 'bg-zinc-700 text-zinc-100 shadow-sm'
                     : 'text-zinc-400 hover:text-zinc-200'"
-                class="rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-sky-500"
+                class="rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-sky-500 md:px-3 md:py-1.5 md:text-sm"
             >
                 Week
             </button>
@@ -107,9 +109,9 @@
                 aria-label="Filters"
                 :aria-expanded="open ? 'true' : 'false'"
                 x-on:click="open = !open"
-                class="flex h-8 items-center gap-1.5 rounded-md border border-zinc-700/70 bg-zinc-900/90 px-2.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500"
+                class="flex h-8 items-center gap-1.5 rounded-md border border-zinc-700/70 bg-zinc-900/90 px-2.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 md:h-9 md:text-sm"
             >
-                <flux:icon name="funnel" class="size-3.5" />
+                <flux:icon name="funnel" class="size-3.5 md:size-4" />
                 Filter
             </button>
 
