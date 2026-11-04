@@ -28,7 +28,9 @@ test("loads the six-week October calendar across the Berlin DST change", async (
         ),
     ).toBe("Europe/Berlin");
 
-    await expect(page.locator(".fc-toolbar-title")).toHaveText("October 2027");
+    await expect(
+        page.locator("[data-calendar-toolbar-date]"),
+    ).toHaveValue("October 2027");
     await expect(page.locator("#task-calendar .fc-daygrid-day")).toHaveCount(
         42,
     );

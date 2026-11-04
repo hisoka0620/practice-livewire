@@ -153,7 +153,7 @@ test("applies deterministic daylight-saving rules to local modal times", async (
     await expect(deadlineInput).toBeHidden();
 
     for (let month = 0; month < 7; month++) {
-        await page.locator(".fc-prev-button").click();
+        await page.locator('[data-calendar-nav="prev"]').click();
     }
 
     const springEvent = page
@@ -175,7 +175,7 @@ test("applies deterministic daylight-saving rules to local modal times", async (
     await expect(deadlineInput).toBeHidden();
 
     for (let month = 0; month < 8; month++) {
-        await page.locator(".fc-next-button").click();
+        await page.locator('[data-calendar-nav="next"]').click();
     }
 
     const fallEvent = page

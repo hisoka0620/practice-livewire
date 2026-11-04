@@ -322,6 +322,54 @@ test("preserves event ordering and escaped event markup", () => {
     );
 });
 
+// The chip carries its information in three channels: the priority color band
+// on the left edge, the deadline status tint on the time label, and the
+// completed fade-out (calendar.css owns the visuals; this pins the markup).
+test("marks overdue, due-soon, and completed chips in the event markup", () => {
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    });
+    const content = (props) =>
+        options.eventContent({
+            event: {
+                title: "Task",
+                extendedProps: {
+                    deadline: "2026-10-01T15:30:00.000Z",
+                    ...props,
+                },
+            },
+        }).html;
+
+    const overdue = content({
+        priority: "high",
+        status: "overdue",
+        isOverdue: true,
+    });
+    assert.match(overdue, /class="fc-event-time fc-event-time--overdue"/);
+    assert.doesNotMatch(overdue, /fc-event-completed/);
+
+    const dueSoon = content({ priority: "low", status: "due soon" });
+    assert.match(dueSoon, /class="fc-event-time fc-event-time--due-soon"/);
+
+    const completed = content({
+        priority: "medium",
+        status: "completed",
+        completed: true,
+    });
+    assert.match(completed, /class="fc-custom-event fc-event-completed"/);
+    assert.doesNotMatch(completed, /fc-event-time--/);
+
+    // A plain in-progress chip carries no status classes
+    const plain = content({ priority: "medium", status: "in progress" });
+    assert.match(plain, /class="fc-event-time"/);
+    assert.doesNotMatch(plain, /fc-event-time--/);
+});
+
 // FullCalendar renders string content as escaped text, so any markup must be
 // returned via the { html: ... } object form for the media query to apply.
 test("returns more link content as an HTML object, not escaped text", () => {

@@ -40,21 +40,14 @@ test("keeps calendar controls usable across viewport widths", async ({
                     element.getBoundingClientRect();
                 return { left, right, top, bottom };
             };
+            // The command bar (#calendar-controls) merges the old controls
+            // and the FullCalendar toolbar, so one overlap/overflow pass
+            // covers both
             const controls = document.querySelector("#calendar-controls");
-            const controlElements = Array.from(controls.children).flatMap(
-                (element, index) =>
-                    index === 1 ? Array.from(element.children) : [element],
-            );
             const controlBounds = rect(controls);
-            const controlRects = controlElements
+            const controlRects = Array.from(controls.children)
                 .filter((element) => element.getClientRects().length > 0)
                 .map(rect);
-            const toolbar = document.querySelector(
-                "#task-calendar .fc-toolbar",
-            );
-            const toolbarChunks = Array.from(
-                toolbar.querySelectorAll(":scope > .fc-toolbar-chunk"),
-            ).map(rect);
 
             return {
                 horizontalOverflow:
@@ -69,12 +62,7 @@ test("keeps calendar controls usable across viewport widths", async ({
                         .slice(index + 1)
                         .some((other) => intersects(box, other)),
                 ),
-                toolbarOverflow: toolbar.scrollWidth > toolbar.clientWidth,
-                toolbarOverlap: toolbarChunks.some((box, index) =>
-                    toolbarChunks
-                        .slice(index + 1)
-                        .some((other) => intersects(box, other)),
-                ),
+                controlsOverflowX: controls.scrollWidth > controls.clientWidth,
                 dayCellWidth: document
                     .querySelector("#task-calendar .fc-daygrid-day")
                     .getBoundingClientRect().width,
@@ -86,8 +74,7 @@ test("keeps calendar controls usable across viewport widths", async ({
         );
         expect(layout.controlsOverflow, `viewport width ${width}`).toBe(false);
         expect(layout.controlsOverlap, `viewport width ${width}`).toBe(false);
-        expect(layout.toolbarOverflow, `viewport width ${width}`).toBe(false);
-        expect(layout.toolbarOverlap, `viewport width ${width}`).toBe(false);
+        expect(layout.controlsOverflowX, `viewport width ${width}`).toBe(false);
         expect(
             layout.dayCellWidth,
             `day cell width at ${width}px`,
@@ -140,8 +127,8 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
         mobileSize.containerBottom + 1,
     );
 
-    await page.locator(".fc-next-button").click();
-    await page.locator(".fc-next-button").click();
+    await page.locator('[data-calendar-nav="next"]').click();
+    await page.locator('[data-calendar-nav="next"]').click();
     const event = page
         .locator(
             '#task-calendar .fc-daygrid-day[data-date="2026-10-01"] .fc-event',
@@ -188,7 +175,7 @@ test("adapts calendar density to short viewports without clipping the month", as
     await signInAndOpenCalendar(page);
 
     const dayCells = page.locator("#task-calendar .fc-daygrid-day");
-    const toolbar = page.locator("#task-calendar .fc-toolbar");
+    const toolbar = page.locator("#calendar-controls");
     const container = page.locator("#calendar-container");
 
     for (const viewport of [
@@ -224,7 +211,7 @@ test("adapts calendar density to short viewports without clipping the month", as
             );
             const calendar = document.querySelector("#task-calendar");
             const toolbarElement = document.querySelector(
-                "#task-calendar .fc-toolbar",
+                "#calendar-controls",
             );
             const grid = document.querySelector("#task-calendar .fc-daygrid");
             const dayFrame = document.querySelector(
@@ -355,7 +342,7 @@ test("keeps mobile event titles on one line and preserves the full edit value", 
         const titleLayout = await eventTitle.evaluate((element) => {
             const style = getComputedStyle(element);
             const customEvent = element.closest(".fc-custom-event");
-            const priority = customEvent?.querySelector(".fc-priority-dot");
+            const priority = customEvent?.querySelector(".fc-priority-band");
             const actions = element
                 .closest(".fc-custom-event")
                 .querySelector(".fc-event-actions-trigger");
@@ -451,7 +438,7 @@ test("preserves event title space at intermediate widths", async ({ page }) => {
             await expect(event).toBeVisible();
             const layout = await event.evaluate((element) => {
                 const title = element.querySelector(".fc-event-title");
-                const priority = element.querySelector(".fc-priority-dot");
+                const priority = element.querySelector(".fc-priority-band");
                 const actions = element.querySelector(
                     ".fc-event-actions-trigger",
                 );
@@ -525,7 +512,7 @@ test("preserves event title space at intermediate widths", async ({ page }) => {
 
     const desktopLayout = await longEvent.evaluate((element) => {
         const title = element.querySelector(".fc-event-title");
-        const priority = element.querySelector(".fc-priority-dot");
+        const priority = element.querySelector(".fc-priority-band");
         const actions = element.querySelector(".fc-event-actions-trigger");
         const bounds = (node) => node.getBoundingClientRect();
         const intersects = (first, second) =>
@@ -666,7 +653,7 @@ test.describe("dense mobile month calendar", () => {
         );
         for (const event of await popoverEvents.all()) {
             // The bottom-sheet popover has enough row width to show both the dot and the ⋮
-            await expect(event.locator(".fc-priority-dot")).toBeVisible();
+            await expect(event.locator(".fc-priority-band")).toBeVisible();
             await expect(
                 event.locator(".fc-event-actions-trigger"),
             ).toBeVisible();
@@ -781,15 +768,21 @@ test.describe("dense mobile month calendar", () => {
         await moreLink.tap();
         await expect(popover).toBeVisible();
 
-        // A tap anywhere outside the popover closes it
-        await page.locator(".fc-toolbar-title").tap();
+        // A tap on the inert date-picker wrapper (outside the popover) closes
+        // it — the command bar's padding is too tight to tap safely at 320px
+        await page
+            .locator("[data-calendar-date-picker]")
+            .tap({ position: { x: 2, y: 2 } });
         await expect(popover).toBeHidden();
 
         // FullCalendar's render pipeline must still work after the popover closed
-        await page.locator(".fc-next-button").click();
-        await expect(page.locator(".fc-toolbar-title")).toContainText(
-            "November 2026",
-        );
+        await page.locator('[data-calendar-nav="next"]').click();
+        await expect(
+            page.locator('input[type="text"][placeholder="Select Date.."]'),
+        ).toHaveValue("November 2026");
+        await expect(
+            page.locator("[data-calendar-period]"),
+        ).toContainText("November 2026");
     });
 });
 
@@ -804,18 +797,20 @@ test("keeps the date picker synchronized across calendar views and jumps", async
     const datePicker = page.locator(
         'input[type="text"][placeholder="Select Date.."]',
     );
+    const periodTitle = page.locator("[data-calendar-period]");
     await expect(datePicker).toHaveValue("October 2026");
+    await expect(periodTitle).toContainText("October 2026");
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator(".fc-timegrid")).toBeVisible();
     await expect(datePicker).toHaveValue("October 1, 2026");
 
-    await page.locator(".fc-next-button").click();
+    await page.locator('[data-calendar-nav="next"]').click();
     await expect(datePicker).toHaveValue("October 4, 2026");
-    await page.locator(".fc-today-button").click();
+    await page.locator('[data-calendar-nav="today"]').click();
     await expect(datePicker).toHaveValue("September 27, 2026");
 
-    await page.locator(".fc-dayGridMonth-button").click();
+    await page.locator('[data-calendar-view="dayGridMonth"]').click();
     await expect(page.locator(".fc-daygrid")).toBeVisible();
     await expect(datePicker).toHaveValue("October 2026");
 
@@ -824,16 +819,15 @@ test("keeps the date picker synchronized across calendar views and jumps", async
         .locator(".flatpickr-monthSelect-month")
         .filter({ hasText: "Nov" })
         .click();
-    await expect(page.locator(".fc-toolbar-title")).toHaveText("November 2026");
     await expect(datePicker).toHaveValue("November 2026");
+    await expect(periodTitle).toContainText("November 2026");
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(datePicker).toHaveValue("November 1, 2026");
     await datePicker.click();
     await page
         .locator('.flatpickr-day[aria-label="November 15, 2026"]')
         .click();
-    await expect(page.locator(".fc-toolbar-title")).toContainText("15");
     await expect(datePicker).toHaveValue("November 15, 2026");
 });
 
@@ -849,7 +843,7 @@ test("keeps mobile in month view and synchronizes after resizing", async ({
     const datePicker = page.locator(
         'input[type="text"][placeholder="Select Date.."]',
     );
-    const weekButton = page.locator(".fc-timeGridWeek-button");
+    const weekButton = page.locator('[data-calendar-view="timeGridWeek"]');
     const taskTitle = "Responsive calendar task";
 
     for (const width of [320, 390]) {
@@ -891,9 +885,9 @@ test("keeps mobile in month view and synchronizes after resizing", async ({
     await weekButton.click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
     await expect(datePicker).toHaveValue("October 1, 2026");
-    await page.locator(".fc-next-button").click();
+    await page.locator('[data-calendar-nav="next"]').click();
     await expect(datePicker).toHaveValue("October 4, 2026");
-    await page.locator(".fc-next-button").click();
+    await page.locator('[data-calendar-nav="next"]').click();
     await expect(datePicker).toHaveValue("October 11, 2026");
     await expect(
         page.locator("#task-calendar .fc-event").filter({ hasText: taskTitle }),
@@ -918,7 +912,7 @@ test("reopens the last selected calendar view after a reload", async ({
     await signInAndOpenCalendar(page);
 
     // Switching to the week view persists the choice
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator(".fc-timegrid")).toBeVisible();
     expect(await localStorageView(page)).toBe("timeGridWeek");
 
@@ -927,7 +921,7 @@ test("reopens the last selected calendar view after a reload", async ({
     await expect(page.locator(".fc-timegrid")).toBeVisible();
 
     // Switching back to month persists that choice the same way
-    await page.locator(".fc-dayGridMonth-button").click();
+    await page.locator('[data-calendar-view="dayGridMonth"]').click();
     await expect(page.locator(".fc-daygrid")).toBeVisible();
     expect(await localStorageView(page)).toBe("dayGridMonth");
 
@@ -964,7 +958,7 @@ test("keeps week deadline chips compact and self-contained", async ({
     await creation;
     await expect(dialog).toBeHidden();
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 
     const chip = page
@@ -978,7 +972,7 @@ test("keeps week deadline chips compact and self-contained", async ({
         const rowRect = row?.getBoundingClientRect();
         const childRects = Array.from(
             row?.querySelectorAll<HTMLElement>(
-                ".fc-priority-dot, .fc-event-time, .fc-event-title, .fc-event-actions-trigger",
+                ".fc-priority-band, .fc-event-time, .fc-event-title, .fc-event-actions-trigger",
             ) ?? [],
         ).map((child) => child.getBoundingClientRect());
         const within = (rect: DOMRect) =>
@@ -1059,7 +1053,7 @@ test("drops the week chip time before the title in narrow lanes", async ({
         await expect(dialog).toBeHidden();
     }
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 
     for (const task of tasks) {
@@ -1091,7 +1085,7 @@ test("drops the week chip time before the title in narrow lanes", async ({
             const titleEl =
                 chipEl.querySelector<HTMLElement>(".fc-event-title");
             return {
-                dotVisible: visibleWithin(".fc-priority-dot"),
+                dotVisible: visibleWithin(".fc-priority-band"),
                 titleVisible: visibleWithin(".fc-event-title"),
                 titleWidth: titleEl?.getBoundingClientRect().width ?? 0,
                 timeDisplay: display(".fc-event-time"),
@@ -1144,7 +1138,7 @@ test("keeps week chips visible beside the +N more overlays", async ({
         }
     }
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 
     const chipA = page
@@ -1268,8 +1262,11 @@ test("keeps week chips visible beside the +N more overlays", async ({
     await expect(detailDialog).toBeVisible();
     await detailDialog.getByRole("button", { name: "Close modal" }).click();
 
-    // Close the popover before clicking the chip underneath it
-    await page.locator(".fc-toolbar-title").click();
+    // Close the popover by tapping the inert date-picker wrapper (outside
+    // the popover, no click handler of its own)
+    await page
+        .locator("[data-calendar-date-picker]")
+        .click({ position: { x: 2, y: 2 } });
     await expect(popover).toBeHidden();
 
     // A visible chip is still clickable (not blocked by the overlay badges)
@@ -1310,7 +1307,7 @@ test("keeps the +N more badge usable in narrow week columns", async ({
         await expect(dialog).toBeHidden();
     }
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 
     const clusterChip = page
@@ -1361,7 +1358,7 @@ test("keeps the +N more badge usable in narrow week columns", async ({
             ).length,
             dotCoveredByBadge: Array.from(
                 columnEl.querySelectorAll(
-                    ".fc-timegrid-event .fc-priority-dot",
+                    ".fc-timegrid-event .fc-priority-band",
                 ),
             ).some((dotEl) => overlap(dotEl.getBoundingClientRect(), badgeRect)),
         };
@@ -1393,8 +1390,11 @@ test("keeps the +N more badge usable in narrow week columns", async ({
     await expect(detailDialog).toBeVisible();
     await detailDialog.getByRole("button", { name: "Close modal" }).click();
 
-    // Close the popover before interacting with the chips again
-    await page.locator(".fc-toolbar-title").click();
+    // Close the popover by tapping the inert date-picker wrapper (outside
+    // the popover, no click handler of its own)
+    await page
+        .locator("[data-calendar-date-picker]")
+        .click({ position: { x: 2, y: 2 } });
     await expect(popover).toBeHidden();
 
     // Both chips stay clickable: the left lane is untouched, and the right
@@ -1463,7 +1463,7 @@ test("keeps late-night week chips fully visible at the day boundary", async ({
         await expect(dialog).toBeHidden();
     }
 
-    await page.locator(".fc-timeGridWeek-button").click();
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 
     const geometry = await page

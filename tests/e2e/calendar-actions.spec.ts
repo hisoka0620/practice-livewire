@@ -37,7 +37,7 @@ test("supports touch and keyboard task actions without hijacking task clicks", a
     });
 
     await expect(task.locator(".fc-priority-badge")).toHaveCount(0);
-    await expect(task.locator(".fc-priority-dot")).toBeVisible();
+    await expect(task.locator(".fc-priority-band")).toBeVisible();
     await expect(task.locator(".fc-event-title")).toHaveText(
         "Touch action test task",
     );
@@ -56,7 +56,15 @@ test("supports touch and keyboard task actions without hijacking task clicks", a
     await expect(
         mobileEditDialog.getByRole("button", { name: "Mark incomplete" }),
     ).toBeVisible();
-    await expect(task).toHaveCSS("background-color", "rgb(156, 163, 175)");
+    // Completion is signaled by the chip's completed class (muted text and a
+    // strikethrough title) — the chip fill itself stays neutral
+    await expect(task.locator(".fc-custom-event")).toHaveClass(
+        /fc-event-completed/,
+    );
+    await expect(task.locator(".fc-event-title")).toHaveCSS(
+        "text-decoration-line",
+        "line-through",
+    );
 
     const mobileIncompletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
@@ -68,11 +76,13 @@ test("supports touch and keyboard task actions without hijacking task clicks", a
     await expect(
         mobileEditDialog.getByRole("button", { name: "Mark complete" }),
     ).toBeVisible();
-    await expect(task).not.toHaveCSS("background-color", "rgb(156, 163, 175)");
+    await expect(task.locator(".fc-custom-event")).not.toHaveClass(
+        /fc-event-completed/,
+    );
     await mobileEditDialog.getByRole("button", { name: "Close modal" }).click();
 
     await page.setViewportSize({ width: 640, height: 844 });
-    await expect(task.locator(".fc-priority-dot")).toBeVisible();
+    await expect(task.locator(".fc-priority-band")).toBeVisible();
     await expect(actions).toBeVisible();
     await actions.scrollIntoViewIfNeeded();
     const actionGeometry = await actions.evaluate((button) => {
@@ -210,7 +220,7 @@ test("opens the task modal instead of a context menu for mobile event taps", asy
     const event = page
         .locator("#task-calendar .fc-event")
         .filter({ hasText: title });
-    await expect(event.locator(".fc-priority-dot")).toBeVisible();
+    await expect(event.locator(".fc-priority-band")).toBeVisible();
     await expect(event.locator(".fc-event-title")).toHaveText(title);
 
     // 480-639px band: the in-cell ⋮ is shown, tapping opens the context menu
@@ -273,7 +283,7 @@ test("keeps touch action targets large in landscape tablet-width calendars", asy
         .locator('#task-calendar [data-date="2026-10-15"] .fc-event')
         .filter({ hasText: "Landscape touch action task" });
     await expect(task.locator(".fc-priority-badge")).toHaveCount(0);
-    await expect(task.locator(".fc-priority-dot")).toBeVisible();
+    await expect(task.locator(".fc-priority-band")).toBeVisible();
     const actions = task.getByRole("button", {
         name: "Actions for Landscape touch action task",
     });
@@ -336,7 +346,7 @@ test("keeps touch action targets large in landscape tablet-width calendars", asy
     await expect(task).toHaveCount(0);
 });
 
-test("preserves selected priorities, event dots, and full legend labels", async ({
+test("preserves selected priorities, event bands, and full legend labels", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -388,12 +398,15 @@ test("preserves selected priorities, event dots, and full legend labels", async 
         await expect(dialog).toBeHidden();
     }
 
+    // The legend lives inside the command bar's filter popover
+    await page.getByRole("button", { name: "Filters" }).click();
+
     for (const priority of priorities) {
         const event = page
             .locator(`#task-calendar [data-date="2026-10-${priority.day}"] .fc-event`)
             .filter({ hasText: priority.title });
         await expect(event.locator(".fc-priority-badge")).toHaveCount(0);
-        await expect(event.locator(".fc-priority-dot")).toHaveCount(1);
+        await expect(event.locator(".fc-priority-band")).toHaveCount(1);
         const legend = page.getByText("Priority:", { exact: true }).locator("..");
         const legendLabel = legend.getByText(priority.label, { exact: true });
         await expect(legendLabel).toBeVisible();
@@ -421,9 +434,9 @@ test("preserves selected priorities, event dots, and full legend labels", async 
         const event = page
             .locator(`#task-calendar [data-date="2026-10-${priority.day}"] .fc-event`)
             .filter({ hasText: priority.title });
-        await expect(event.locator(".fc-priority-dot")).toBeVisible();
+        await expect(event.locator(".fc-priority-band")).toBeVisible();
         await expect(event.locator(".fc-priority-badge")).toHaveCount(0);
-        await expect(event.locator(".fc-priority-dot")).toHaveCSS(
+        await expect(event.locator(".fc-priority-band")).toHaveCSS(
             "background-color",
             priority.color,
         );
