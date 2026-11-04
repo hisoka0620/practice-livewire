@@ -4,6 +4,11 @@ import { signInAndOpenCalendar } from "./support/calendar";
 test("syncs event tooltips with input changes and releases the listener", async ({
     page,
 }) => {
+    // Pin the browser clock so the calendar always renders the same month
+    // (the seeded tasks and the assertions below target October 2026)
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
     await page.addInitScript(() => {
         const media = "(hover: none) and (pointer: coarse)";
         const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -72,6 +77,10 @@ test("syncs event tooltips with input changes and releases the listener", async 
 test("releases calendar listeners when its view is destroyed and recreated", async ({
     page,
 }) => {
+    // Pin the browser clock so the calendar always renders October 2026
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
     await page.addInitScript(() => {
         const stats = { added: 0, removed: 0, active: new Set() };
         Object.defineProperty(window, "__calendarMouseDownStats", {
