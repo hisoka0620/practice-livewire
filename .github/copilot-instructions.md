@@ -52,6 +52,13 @@ Always scope task operations through the authenticated user (`$user->tasks()`) a
 
 Required before finalizing: `./vendor/bin/pest`, `vendor/bin/pint --dirty`, and `npm run build` when Blade/JS/CSS changed.
 
+## Commits
+
+- After completing each implementation unit, review the working tree diff and create a commit for that logical change. Keep unrelated changes in separate commits.
+- Use Conventional Commits in English (`fix`, `feat`, `docs`, `test`, `style`, `chore`) and scope the message to the change, not the file list.
+- Before committing, run the required checks: `./vendor/bin/pest`, `vendor/bin/pint --dirty`, and `npm run build` after Blade/JS/CSS edits.
+- Review `git status` before staging. Never commit `.env` files, credentials, or secret keys.
+
 ## Setup gotchas
 
 - **Flux UI** is a paid package via `composer.fluxui.dev`. Do not hand-edit auth/installation configs if install fails.
