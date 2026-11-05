@@ -122,6 +122,11 @@ sits near a 528px viewport.
 
 ## F. Command bar and filter popover
 
+The command bar is a fixed grid per breakpoint (not flex-wrap):
+row 1 = period title, row 2 = navigation + view toggle, row 3 = date
+picker + filter; it collapses to two rows from 768px and one row from
+1440px (calendar-wide).
+
 - [ ] **F1. Tablet command bar (768px–1439px)** — the period title
       ("October 2026" in month view, the week's range in week view) is on
       the upper row, fully visible and centered. The lower row keeps
@@ -130,15 +135,25 @@ sits near a 528px viewport.
       value is fully visible in its compact control, with no extra Flux
       input frame.
 - [ ] **F2. Wide command bar (1440px and wider)** — the one-row layout is
-      retained, with the period title centered and all controls naturally
-      aligned without overlap.
-- [ ] **F3. Narrow command bar** — the period title shows the displayed
-      period in full, wrapping if needed rather than truncating or
-      overflowing at 320px.
-- [ ] **F4. Filter popover** — the Filter button opens the popover with
-      the color legend on top and the filters below; the popover stays
-      inside the viewport (no horizontal overflow at 320px) and an
-      outside tap closes it without hitting a nav button.
-- [ ] **F5. Filters in the popover** — changing the priority/status
+      retained, with the period title centered on the whole bar width and
+      all controls naturally aligned without overlap.
+- [x] **F3. Mobile command bar (below 768px)** — the three-row layout is
+      stable at 320px and 390px: title on top, prev/next/Today with the
+      view toggle in the second row (Today's label never truncates), date
+      picker with the icon-only Filter button in the third row. The title
+      shows the displayed period in full, wrapping if needed rather than
+      truncating, and Filter's funnel icon is still large enough to tap.
+- [x] **F4. Filter bottom sheet (below 768px)** — the Filter button opens
+      the legend/filters as a bottom sheet pinned to the viewport bottom
+      (full width with side margins); it stays inside the viewport at
+      320px, scrolls horizontally to show everything (picker selects and
+      scroll picking both usable, edge-swipe for back navigation must
+      close the sheet or not trap the gesture), and an outside tap closes
+      it. The sheet does not hide behind or above the keyboard when a
+      select is focused.
+- [ ] **F5. Filter popover from 768px up** — the Filter button opens the
+      anchored popover with the color legend on top and the filters below;
+      it stays inside the viewport and an outside tap closes it.
+- [x] **F6. Filters in the popover** — changing the priority/status
       select re-renders the calendar, and the Clear Filters button
       appears only while a filter is active.
