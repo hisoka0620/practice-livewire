@@ -85,102 +85,111 @@ test("keeps calendar controls usable across viewport widths", async ({
             `day cell width at ${width}px`,
         ).toBeGreaterThanOrEqual(minimumDayCellWidths.get(width));
 
-        if (width >= 768) {
-            const toolbar = await page.evaluate(() => {
-                const controls = document.querySelector("#calendar-controls");
-                const leftControls = [
-                    controls.querySelector('[data-calendar-nav="prev"]'),
-                    controls.querySelector('[data-calendar-nav="next"]'),
-                    controls.querySelector('[data-calendar-nav="today"]'),
-                    controls.querySelector("[data-calendar-date-picker]"),
-                ];
-                const rightControls = [
-                    controls.querySelector(
-                        '[data-calendar-view="dayGridMonth"]',
-                    ),
-                    controls.querySelector(
-                        '[data-calendar-view="timeGridWeek"]',
-                    ),
-                    controls.querySelector("[data-calendar-filter-toggle]"),
-                ];
-                const bounds = (element) => {
-                    const { left, right, top, bottom, height } =
-                        element.getBoundingClientRect();
-                    return { left, right, top, bottom, height };
-                };
-                const fontSize = (selector) =>
-                    getComputedStyle(controls.querySelector(selector))
-                        .fontSize;
-                const title = controls.querySelector("[data-calendar-period]");
-                const titleBounds = bounds(title);
-                const controlsBounds = bounds(controls);
+        const toolbar = await page.evaluate(() => {
+            const controls = document.querySelector("#calendar-controls");
+            const leftControls = [
+                controls.querySelector('[data-calendar-nav="prev"]'),
+                controls.querySelector('[data-calendar-nav="next"]'),
+                controls.querySelector('[data-calendar-nav="today"]'),
+                controls.querySelector("[data-calendar-date-picker]"),
+            ];
+            const rightControls = [
+                controls.querySelector(
+                    '[data-calendar-view="dayGridMonth"]',
+                ),
+                controls.querySelector(
+                    '[data-calendar-view="timeGridWeek"]',
+                ),
+                controls.querySelector("[data-calendar-filter-toggle]"),
+            ];
+            const bounds = (element) => {
+                const { left, right, top, bottom, height } =
+                    element.getBoundingClientRect();
+                return { left, right, top, bottom, height };
+            };
+            const fontSize = (selector) =>
+                getComputedStyle(controls.querySelector(selector))
+                    .fontSize;
+            const gridRow = (element) =>
+                getComputedStyle(element).gridRowStart;
+            const title = controls.querySelector("[data-calendar-period]");
+            const titleBounds = bounds(title);
+            const controlsBounds = bounds(controls);
+            const filterButton = controls.querySelector(
+                "[data-calendar-filter-toggle]",
+            );
 
-                return {
-                    viewportWidth: window.innerWidth,
-                    gridColumns: getComputedStyle(controls).gridTemplateColumns,
-                    titleGridRow: getComputedStyle(title).gridRowStart,
-                    leftGridRow: getComputedStyle(
-                        controls.querySelector("[data-calendar-date-picker]")
-                            .parentElement,
-                    ).gridRowStart,
-                    rightGridRow: getComputedStyle(
-                        controls.querySelector("[data-calendar-filter-toggle]")
-                            .parentElement.parentElement,
-                    ).gridRowStart,
-                    leftPositions: [
-                        ...leftControls,
-                        ...rightControls,
-                    ].map((element) => bounds(element).left),
-                    leftOrderIsPreserved: leftControls.every(
-                        (element, index) =>
-                            index === 0 ||
-                            bounds(leftControls[index - 1]).right <=
-                                bounds(element).left,
-                    ),
-                    rightOrderIsPreserved: rightControls.every(
-                        (element, index) =>
-                            index === 0 ||
-                            bounds(rightControls[index - 1]).right <=
-                                bounds(element).left,
-                    ),
-                    titleCentered:
-                        Math.abs(
-                            (titleBounds.left + titleBounds.right) / 2 -
-                                (controlsBounds.left + controlsBounds.right) / 2,
-                        ) <= 1,
-                    titleTop: titleBounds.top,
-                    gridColumnCount: getComputedStyle(controls)
-                        .gridTemplateColumns.split(" ").length,
-                    controlHeights: [
-                        bounds(leftControls[0]).height,
-                        bounds(leftControls[2]).height,
-                        bounds(leftControls[3]).height,
-                        bounds(rightControls[2]).height,
-                    ],
-                    actionFontSizes: [
-                        fontSize('[data-calendar-nav="today"]'),
-                        fontSize("[data-calendar-toolbar-date]"),
-                        fontSize('[data-calendar-view="dayGridMonth"]'),
-                        fontSize("[data-calendar-filter-toggle]"),
-                    ],
-                    periodFontSize: fontSize("[data-calendar-period]"),
-                };
-            });
+            // The title mirrors calendar.view.title; below md the nav group
+            // and the picker (and the toggle and the filter) stack in
+            // separate grid rows sharing the same left edge, so ordering is
+            // asserted only between controls of the same visual row
+            const orderWithinRowsPreserved = (elements) =>
+                elements.every((element, index) => {
+                    if (index === 0) {
+                        return true;
+                    }
+                    const first = bounds(elements[index - 1]);
+                    const second = bounds(element);
+                    if (Math.abs(first.top - second.top) > 2) {
+                        return true; // stacked rows, not a left-to-right pair
+                    }
+                    return first.right <= second.left;
+                });
 
-            expect(toolbar.leftOrderIsPreserved).toBe(true);
-            expect(toolbar.rightOrderIsPreserved).toBe(true);
-            expect(toolbar.titleCentered).toBe(true);
-            if (width < 1440) {
-                expect(toolbar.titleGridRow).toBe("1");
-                expect(toolbar.leftGridRow).toBe("2");
-                expect(toolbar.rightGridRow).toBe("2");
-                expect(toolbar.gridColumnCount).toBe(2);
-            } else {
-                expect(toolbar.titleGridRow).toBe("1");
-                expect(toolbar.leftGridRow).toBe("1");
-                expect(toolbar.rightGridRow).toBe("1");
-                expect(toolbar.gridColumnCount).toBe(3);
-            }
+            return {
+                viewportWidth: window.innerWidth,
+                gridColumns: getComputedStyle(controls).gridTemplateColumns,
+                titleGridRow: gridRow(title),
+                // Nav group and view toggle group are the grid items up top;
+                // picker and filter own their grid slots on mobile
+                navGridRow: gridRow(leftControls[0].parentElement),
+                toggleGridRow: gridRow(rightControls[0].parentElement),
+                pickerGridRow: gridRow(leftControls[3]),
+                filterGridRow: gridRow(rightControls[2].parentElement),
+                filterLabelDisplay: getComputedStyle(
+                    filterButton.querySelector("span"),
+                ).display,
+                leftPositions: [
+                    ...leftControls,
+                    ...rightControls,
+                ].map((element) => bounds(element).left),
+                leftOrderIsPreserved: orderWithinRowsPreserved(leftControls),
+                rightOrderIsPreserved:
+                    orderWithinRowsPreserved(rightControls),
+                titleCentered:
+                    Math.abs(
+                        (titleBounds.left + titleBounds.right) / 2 -
+                            (controlsBounds.left + controlsBounds.right) / 2,
+                    ) <= 1,
+                titleTop: titleBounds.top,
+                gridColumnCount: getComputedStyle(controls)
+                    .gridTemplateColumns.split(" ").length,
+                controlHeights: [
+                    bounds(leftControls[0]).height,
+                    bounds(leftControls[2]).height,
+                    bounds(leftControls[3]).height,
+                    bounds(rightControls[2]).height,
+                ],
+                actionFontSizes: [
+                    fontSize('[data-calendar-nav="today"]'),
+                    fontSize("[data-calendar-toolbar-date]"),
+                    fontSize('[data-calendar-view="dayGridMonth"]'),
+                    fontSize("[data-calendar-filter-toggle]"),
+                ],
+                periodFontSize: fontSize("[data-calendar-period]"),
+            };
+        });
+
+        expect(toolbar.leftOrderIsPreserved).toBe(true);
+        expect(toolbar.rightOrderIsPreserved).toBe(true);
+        expect(toolbar.titleCentered).toBe(true);
+        expect(toolbar.titleGridRow).toBe("1");
+        expect(toolbar.gridColumnCount).toBe(5);
+        if (width >= 1440) {
+            expect(toolbar.navGridRow).toBe("1");
+            expect(toolbar.toggleGridRow).toBe("1");
+            expect(toolbar.pickerGridRow).toBe("1");
+            expect(toolbar.filterGridRow).toBe("1");
             expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
                 Math.min(...toolbar.controlHeights) + 1,
             );
@@ -188,6 +197,26 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
                 parseFloat(toolbar.actionFontSizes[0]),
             );
+        } else if (width >= 768) {
+            expect(toolbar.navGridRow).toBe("2");
+            expect(toolbar.toggleGridRow).toBe("2");
+            expect(toolbar.pickerGridRow).toBe("2");
+            expect(toolbar.filterGridRow).toBe("2");
+            expect(toolbar.filterLabelDisplay).not.toBe("none");
+            expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
+                Math.min(...toolbar.controlHeights) + 1,
+            );
+            expect(new Set(toolbar.actionFontSizes).size).toBe(1);
+            expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
+                parseFloat(toolbar.actionFontSizes[0]),
+            );
+        } else {
+            expect(toolbar.navGridRow).toBe("2");
+            expect(toolbar.toggleGridRow).toBe("2");
+            expect(toolbar.pickerGridRow).toBe("3");
+            expect(toolbar.filterGridRow).toBe("3");
+            // Filter is icon-only below md
+            expect(toolbar.filterLabelDisplay).toBe("none");
         }
     }
 });

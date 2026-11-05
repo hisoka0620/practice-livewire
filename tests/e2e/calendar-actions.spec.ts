@@ -417,6 +417,10 @@ test("preserves selected priorities, event bands, and full legend labels", async
         );
     }
 
+    // Close the filter popover before resizing down, so the mobile bottom
+    // sheet never intercepts the event taps below
+    await page.getByRole("button", { name: "Filters" }).click();
+
     await page.setViewportSize({ width: 640, height: 844 });
     const mediumEvent = page
         .locator('#task-calendar [data-date="2026-10-13"] .fc-event')
