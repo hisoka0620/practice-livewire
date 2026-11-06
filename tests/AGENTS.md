@@ -40,6 +40,11 @@ Configured in `phpunit.xml` — never weaken these:
   `npm run test:e2e -- tests/e2e/<spec>.spec.ts`
 - Run `npm run lint` to lint all project JavaScript/TypeScript, including unit
   tests, E2E tests, and root configuration files.
+- Run `npm run typecheck` to check all project JavaScript/TypeScript,
+  including `tests/Unit/JavaScript`, E2E files, app scripts, root
+  configuration, and the Service Worker with TypeScript `checkJs`.
+- Run both commands after adding or changing JavaScript or TypeScript test
+  files; keep all new project-owned files within the lint and type-check scope.
 - E2E TypeScript follows the project's ESLint recommended rules and the
   shared JavaScript style rules: 4-space indentation, double quotes,
   semicolons, and trailing commas in multiline lists.

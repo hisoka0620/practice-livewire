@@ -5,6 +5,7 @@
         "build": "vite build",
         "dev": "vite",
         "lint": "eslint \"**/*.{js,ts}\"",
+        "typecheck": "tsc --project tsconfig.check.json && tsc --project tsconfig.check.worker.json",
         "test:unit:calendar": "TZ=America/Los_Angeles node --test tests/Unit/JavaScript/calendar-*.test.js",
         "pretest:e2e": "npm run build",
         "test:e2e": "playwright test",
@@ -35,8 +36,10 @@
         "@eslint/js": "^10.0.1",
         "@playwright/test": "^1.63.0",
         "@stylistic/eslint-plugin": "^5.10.0",
+        "@types/node": "^26.6.6",
         "eslint": "^10.14.0",
         "globals": "^17.14.0",
+        "typescript": "^6.0.3",
         "typescript-eslint": "^8.72.1"
     }
 }

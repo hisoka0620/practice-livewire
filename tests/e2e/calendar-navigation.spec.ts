@@ -1392,7 +1392,13 @@ test("keeps week chips visible beside the +N more overlays", async ({
     // The two badges stay far apart instead of stacking at the day column's
     // top, which would hide one of them behind the other.
     const geometry = await moreLinks.first().evaluate((badgeEl) => {
+        if (!(badgeEl instanceof HTMLElement)) {
+            throw new Error("Expected the more-link badge to be an HTML element.");
+        }
         const columnEl = badgeEl.closest("td");
+        if (!columnEl) {
+            throw new Error("Expected the more-link badge to be inside a table cell.");
+        }
         // The badge's containing block is `.fc-timegrid-col-events` (the chip
         // lane area), whose right edge is inset from the td by its border —
         // "flush right" means flush with that lane edge (and with the right
@@ -1553,7 +1559,13 @@ test("keeps the +N more badge usable in narrow week columns", async ({
     await expect(clusterChips).toHaveCount(2);
 
     const geometry = await badge.evaluate((badgeEl) => {
+        if (!(badgeEl instanceof HTMLElement)) {
+            throw new Error("Expected the more-link badge to be an HTML element.");
+        }
         const columnEl = badgeEl.closest("td");
+        if (!columnEl) {
+            throw new Error("Expected the more-link badge to be inside a table cell.");
+        }
         const badgeRect = badgeEl.getBoundingClientRect();
         // The badge's containing block is `.fc-timegrid-col-events` (the chip
         // lane area), whose right edge is inset from the td by its border —

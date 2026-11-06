@@ -182,8 +182,13 @@ export function clampDayEndChips(root) {
 
     let clamped = 0;
     for (const chip of root.querySelectorAll(DAY_END_CHIP_SELECTOR)) {
-        const harness = chip.closest?.(".fc-timegrid-event-harness") ?? chip;
-        if (!harness.style) {
+        const harness =
+            chip.closest?.(".fc-timegrid-event-harness") ?? chip;
+        if (
+            !("style" in harness) ||
+            !harness.style ||
+            typeof harness.style !== "object"
+        ) {
             continue;
         }
 
@@ -196,13 +201,17 @@ export function clampDayEndChips(root) {
 
         // Drop the previous clamp first so the measurement below is
         // FullCalendar's own geometry, not the stale clamped position.
-        harness.style.transform = "";
+        Reflect.set(harness.style, "transform", "");
 
         const overflow =
             chip.getBoundingClientRect().bottom -
             frame.getBoundingClientRect().bottom;
         if (overflow > DAY_END_CLAMP_EPSILON_PX) {
-            harness.style.transform = `translateY(-${Math.ceil(overflow)}px)`;
+            Reflect.set(
+                harness.style,
+                "transform",
+                `translateY(-${Math.ceil(overflow)}px)`,
+            );
             clamped++;
         }
     }

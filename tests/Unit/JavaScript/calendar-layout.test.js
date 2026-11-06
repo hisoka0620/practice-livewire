@@ -23,11 +23,16 @@ test("observes calendar layout and updates header height", () => {
             observed.push(element);
         }
 
+        unobserve() {}
+
         disconnect() {
             disconnected = true;
         }
     };
-    globalThis.getComputedStyle = () => ({ marginBottom: "4px" });
+    Object.defineProperty(globalThis, "getComputedStyle", {
+        configurable: true,
+        value: () => ({ marginBottom: "4px" }),
+    });
 
     try {
         const calendarEl = {
@@ -45,7 +50,10 @@ test("observes calendar layout and updates header height", () => {
         assert.equal(headerHeight, "40px");
 
         toolbar.offsetHeight = 42;
-        onResize();
+        if (!onResize) {
+            throw new Error("ResizeObserver callback was not registered.");
+        }
+        Reflect.apply(onResize, null, []);
         assert.equal(headerHeight, "46px");
 
         observer.disconnect();

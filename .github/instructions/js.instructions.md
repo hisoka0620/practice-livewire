@@ -26,6 +26,12 @@ lists. Run `npm run lint` to check all project JavaScript and TypeScript files,
 excluding dependencies and generated build output. Named `export` per module;
 default `export` only for Alpine component objects.
 
+Run `npm run typecheck` to type-check all project JavaScript and TypeScript
+with TypeScript `checkJs`, including unit tests and the Service Worker. Add
+JSDoc types where needed instead of suppressing type errors. After adding or
+changing JS/TS files, run both `npm run lint` and `npm run typecheck` and keep
+their scopes updated for files in new locations or runtime environments.
+
 ## FullCalendar content injection
 
 Callbacks that inject content (`moreLinkContent`, `eventContent`, …) must return `{ html: ... }`. A plain string is escaped text. Cover each callback in `tests/Unit/JavaScript/calendar-options.test.js` (object form + exact markup).

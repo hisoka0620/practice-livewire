@@ -31,6 +31,15 @@ The style is enforced by ESLint. Run `npm run lint` to lint all project
 JavaScript and TypeScript files, including unit tests, Playwright E2E files,
 and root configuration.
 
+Run `npm run typecheck` to type-check all project JavaScript and TypeScript,
+including this directory, tests, configuration, and the Service Worker, with
+TypeScript `checkJs`. Use JSDoc types for JavaScript APIs and avoid
+suppressing type errors unless there is a specific, documented reason.
+
+Run both `npm run lint` and `npm run typecheck` after adding or changing
+JavaScript or TypeScript files. Ensure files in new locations or runtime
+environments are included in the corresponding configuration.
+
 - 4-space indentation.
 - Double quotes for strings.
 - Semicolons and trailing commas on multi-line lists.

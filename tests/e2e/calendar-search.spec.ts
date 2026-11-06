@@ -1,29 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
 
-type CalendarCommit = {
-    componentId: string;
-    componentName: string;
-    updates?: Record<string, unknown>;
-    calls?: unknown[];
-};
-
-type CalendarSearchWindow = Window & {
-    __calendarCommits: CalendarCommit[];
-    Livewire: {
-        hook(
-            name: string,
-            callback: (payload: {
-                component: { id: string; name: string };
-                commit: {
-                    updates?: Record<string, unknown>;
-                    calls?: unknown[];
-                };
-            }) => void,
-        ): void;
-    };
-};
-
 test("shows loading and refreshes matching calendar events during search", async ({
     page,
 }) => {
@@ -32,12 +9,11 @@ test("shows loading and refreshes matching calendar events during search", async
     });
     await page.addInitScript(() => {
         document.addEventListener("livewire:init", () => {
-            const testWindow = window as CalendarSearchWindow;
-            testWindow.__calendarCommits = [];
-            testWindow.Livewire.hook(
+            window.__calendarCommits = [];
+            window.Livewire.hook(
                 "commit",
                 ({ component, commit }) => {
-                    testWindow.__calendarCommits.push({
+                    window.__calendarCommits?.push({
                         componentId: component.id,
                         componentName: component.name,
                         updates: commit.updates,
@@ -98,15 +74,13 @@ test("shows loading and refreshes matching calendar events during search", async
             .poll(() =>
                 page.evaluate(
                     ({ componentId, searchValue }) => {
-                        const testWindow = window as CalendarSearchWindow;
-
-                        return testWindow.__calendarCommits.some(
+                        return window.__calendarCommits?.some(
                             (commit) =>
                                 commit.componentId === componentId &&
                                 commit.componentName === "calendar-view" &&
                                 commit.updates?.["filters.search"] ===
                                     searchValue,
-                        );
+                        ) ?? false;
                     },
                     {
                         componentId: calendarId,

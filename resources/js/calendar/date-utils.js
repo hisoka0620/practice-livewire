@@ -105,7 +105,9 @@ export function resolveWeekScrollTime(viewStart, viewEnd, now) {
         return { hours: 0, minutes: 0, seconds: 0 };
     }
 
-    const minutes = Math.floor((target - targetMidnight) / 60000);
+    const minutes = Math.floor(
+        (target.getTime() - targetMidnight.getTime()) / 60000,
+    );
 
     return {
         hours: Math.floor(minutes / 60),

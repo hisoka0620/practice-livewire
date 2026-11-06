@@ -8,6 +8,27 @@ import {
     getDayMaxEvents,
 } from "../../../resources/js/calendar/options.js";
 
+function setGlobalWindow(value) {
+    if (value === undefined) {
+        delete globalThis.window;
+        return;
+    }
+
+    Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        writable: true,
+        value,
+    });
+}
+
+function invoke(callback, ...args) {
+    if (typeof callback !== "function") {
+        throw new Error("Expected a callable FullCalendar option.");
+    }
+
+    return Reflect.apply(callback, undefined, args);
+}
+
 test("caps month events on narrow or short screens", () => {
     assert.equal(getDayMaxEvents(639, 900), 2);
     assert.equal(getDayMaxEvents(640, 640), 2);
@@ -25,6 +46,7 @@ test("uses narrow weekday labels at widths up to 375px", () => {
     assert.deepEqual(getDayHeaderFormat(376), { weekday: "short" });
 });
 
+/** @returns {any} */
 function createMediaQuery(matches) {
     const listeners = new Set();
 
@@ -46,6 +68,7 @@ function createMediaQuery(matches) {
     };
 }
 
+/** @returns {any} */
 function createTooltipEvent() {
     return {
         el: {},
@@ -144,7 +167,7 @@ test("removes input listeners on destroy and falls back without matchMedia", () 
 
 test("uses the shared screen rule for initial calendar options", () => {
     const previousWindow = globalThis.window;
-    globalThis.window = { innerWidth: 1200, innerHeight: 640 };
+    setGlobalWindow({ innerWidth: 1200, innerHeight: 640 });
 
     const options = createCalendarOptions({
         userTimeZone: "America/Los_Angeles",
@@ -156,9 +179,9 @@ test("uses the shared screen rule for initial calendar options", () => {
     });
 
     if (previousWindow === undefined) {
-        delete globalThis.window;
+        setGlobalWindow(undefined);
     } else {
-        globalThis.window = previousWindow;
+        setGlobalWindow(previousWindow);
     }
 
     assert.equal(options.dayMaxEvents, 2);
@@ -168,7 +191,7 @@ test("uses the shared screen rule for initial calendar options", () => {
 
 test("uses narrow weekday labels in initial options on narrow screens", () => {
     const previousWindow = globalThis.window;
-    globalThis.window = { innerWidth: 375, innerHeight: 768 };
+    setGlobalWindow({ innerWidth: 375, innerHeight: 768 });
 
     const options = createCalendarOptions({
         userTimeZone: "America/Los_Angeles",
@@ -180,9 +203,9 @@ test("uses narrow weekday labels in initial options on narrow screens", () => {
     });
 
     if (previousWindow === undefined) {
-        delete globalThis.window;
+        setGlobalWindow(undefined);
     } else {
-        globalThis.window = previousWindow;
+        setGlobalWindow(previousWindow);
     }
 
     assert.deepEqual(options.dayHeaderFormat, { weekday: "narrow" });
@@ -280,19 +303,19 @@ test("preserves event ordering and escaped event markup", () => {
     });
 
     assert.ok(
-        options.eventOrder(
+        invoke(options.eventOrder,
             event("high", "2026-10-01T15:30:00.000Z"),
             event("low", "2026-10-01T14:30:00.000Z"),
         ) < 0,
     );
     assert.ok(
-        options.eventOrder(
+        invoke(options.eventOrder,
             event("medium", "2026-10-01T14:30:00.000Z"),
             event("medium", "2026-10-01T15:30:00.000Z"),
         ) < 0,
     );
 
-    const content = options.eventContent({
+    const content = invoke(options.eventContent, {
         event: {
             title: "<Task>",
             extendedProps: {
@@ -310,7 +333,7 @@ test("preserves event ordering and escaped event markup", () => {
     assert.match(content.html, /background:#ef4444/);
 
     // A missing deadline renders an empty time node instead of "Invalid Date"
-    const noDeadlineContent = options.eventContent({
+    const noDeadlineContent = invoke(options.eventContent, {
         event: {
             title: "No deadline",
             extendedProps: { deadline: null, priority: "low" },
@@ -338,7 +361,7 @@ test("tags overdue, due-soon, and in-progress chips with their status class", ()
         onEventContextMenu() {},
     });
     const content = (props) =>
-        options.eventContent({
+        invoke(options.eventContent, {
             event: {
                 title: "Task",
                 extendedProps: {
@@ -390,7 +413,7 @@ test("returns more link content as an HTML object, not escaped text", () => {
         onEventContextMenu() {},
     });
 
-    const content = options.moreLinkContent({ num: 5 });
+    const content = invoke(options.moreLinkContent, { num: 5 });
 
     assert.equal(typeof content, "object");
     assert.equal(
@@ -430,6 +453,7 @@ test("repositions the week view more-link as a chip-row overlay badge", () => {
             return { left: 74, right: 148, top: 100, bottom: 122, width: 74, height: 22 };
         },
     };
+    /** @type {any} */
     const el = {
         style: {
             top: "575px",
@@ -456,7 +480,7 @@ test("repositions the week view more-link as a chip-row overlay badge", () => {
         },
     };
 
-    options.moreLinkDidMount({ el });
+    invoke(options.moreLinkDidMount, { el });
 
     assert.equal(el.style.position, "absolute");
     // The inline top is FullCalendar's collision-slot anchor: it must survive
@@ -484,6 +508,7 @@ test("does not reposition the month view more-link", () => {
 
     assert.equal(typeof options.moreLinkDidMount, "function");
 
+    /** @type {any} */
     const el = {
         style: {
             top: "550px",
@@ -502,7 +527,7 @@ test("does not reposition the month view more-link", () => {
         },
     };
 
-    options.moreLinkDidMount({ el });
+    invoke(options.moreLinkDidMount, { el });
 
     assert.equal(el.style.top, "550px");
     assert.equal(el.style.bottom, "530px");

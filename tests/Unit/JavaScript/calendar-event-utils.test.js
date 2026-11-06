@@ -74,6 +74,7 @@ test("leaves weekly events without a start unchanged", () => {
 
 // --- positionMoreOverlayBadge (badge placement only) ---
 
+/** @returns {any} */
 function makeStubEl({
     viewClass = ".fc-timeGridWeek-view",
     inlineTop = "575px",
@@ -156,7 +157,7 @@ test("does nothing for month view more-link (no fc-timeGridWeek-view ancestor)",
 test("does nothing for null or non-DOM element", () => {
     assert.equal(positionMoreOverlayBadge(null), false);
     assert.equal(positionMoreOverlayBadge(undefined), false);
-    assert.equal(positionMoreOverlayBadge({}), false);
+    assert.equal(positionMoreOverlayBadge(/** @type {any} */ ({})), false);
 });
 
 // --- refreshMoreOverlayBadges (badge placement re-assert + clamp trigger) ---
@@ -178,6 +179,7 @@ function makeBadgeEl() {
     };
 }
 
+/** @returns {any} */
 function makeBadgeRoot({ weekView = true, badges = [], chips = [] } = {}) {
     return {
         querySelector(selector) {
@@ -256,6 +258,10 @@ test("refresh: does nothing outside the week view", () => {
 // Real DOM anchors the chip's day frame via chip.closest(), and the harness
 // (when one exists) via the same closest(".fc-timegrid-event-harness") call
 // the clamp uses.
+/**
+ * @param {{chipBottom?: number, frameBottom?: number, staleTransform?: string}} [options]
+ * @returns {any}
+ */
 function makeClampChip({
     chipBottom,
     frameBottom,
@@ -290,6 +296,7 @@ function makeClampChip({
     return { chip, harness, frame };
 }
 
+/** @returns {any} */
 function makeClampRoot(chips) {
     return {
         querySelectorAll(selector) {
@@ -389,12 +396,12 @@ test("clamp: skips chips outside a day column frame", () => {
 test("clamp: returns 0 for null or non-DOM roots", () => {
     assert.equal(clampDayEndChips(null), 0);
     assert.equal(clampDayEndChips(undefined), 0);
-    assert.equal(clampDayEndChips({}), 0);
+    assert.equal(clampDayEndChips(/** @type {any} */ ({})), 0);
 });
 
 // --- observeMoreOverlayBadges ---
 
 test("returns null when MutationObserver is unavailable (Node tests)", () => {
-    assert.equal(observeMoreOverlayBadges({}), null);
+    assert.equal(observeMoreOverlayBadges(/** @type {any} */ ({})), null);
     assert.equal(observeMoreOverlayBadges(null), null);
 });

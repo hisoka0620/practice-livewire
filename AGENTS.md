@@ -73,6 +73,7 @@ files and are injected automatically when working inside that directory:
 - **PHP Unit/Feature Tests:** `./vendor/bin/pest` (or `./vendor/bin/pest tests/Feature/Livewire/TaskListTest.php`)
 - **Frontend Build:** `npm run build` (required check after any Blade/JS/CSS edits)
 - **JavaScript/TypeScript Lint:** `npm run lint` (covers all project `*.js` and `*.ts` files, excluding dependencies and generated build output)
+- **JavaScript/TypeScript Type Check:** `npm run typecheck` (checks all project-owned JavaScript and TypeScript, excluding dependencies and generated output; uses a separate Service Worker type environment)
 - **JS Unit Tests (Calendar):** `npm run test:unit:calendar` (_Forces `TZ=America/Los_Angeles`_)
 - **E2E Tests:** `npm run test:e2e -- tests/e2e/<spec>.spec.ts` (Playwright runs server on port 8017 using `database/e2e.sqlite`)
 - **Manual Mobile QA:** After significant calendar UI changes, run and update
@@ -87,6 +88,7 @@ files and are injected automatically when working inside that directory:
 - Use Conventional Commits in English (`fix`, `feat`, `docs`, `test`, `style`, `chore`). Scope the message to the change, not the file list.
 - Run the required checks before committing: `./vendor/bin/pest`, `npm run build` (after Blade/JS/CSS edits), and `vendor/bin/pint --dirty`.
 - Never commit `.env` files, credentials, or secret keys. Verify `git status` before staging.
+- Run `npm run lint` and `npm run typecheck` after adding or changing any project-owned JavaScript or TypeScript file. Keep the lint and type-check scopes updated when adding files in new locations or runtime environments.
 
 ---
 

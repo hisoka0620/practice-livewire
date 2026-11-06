@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { registerCalendarCommitLoadingHook } from "../../../resources/js/calendar/commit-hook.js";
 
+/**
+ * @param {{ destroyed?: () => boolean }} [options]
+ */
 function createHarness({ destroyed = () => false } = {}) {
     let commitHandler;
     let succeed;

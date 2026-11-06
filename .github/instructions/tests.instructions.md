@@ -29,6 +29,10 @@ Calendar logic is pinned to `America/Los_Angeles` (JS unit script `TZ`; E2E serv
 - Run `npm run lint` to lint all project JavaScript/TypeScript, including unit
   tests, E2E tests, and root configuration files. Use 4-space indentation,
   double quotes, semicolons, and trailing commas in multiline lists.
+- Run `npm run typecheck` to check all project JavaScript/TypeScript,
+  including unit tests, E2E files, and the Service Worker using TypeScript
+  `checkJs`.
+- Run both lint and type checking after adding or changing JS/TS test files.
 - Server port **8017**, database `database/e2e.sqlite` (never `database.sqlite` / MySQL).
 - `pretest:e2e` runs `npm run build`. Prefer stable roles and `data-*` over generated class names.
 

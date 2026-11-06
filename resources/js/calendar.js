@@ -159,6 +159,7 @@ export default (wire) => ({
             viewType === "dayGridMonth"
                 ? {
                     plugins: [
+                        // @ts-expect-error The package declaration models this plugin constructor as a void-returning function.
                         new monthSelectPlugin({
                             shorthand: true,
                             dateFormat: "Y-m",

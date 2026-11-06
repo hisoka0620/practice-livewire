@@ -1,18 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
 
-type CalendarTestWindow = Window & {
-    __tooltipMedia: {
-        setMatches(value: boolean): void;
-        readonly listenerCount: number;
-    };
-    __calendarMouseDownStats: {
-        added: number;
-        removed: number;
-        active: Set<EventListenerOrEventListenerObject | null>;
-    };
-};
-
 test("syncs event tooltips with input changes and releases the listener", async ({
     page,
 }) => {
@@ -43,7 +31,7 @@ test("syncs event tooltips with input changes and releases the listener", async 
 
         window.matchMedia = ((query: string) =>
             query === media ? controlledQuery : nativeMatchMedia(query)) as typeof window.matchMedia;
-        (window as CalendarTestWindow).__tooltipMedia = {
+        window.__tooltipMedia = {
             setMatches(value: boolean) {
                 isTouch = value;
                 const event = { matches: value, media } as MediaQueryListEvent;
@@ -59,28 +47,39 @@ test("syncs event tooltips with input changes and releases the listener", async 
     const event = page.locator("#task-calendar .fc-event").first();
     await expect(event).toBeVisible();
     await expect
-        .poll(() => event.evaluate((element) => Boolean(element._tippy)))
+        .poll(() =>
+            event.evaluate(
+                (element) =>
+                    element instanceof HTMLElement && Boolean(element._tippy),
+            ),
+        )
         .toBe(true);
     await expect
         .poll(() =>
             page.evaluate(
-                () => (window as CalendarTestWindow).__tooltipMedia.listenerCount,
+                () => window.__tooltipMedia?.listenerCount,
             ),
         )
         .toBe(1);
 
-    await page.evaluate(() =>
-        (window as CalendarTestWindow).__tooltipMedia.setMatches(true),
-    );
+    await page.evaluate(() => window.__tooltipMedia?.setMatches(true));
     await expect
-        .poll(() => event.evaluate((element) => Boolean(element._tippy)))
+        .poll(() =>
+            event.evaluate(
+                (element) =>
+                    element instanceof HTMLElement && Boolean(element._tippy),
+            ),
+        )
         .toBe(false);
 
-    await page.evaluate(() =>
-        (window as CalendarTestWindow).__tooltipMedia.setMatches(false),
-    );
+    await page.evaluate(() => window.__tooltipMedia?.setMatches(false));
     await expect
-        .poll(() => event.evaluate((element) => Boolean(element._tippy)))
+        .poll(() =>
+            event.evaluate(
+                (element) =>
+                    element instanceof HTMLElement && Boolean(element._tippy),
+            ),
+        )
         .toBe(true);
 
     await page.getByRole("button", { name: "List", exact: true }).click();
@@ -88,7 +87,7 @@ test("syncs event tooltips with input changes and releases the listener", async 
     await expect
         .poll(() =>
             page.evaluate(
-                () => (window as CalendarTestWindow).__tooltipMedia.listenerCount,
+                () => window.__tooltipMedia?.listenerCount,
             ),
         )
         .toBe(0);
@@ -107,7 +106,7 @@ test("releases calendar listeners when its view is destroyed and recreated", asy
             removed: 0,
             active: new Set<EventListenerOrEventListenerObject | null>(),
         };
-        Object.defineProperty(window as CalendarTestWindow, "__calendarMouseDownStats", {
+        Object.defineProperty(window, "__calendarMouseDownStats", {
             value: stats,
         });
 
@@ -154,7 +153,7 @@ test("releases calendar listeners when its view is destroyed and recreated", asy
     await expect
         .poll(() =>
             page.evaluate(
-                () => (window as CalendarTestWindow).__calendarMouseDownStats.active.size,
+                () => window.__calendarMouseDownStats?.active.size,
             ),
         )
         .toBe(1);
@@ -164,7 +163,7 @@ test("releases calendar listeners when its view is destroyed and recreated", asy
     await expect
         .poll(() =>
             page.evaluate(
-                () => (window as CalendarTestWindow).__calendarMouseDownStats.active.size,
+                () => window.__calendarMouseDownStats?.active.size,
             ),
         )
         .toBe(0);
@@ -176,7 +175,7 @@ test("releases calendar listeners when its view is destroyed and recreated", asy
     await expect
         .poll(() =>
             page.evaluate(
-                () => (window as CalendarTestWindow).__calendarMouseDownStats,
+                () => window.__calendarMouseDownStats,
             ),
         )
         .toMatchObject({ added: 2, removed: 1 });

@@ -27,13 +27,20 @@ export function getDayMaxEvents(
 export function getDayHeaderFormat(
     width = globalThis.window?.innerWidth ?? 1024,
 ) {
+    /** @type {"narrow" | "short"} */
+    const weekday =
+        width <= NARROW_DAY_HEADER_MAX_WIDTH ? "narrow" : "short";
+
     return {
-        weekday: width <= NARROW_DAY_HEADER_MAX_WIDTH ? "narrow" : "short",
+        weekday,
     };
 }
 
 const EVENT_TOOLTIP_MEDIA_QUERY = "(hover: none) and (pointer: coarse)";
 
+/**
+ * @param {{userTimeZone: string, windowRef?: {matchMedia?: Function}, createTippy?: Function}} options
+ */
 export function createEventTooltipController({
     userTimeZone,
     windowRef = globalThis.window,
@@ -153,6 +160,46 @@ function escapeHtml(value) {
     );
 }
 
+/**
+ * @param {import("@fullcalendar/core").EventApi} firstEvent
+ * @param {import("@fullcalendar/core").EventApi} secondEvent
+ */
+function compareCalendarEvents(firstEvent, secondEvent) {
+    const getPriorityRank = (priority) => {
+        if (priority === "high") return 3;
+        if (priority === "medium") return 2;
+        if (priority === "low") return 1;
+        return 0;
+    };
+
+    const firstRank = getPriorityRank(firstEvent.extendedProps.priority);
+    const secondRank = getPriorityRank(secondEvent.extendedProps.priority);
+
+    if (firstRank !== secondRank) {
+        return secondRank - firstRank;
+    }
+
+    const getDeadlineTimestamp = (deadline) => {
+        if (deadline === null) return 0;
+        if (typeof deadline === "string" || typeof deadline === "number") {
+            return new Date(deadline).getTime();
+        }
+        return Number.NaN;
+    };
+
+    const firstDeadline = getDeadlineTimestamp(
+        firstEvent.extendedProps.deadline,
+    );
+    const secondDeadline = getDeadlineTimestamp(
+        secondEvent.extendedProps.deadline,
+    );
+
+    return firstDeadline - secondDeadline;
+}
+
+/**
+ * @returns {import("@fullcalendar/core").CalendarOptions}
+ */
 export function createCalendarOptions({
     userTimeZone,
     onEventDrop,
@@ -160,12 +207,21 @@ export function createCalendarOptions({
     onDatesSet,
     onEventClick,
     onEventContextMenu,
-    eventTooltipController,
     // Comes from the persisted view preference in calendar.js. Must be a
     // destructured parameter returned below — a hardcoded "dayGridMonth" here
     // silently ignored the caller's value and reset reloads back to month.
     initialView = "dayGridMonth",
+    eventTooltipController = null,
 }) {
+    /** @type {{ weekday: "short"; month: "short"; day: "numeric" }} */
+    const weekDayHeaderFormat = {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+    };
+    /** @type {false} */
+    const headerToolbar = false;
+
     return {
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
         timeZone: "local",
@@ -175,7 +231,7 @@ export function createCalendarOptions({
         // today()/changeView() in calendar.js. FullCalendar's built-in
         // toolbar is disabled so the card renders one Flux-styled bar instead
         // of two stacked toolbars.
-        headerToolbar: false,
+        headerToolbar,
         views: {
             timeGridWeek: {
                 allDaySlot: false,
@@ -198,11 +254,7 @@ export function createCalendarOptions({
                 slotEventOverlap: false,
                 // Unlike the month grid (which shows date numbers inside cells),
                 // the week view headers are the only place carrying the date.
-                dayHeaderFormat: {
-                    weekday: "short",
-                    month: "short",
-                    day: "numeric",
-                },
+                dayHeaderFormat: weekDayHeaderFormat,
                 // Vertical line at the current time (timeGrid views only).
                 nowIndicator: true,
             },
@@ -244,27 +296,7 @@ export function createCalendarOptions({
         // mount-only hook does not re-run when FullCalendar patches the link
         // in place (there is no moreLinkDidUpdate hook).
         moreLinkDidMount: (info) => positionMoreOverlayBadge(info.el),
-        eventOrder: (firstEvent, secondEvent) => {
-            const priorityRank = {
-                high: 3,
-                medium: 2,
-                low: 1,
-            };
-
-            const firstRank =
-                priorityRank[firstEvent.extendedProps.priority] ?? 0;
-            const secondRank =
-                priorityRank[secondEvent.extendedProps.priority] ?? 0;
-
-            if (firstRank !== secondRank) {
-                return secondRank - firstRank;
-            }
-
-            const firstDeadline = new Date(firstEvent.extendedProps.deadline);
-            const secondDeadline = new Date(secondEvent.extendedProps.deadline);
-
-            return firstDeadline - secondDeadline;
-        },
+        eventOrder: compareCalendarEvents,
         eventOrderStrict: true,
         eventContent: (arg) => {
             const props = arg.event.extendedProps || {};
