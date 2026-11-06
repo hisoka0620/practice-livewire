@@ -1,6 +1,10 @@
 {{-- Color key for the calendar chips, rendered inside the filter popover:
      priority shows as the chip's left color band, deadline status tints the
-     chip's time label (Overdue/Due Soon). --}}
+     chip's time label (Overdue/Due Soon) AND rings the chip's neutral fill
+     with a flat 1px deep-tone border (deep red / deep orange / deep blue /
+     neutral gray, harmonized with the dark theme and kept distinct from the
+     bright priority-band hues). The outlined swatches below use the exact
+     ring tones. --}}
 <div class="space-y-2.5 text-xs text-zinc-300">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span class="font-medium text-zinc-100">Priority:</span>
@@ -21,19 +25,19 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span class="font-medium text-zinc-100">Status:</span>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] bg-[#0369A1]"></span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-sky-700 bg-zinc-800/90"></span>
             <span class="text-zinc-100">In Progress</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] bg-[#991B1B]"></span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-red-700 bg-zinc-800/90"></span>
             <span class="text-zinc-100">Overdue</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] bg-[#D97706]"></span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-amber-600 bg-zinc-800/90"></span>
             <span class="text-zinc-100">Due Soon</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] bg-[#94a3b8]"></span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-slate-500 bg-zinc-800/90"></span>
             <span class="text-zinc-100">Completed / Others</span>
         </div>
     </div>

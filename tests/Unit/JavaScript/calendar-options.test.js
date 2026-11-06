@@ -323,9 +323,12 @@ test("preserves event ordering and escaped event markup", () => {
 });
 
 // The chip carries its information in three channels: the priority color band
-// on the left edge, the deadline status tint on the time label, and the
-// completed fade-out (calendar.css owns the visuals; this pins the markup).
-test("marks overdue, due-soon, and completed chips in the event markup", () => {
+// on the left edge, the deadline status tag the ring rules key on (a
+// `fc-status--*` class on the content root — calendar.css turns it into a
+// tinted ring; completed chips are tagged by the fade-out class instead and
+// calendar.css keys their gray ring on that), and the completed fade-out.
+// This pins the markup contract.
+test("tags overdue, due-soon, and in-progress chips with their status class", () => {
     const options = createCalendarOptions({
         userTimeZone: "America/Los_Angeles",
         onEventDrop() {},
@@ -350,24 +353,29 @@ test("marks overdue, due-soon, and completed chips in the event markup", () => {
         status: "overdue",
         isOverdue: true,
     });
-    assert.match(overdue, /class="fc-event-time fc-event-time--overdue"/);
+    assert.match(overdue, /class="fc-custom-event fc-status--overdue"/);
     assert.doesNotMatch(overdue, /fc-event-completed/);
 
     const dueSoon = content({ priority: "low", status: "due soon" });
-    assert.match(dueSoon, /class="fc-event-time fc-event-time--due-soon"/);
+    assert.match(dueSoon, /class="fc-custom-event fc-status--due-soon"/);
 
+    const inProgress = content({ priority: "medium", status: "in progress" });
+    assert.match(inProgress, /class="fc-custom-event fc-status--in-progress"/);
+
+    // A completed chip is tagged by the fade-out class only: no status class,
+    // no ring (calendar.css keeps it muted instead).
     const completed = content({
         priority: "medium",
         status: "completed",
         completed: true,
     });
     assert.match(completed, /class="fc-custom-event fc-event-completed"/);
-    assert.doesNotMatch(completed, /fc-event-time--/);
+    assert.doesNotMatch(completed, /fc-status--/);
 
-    // A plain in-progress chip carries no status classes
-    const plain = content({ priority: "medium", status: "in progress" });
-    assert.match(plain, /class="fc-event-time"/);
-    assert.doesNotMatch(plain, /fc-event-time--/);
+    // An unknown status stays classless rather than emitting a bogus tag
+    const unknown = content({ priority: "medium", status: "meh" });
+    assert.match(unknown, /class="fc-custom-event"/);
+    assert.doesNotMatch(unknown, /fc-status--/);
 });
 
 // FullCalendar renders string content as escaped text, so any markup must be

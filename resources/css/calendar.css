@@ -158,9 +158,10 @@
     /* The mapper sends each event's deadline status as the FullCalendar
        `color` prop, which FullCalendar writes as an INLINE background/border
        on the event element — only !important beats an inline style (same
-       pattern as the .fc-popover rules). The redesign moves the status
-       signal onto the time label badge and the priority onto the left band,
-       so the chip fill itself is neutral. */
+       pattern as the .fc-popover rules). The redesign keeps this fill
+       neutral on the dark theme: the status surfaces as a subtle tinted ring
+       instead (the `:has(.fc-status--*)` rules further down), the priority
+       rides the left band, and overdue/due-soon also tint the time label. */
     background-color: rgba(39, 39, 42, 0.92) !important;
     border-color: rgba(148, 163, 184, 0.22) !important;
 }
@@ -272,9 +273,9 @@
 }
 
 /* Deadline status on the time label: overdue and due-soon deadlines get a
-   tinted badge instead of the plain time text (the colors mirror the legend
-   and the mapper's status colors). Horizontal padding only — the week chip's
-   12px line box must not grow. */
+   tinted badge instead of the plain time text. The backgrounds mirror the
+   rings' deep tones; white text stays readable on this depth (the deep
+   700/600-level hues, unlike the washed-out translucent attempt). */
 #task-calendar .fc-custom-event .fc-event-time--overdue,
 #task-calendar .fc-custom-event .fc-event-time--due-soon {
     padding: 0 0.25rem;
@@ -283,11 +284,60 @@
 }
 
 #task-calendar .fc-custom-event .fc-event-time--overdue {
-    background: #991b1b;
+    background: #b91c1c;
 }
 
 #task-calendar .fc-custom-event .fc-event-time--due-soon {
     background: #d97706;
+}
+
+/* Deadline status ring: eventContent (options.js) tags every chip with a
+   `fc-status--*` class on its content root. The ring is a flat 1px line —
+   no fill, no glow — and the status is read from the HUE of a deep,
+   theme-harmonized tone: these chips sit on a dark theme, so bright
+   500-level hues glare next to the zinc fill AND collide with the bright
+   priority-band colors on the same chip, so every status rides a 600/700-
+   level hue that stays clearly apart from its bright band neighbor
+   (deep red vs #ef4444, deep sky vs #3b82f6, ...). Completed joins the
+   ring in a neutral gray distinct from the light #94a3b8 fallback.
+   Month/daygrid chips already have a 1px border, so only its color changes;
+   the 16px-tall week chip has border-width: 0 (a border would eat 2px of its
+   row, see the .fc-v-event rule below), so it gets a layout-neutral inset
+   box-shadow ring instead — it follows the chip's own border-radius there.
+   The time-label badges and the legend swatches mirror the same tones.
+   Like the neutral .fc-event rule above, the daygrid border-color needs
+   !important: only it beats FullCalendar's inline border-color (and that
+   same rule's neutral border). */
+#task-calendar .fc-daygrid-event:has(.fc-status--in-progress) {
+    border-color: #0369a1 !important;
+}
+
+#task-calendar .fc-daygrid-event:has(.fc-status--due-soon) {
+    border-color: #d97706 !important;
+}
+
+#task-calendar .fc-daygrid-event:has(.fc-status--overdue) {
+    border-color: #b91c1c !important;
+}
+
+#task-calendar .fc-daygrid-event:has(.fc-event-completed) {
+    border-color: #64748b !important;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-status--in-progress) {
+    box-shadow: inset 0 0 0 1px #0369a1;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-status--due-soon) {
+    box-shadow: inset 0 0 0 1px #d97706;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-status--overdue) {
+    box-shadow: inset 0 0 0 1px #b91c1c;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-event-completed) {
+    box-shadow: inset 0 0 0 1px #64748b;
 }
 
 /* A completed task fades out: muted text and a strikethrough title (the

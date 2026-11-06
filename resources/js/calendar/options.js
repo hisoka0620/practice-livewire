@@ -279,14 +279,18 @@ export function createCalendarOptions({
 
             const priority = priorityMap[rawPriority] || { color: "#94a3b8" };
             // The chip carries its information in three channels: the priority
-            // lives on the left color band, the deadline status tints the time
-            // label (overdue/due-soon badges), and a completed task fades out
-            // with a strikethrough title (calendar.css owns the visuals).
-            const timeStateClass = rawStatus === "overdue" || props.isOverdue
-                ? " fc-event-time--overdue"
-                : rawStatus === "due soon"
-                  ? " fc-event-time--due-soon"
-                  : "";
+            // lives on the left color band, the deadline status surfaces as a
+            // tinted RING around the neutral chip fill (calendar.css keys a
+            // `:has(.fc-status--*)` on this class — month uses the border, the
+            // 16px week chip an inset box-shadow), and a completed task fades
+            // out with a strikethrough title and a gray ring keyed on the
+            // fc-event-completed class below (calendar.css owns the visuals).
+            // Kebab-case the space-separated statuses ("due soon" → "due-soon").
+            const statusClass = ["overdue", "due soon", "in progress"].includes(
+                rawStatus,
+            )
+                ? ` fc-status--${rawStatus.replace(" ", "-")}`
+                : "";
             const completedClass = props.completed
                 ? " fc-event-completed"
                 : "";
@@ -303,13 +307,13 @@ export function createCalendarOptions({
 
             return {
                 html: /* HTML */ `
-                    <div class="fc-custom-event${completedClass}">
+                    <div class="fc-custom-event${statusClass}${completedClass}">
                         <span
                             class="fc-priority-band"
                             style="background:${priority.color};"
                         ></span>
                         <div class="fc-event-content">
-                            <div class="fc-event-time${timeStateClass}">${timeHtml}</div>
+                            <div class="fc-event-time">${timeHtml}</div>
                             <div class="fc-event-title">${title}</div>
                         </div>
                         <button
