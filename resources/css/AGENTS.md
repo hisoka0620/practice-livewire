@@ -21,6 +21,8 @@ commits, safety) live in the root `AGENTS.md`.
   values in new rules.
 - Use `@apply` sparingly, for attribute-driven Flux integration hooks like
   `[data-flux-field]` — not as a replacement for utility classes in Blade.
+- The important modifier in `@apply` is suffix-only (`@apply mb-0!`); see
+  the `!important` section below for the full policy.
 - Do not add new CSS frameworks, preprocessors, or plugins.
 
 ## FullCalendar Skin (`calendar.css`)
@@ -48,7 +50,7 @@ order:
    `--color-accent`) already lets you win the cascade cleanly.
 
 **If you still need `!important` (including Tailwind's important modifier
-`!mb-0`), you must do both:**
+`mb-0!`), you must do both:**
 
 - Report the concrete reason to the user in your final response — which
   vendor/library style you are overriding and why no alternative works.
@@ -62,8 +64,10 @@ order:
   `.fc-popover`) — FullCalendar writes these as inline styles, so only
   `!important` can beat them.
 - Tailwind important modifier to override Flux component defaults
-  (`@apply !mb-0`, `!text-green-600`) — verified to emit `!important`
-  in the built CSS under Tailwind 4.
+  (`@apply mb-0! leading-tight!`, `text-green-600!`) — verified to emit
+  `!important` in the built CSS under Tailwind 4.1.12. Use the v4 suffixed
+  form; the v3 leading form (`@apply !mb-0`) only still compiles as
+  deprecated compat and must not be added in new code.
 
 **Never** use `!important` merely to silence a conflict without
 investigating why the styles collide — fix the root cause instead.
