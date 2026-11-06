@@ -157,3 +157,31 @@ picker + filter; it collapses to two rows from 768px and one row from
 - [x] **F6. Filters in the popover** — changing the priority/status
       select re-renders the calendar, and the Clear Filters button
       appears only while a filter is active.
+
+## G. Deadline status ring (tinted border, neutral chip fill)
+
+The chip fill stays neutral and the ring is a flat 1px line: the status
+is read from deep, theme-harmonized hues keyed on the chip's
+`fc-status--*` tag — overdue = deep red `#B91C1C`, due soon = deep
+orange `#D97706`, in progress = deep blue `#0369A1`, completed = gray
+`#64748B`. The tones stay clearly apart from the bright priority-band
+colors on the same chip. Month chips carry it on their border, the 16px
+week chip in an inset box-shadow. Real-device checks: ring visibility on
+OLED/dim screens, no chip geometry change, and the legend swatches
+matching the ring tones.
+
+- [ ] **G1. Week view ring** — the deep-toned ring shows inside the 22px
+      chip without changing its height or squeezing the time/title; the
+      four hues (red / orange / blue / gray) stay apart from each other
+      and from the priority band's bright red/amber/blue on the same
+      chip when viewed next to one another.
+- [ ] **G2. Month view ring** — the ring only recolors the existing 1px
+      border (no layout shift vs. the neutral slate border); chips in
+      the "+N more" popover carry the ring too.
+- [ ] **G3. Legend swatch match** — in the filter sheet, the outlined
+      status swatches read as the same deep tones as the chips' rings.
+- [ ] **G4. Completed chips** — a completed task shows the gray ring
+      over its neutral fill, with muted text and a strikethrough title.
+- [ ] **G5. Time-label badge contrast** — the overdue/due-soon badges
+      use the deep red/orange backgrounds with white text (mirroring the
+      rings); the white text stays readable at 12px on both colors.
