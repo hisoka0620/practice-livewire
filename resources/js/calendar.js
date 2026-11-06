@@ -94,7 +94,7 @@ export default (wire) => ({
         // and reflect only filter-related operations in isLoading (month/week
         // navigation remains handled by datesSet → runWireAction)
         this._offCommitHook = registerCalendarCommitLoadingHook({
-            hook: Livewire.hook.bind(Livewire),
+            hook: window.Livewire.hook.bind(window.Livewire),
             componentId: wire.$id,
             isDestroyed: () => this._destroyed,
             startLoading: () => this.startLoading(),
@@ -158,21 +158,21 @@ export default (wire) => ({
         const viewOptions =
             viewType === "dayGridMonth"
                 ? {
-                      plugins: [
-                          new monthSelectPlugin({
-                              shorthand: true,
-                              dateFormat: "Y-m",
-                              altFormat: "F Y",
-                              theme: "dark",
-                          }),
-                      ],
-                      dateFormat: "Y-m",
-                      altFormat: "F Y",
-                  }
+                    plugins: [
+                        new monthSelectPlugin({
+                            shorthand: true,
+                            dateFormat: "Y-m",
+                            altFormat: "F Y",
+                            theme: "dark",
+                        }),
+                    ],
+                    dateFormat: "Y-m",
+                    altFormat: "F Y",
+                }
                 : {
-                      dateFormat: "Y-m-d",
-                      altFormat: "F j, Y",
-                  };
+                    dateFormat: "Y-m-d",
+                    altFormat: "F j, Y",
+                };
 
         this.flatPickr = flatpickr(inputEl, {
             ...viewOptions,
@@ -477,7 +477,7 @@ export default (wire) => ({
                     "The operation failed. You may lack the necessary permissions, or the target may no longer exist.",
                 );
             }
-        } catch (e) {
+        } catch {
             onFailure?.();
             this.notifyError(
                 "A communication error occurred. Please try again.",

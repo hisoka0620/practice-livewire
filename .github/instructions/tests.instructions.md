@@ -1,5 +1,5 @@
 ---
-applyTo: "tests/**,phpunit.xml"
+applyTo: "tests/**,phpunit.xml,playwright.config.ts"
 ---
 
 # `tests/` — Pest 4 / Playwright
@@ -26,6 +26,9 @@ Calendar logic is pinned to `America/Los_Angeles` (JS unit script `TZ`; E2E serv
 ## E2E (Playwright)
 
 - Specs: `tests/e2e/`. Example: `npm run test:e2e -- tests/e2e/<spec>.spec.ts`
+- Run `npm run lint` to lint all project JavaScript/TypeScript, including unit
+  tests, E2E tests, and root configuration files. Use 4-space indentation,
+  double quotes, semicolons, and trailing commas in multiline lists.
 - Server port **8017**, database `database/e2e.sqlite` (never `database.sqlite` / MySQL).
 - `pretest:e2e` runs `npm run build`. Prefer stable roles and `data-*` over generated class names.
 

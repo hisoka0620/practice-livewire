@@ -27,11 +27,15 @@ commits, safety) live in the root `AGENTS.md`.
 
 ## Code Style
 
-Match the existing style; it is enforced by convention, not by a linter:
+The style is enforced by ESLint. Run `npm run lint` to lint all project
+JavaScript and TypeScript files, including unit tests, Playwright E2E files,
+and root configuration.
 
 - 4-space indentation.
 - Double quotes for strings.
 - Semicolons and trailing commas on multi-line lists.
+- Follow ESLint's recommended JavaScript rules; do not suppress a lint rule
+  without a specific, documented reason.
 - Named `export` per module; default `export` only for the Alpine
   component objects.
 

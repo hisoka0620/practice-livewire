@@ -7,11 +7,11 @@ self.addEventListener("push", function (event) {
         data: {},
     };
 
-    let payload = DEFAULT_PAYLOAD;
+    let payload;
 
     try {
         payload = event.data ? event.data.json() : DEFAULT_PAYLOAD;
-    } catch (e) {
+    } catch {
         payload = DEFAULT_PAYLOAD;
     }
 
@@ -29,7 +29,7 @@ self.addEventListener("push", function (event) {
 self.addEventListener("notificationclick", function (event) {
     event.notification.close();
 
-        // dismiss アクションは何もしない
+    // dismiss アクションは何もしない
     if (event.action === "dismiss") return;
 
     const notificationUrl = event.notification.data?.url || "/todo-list";

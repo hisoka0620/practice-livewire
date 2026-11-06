@@ -1,5 +1,5 @@
 ---
-applyTo: "resources/js/**/*.js,tests/Unit/JavaScript/**/*.js"
+applyTo: "**/*.js,**/*.ts"
 ---
 
 # `resources/js/` — Alpine.js / FullCalendar / Vite
@@ -20,7 +20,11 @@ Source of truth: `resources/js/AGENTS.md`.
 
 ## Code style
 
-Convention, not a linter: 4-space indent, double quotes, semicolons, trailing commas on multi-line lists. Named `export` per module; default `export` only for Alpine component objects.
+ESLint enforces the recommended JavaScript/TypeScript rules and project style:
+4-space indent, double quotes, semicolons, and trailing commas on multi-line
+lists. Run `npm run lint` to check all project JavaScript and TypeScript files,
+excluding dependencies and generated build output. Named `export` per module;
+default `export` only for Alpine component objects.
 
 ## FullCalendar content injection
 

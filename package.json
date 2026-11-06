@@ -4,6 +4,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
+        "lint": "eslint \"**/*.{js,ts}\"",
         "test:unit:calendar": "TZ=America/Los_Angeles node --test tests/Unit/JavaScript/calendar-*.test.js",
         "pretest:e2e": "npm run build",
         "test:e2e": "playwright test",
@@ -31,6 +32,11 @@
         "lightningcss-linux-x64-gnu": "^1.29.1"
     },
     "devDependencies": {
-        "@playwright/test": "^1.63.0"
+        "@eslint/js": "^10.0.1",
+        "@playwright/test": "^1.63.0",
+        "@stylistic/eslint-plugin": "^5.10.0",
+        "eslint": "^10.14.0",
+        "globals": "^17.14.0",
+        "typescript-eslint": "^8.72.1"
     }
 }

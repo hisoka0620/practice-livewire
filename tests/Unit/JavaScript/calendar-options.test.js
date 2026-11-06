@@ -497,7 +497,7 @@ test("does not reposition the month view more-link", () => {
                 delete this[prop];
             },
         },
-        closest(selector) {
+        closest() {
             return null;
         },
     };

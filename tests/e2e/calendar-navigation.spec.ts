@@ -48,7 +48,7 @@ test("keeps calendar controls usable across viewport widths", async ({
             const controlBounds = rect(controls);
             const controlRects = [
                 ...controls.querySelectorAll(
-                    '[data-calendar-nav], [data-calendar-date-picker], [data-calendar-period], [data-calendar-view], [data-calendar-filter-toggle]',
+                    "[data-calendar-nav], [data-calendar-date-picker], [data-calendar-period], [data-calendar-view], [data-calendar-filter-toggle]",
                 ),
             ]
                 .filter((element) => element.getClientRects().length > 0)
@@ -315,7 +315,6 @@ test("adapts calendar density to short viewports without clipping the month", as
 
     const dayCells = page.locator("#task-calendar .fc-daygrid-day");
     const toolbar = page.locator("#calendar-controls");
-    const container = page.locator("#calendar-container");
 
     for (const viewport of [
         {
@@ -1400,7 +1399,6 @@ test("keeps week chips visible beside the +N more overlays", async ({
         // chip, whose harness also spans the lane)
         const lane = badgeEl.offsetParent?.getBoundingClientRect();
         const laneRight = lane?.right;
-        const laneWidth = lane?.width;
         const clusterTop = (title) =>
             Array.from(columnEl.querySelectorAll(".fc-timegrid-event"))
                 .find((chip) => chip.textContent.includes(title))

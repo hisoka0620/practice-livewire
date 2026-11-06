@@ -72,6 +72,7 @@ files and are injected automatically when working inside that directory:
 
 - **PHP Unit/Feature Tests:** `./vendor/bin/pest` (or `./vendor/bin/pest tests/Feature/Livewire/TaskListTest.php`)
 - **Frontend Build:** `npm run build` (required check after any Blade/JS/CSS edits)
+- **JavaScript/TypeScript Lint:** `npm run lint` (covers all project `*.js` and `*.ts` files, excluding dependencies and generated build output)
 - **JS Unit Tests (Calendar):** `npm run test:unit:calendar` (_Forces `TZ=America/Los_Angeles`_)
 - **E2E Tests:** `npm run test:e2e -- tests/e2e/<spec>.spec.ts` (Playwright runs server on port 8017 using `database/e2e.sqlite`)
 - **Manual Mobile QA:** After significant calendar UI changes, run and update

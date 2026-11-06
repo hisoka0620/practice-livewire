@@ -275,11 +275,15 @@ function makeClampChip({
     }
     const chip = {
         closest(selector) {
-            return selector === ".fc-timegrid-event-harness"
-                ? harness
-                : selector === ".fc-timegrid-col-frame"
-                  ? frame
-                  : null;
+            if (selector === ".fc-timegrid-event-harness") {
+                return harness;
+            }
+
+            if (selector === ".fc-timegrid-col-frame") {
+                return frame;
+            }
+
+            return null;
         },
         getBoundingClientRect: () => ({ bottom: chipBottom }),
     };

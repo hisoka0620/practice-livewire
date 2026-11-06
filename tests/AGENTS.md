@@ -38,6 +38,11 @@ Configured in `phpunit.xml` — never weaken these:
 
 - Specs live in `tests/e2e/`. Run one spec:
   `npm run test:e2e -- tests/e2e/<spec>.spec.ts`
+- Run `npm run lint` to lint all project JavaScript/TypeScript, including unit
+  tests, E2E tests, and root configuration files.
+- E2E TypeScript follows the project's ESLint recommended rules and the
+  shared JavaScript style rules: 4-space indentation, double quotes,
+  semicolons, and trailing commas in multiline lists.
 - Playwright serves the app on port **8017** using `database/e2e.sqlite`
   (never `database.sqlite` / MySQL data).
 - `pretest:e2e` runs `npm run build` automatically. Running E2E requires
