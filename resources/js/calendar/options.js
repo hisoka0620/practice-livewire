@@ -10,15 +10,34 @@ export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
 const SHORT_SCREEN_MAX_HEIGHT = 640;
 
 export function getCalendarHeight(
+    width = globalThis.window?.innerWidth ?? 1024,
     height = globalThis.window?.innerHeight ?? 768,
 ) {
-    return height <= SHORT_SCREEN_MAX_HEIGHT ? "auto" : "100%";
+    // "100%" stretches the grid to the fixed-height container (desktop), but it
+    // needs a sized ancestor: the mobile and short-screen containers are
+    // height: auto (calendar.css) so the calendar must size itself there.
+    // "auto" also keeps month view week rows content-driven and uniform —
+    // stretching a fixed container redistributes row heights around content
+    // rows, which is exactly the uneven look (76-104px spread at 390px) this
+    // branch avoids.
+    return width <= MOBILE_CALENDAR_MAX_WIDTH || height <= SHORT_SCREEN_MAX_HEIGHT
+        ? "auto"
+        : "100%";
 }
 
 export function getDayMaxEvents(
     width = globalThis.window?.innerWidth ?? 1024,
     height = globalThis.window?.innerHeight ?? 768,
 ) {
+    // Mobile and short screens run with the "auto" FullCalendar height (see
+    // getCalendarHeight): their week rows are as tall as their content, so the
+    // fit-based limit (`true`) always "fits" every event and never folds —
+    // measured rows ballooned to 348px with a 16-event day. The numeric cap
+    // must stay there. It equals the fit outcome at the calibrated 104px day
+    // frame (calendar.css): two chips + the "+N more" row are exactly what a
+    // 104px cell can hold, so the visible folding still only kicks in when a
+    // day's content cannot fit. Desktop rows have a defined height, where
+    // `true` folds per cell as intended.
     return width <= MOBILE_CALENDAR_MAX_WIDTH || height <= SHORT_SCREEN_MAX_HEIGHT
         ? 2
         : true;

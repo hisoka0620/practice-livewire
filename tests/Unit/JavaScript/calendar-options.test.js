@@ -36,9 +36,12 @@ test("caps month events on narrow or short screens", () => {
     assert.equal(getDayMaxEvents(640, 641), true);
 });
 
-test("uses auto calendar height only on short screens", () => {
-    assert.equal(getCalendarHeight(640), "auto");
-    assert.equal(getCalendarHeight(641), "100%");
+test("uses auto calendar height only on narrow or short screens", () => {
+    assert.equal(getCalendarHeight(390, 844), "auto");
+    assert.equal(getCalendarHeight(639, 768), "auto");
+    assert.equal(getCalendarHeight(640, 640), "auto");
+    assert.equal(getCalendarHeight(640, 641), "100%");
+    assert.equal(getCalendarHeight(1024, 768), "100%");
 });
 
 test("uses narrow weekday labels at widths up to 375px", () => {

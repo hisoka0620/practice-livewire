@@ -37,11 +37,27 @@
 
 @media (max-width: 639px) {
     #calendar-container {
-        height: clamp(520px, 68vh, 640px);
+        /* Sized by the grid itself: the FullCalendar height option is "auto"
+           here (getCalendarHeight), so the container must not force a height.
+           With the calibrated 104px day-frame minimum below, all six week rows
+           end up equal even when a week holds event chips and a "+N more" row
+           — stretching the old fixed 520-640px container instead compensated
+           around content rows (event weeks ~104px vs empty weeks ~76px). Rows
+           need ~700px of page, so short phones scroll the page (accepted);
+           the in-calendar scroll stays at zero. */
+        height: auto;
     }
 
+    /* Uniform-row calibration. Measured mobile content floor (day number 32px
+       + two chips + the "+N more" row — the numeric dayMaxEvents cap 2 in
+       calendar/options.js, which must stay numeric there because the fit-based
+       limit cannot fold inside the "auto" height month grid) is ~90px at 390px
+       with headless Chromium fonts; 104px adds ~14px headroom for real-device
+       font metrics. Keeping the minimum close to that floor fills a full cell
+       almost edge to edge: the previously visible ~31px strip below "+N more"
+       shrinks to the ~14px headroom. */
     #task-calendar .fc-daygrid-day-frame {
-        min-height: 64px;
+        min-height: 104px;
     }
 
     #task-calendar .fc-daygrid-event .fc-custom-event {
@@ -124,13 +140,20 @@
     }
 }
 
+/* The 104px minimum must NOT apply here: short-but-wide screens (landscape
+   phones, e.g. 844x390) render the event time label (the hide rule for it
+   lives in the max-width media block only), which lifts the content floor to
+   ~115px — narrow-week rows would run 105px next to event weeks at 115px.
+   The base 120px minimum sits above that floor, so all six rows land at
+   120px and the "+N more" strip shrinks the same way (120 vs ~115 floor). */
 @media (max-height: 640px) {
     #calendar-container {
+        /* Same as the mobile rule: the FullCalendar height option is "auto"
+           here (getCalendarHeight), so the grid sizes itself. The calibrated
+           day-frame minimum sits above any cell's content floor, so all six
+           week rows land at the same height instead of empty weeks
+           compressing against event weeks. */
         height: auto;
-    }
-
-    #task-calendar .fc-daygrid-day-frame {
-        min-height: 64px;
     }
 }
 

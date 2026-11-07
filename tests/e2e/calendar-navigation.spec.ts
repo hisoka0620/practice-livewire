@@ -247,21 +247,41 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
         const cells = Array.from(
             document.querySelectorAll("#task-calendar .fc-daygrid-day"),
         );
+        // Week rows (the daygrid body's tbody rows) must all share one height:
+        // stretched mobile containers used to compensate around content rows,
+        // leaving empty weeks shorter than the weeks holding event chips.
+        const weekRows = Array.from(
+            document.querySelectorAll(
+                "#task-calendar .fc-daygrid-body > table > tbody > tr",
+            ),
+        );
         const containerBounds = container.getBoundingClientRect();
         const gridBottom = Math.max(
             ...cells.map((day) => day.getBoundingClientRect().bottom),
         );
 
         return {
-            containerHeight: containerBounds.height,
+            weekRowHeights: weekRows.map((row) =>
+                Math.round(row.getBoundingClientRect().height),
+            ),
             minCellHeight: getComputedStyle(cell).minHeight,
             gridBottom,
             containerBottom: containerBounds.bottom,
         };
     });
 
-    expect(mobileSize.containerHeight).toBeLessThan(600);
-    expect(mobileSize.minCellHeight).toBe("64px");
+    // The mobile container is auto-sized (the FullCalendar height option is
+    // "auto" there, see getCalendarHeight), so its height is whatever the six
+    // uniform rows need — the contract is "no in-calendar clipping and equal
+    // week rows", not a fixed container height. Rows sit above the calibrated
+    // 104px frame minimum with only sub-pixel rounding left, so allow the
+    // ±1px a table row layout produces while forbidding the visible spread
+    // (~31px between event and empty weeks) that this calibration removes.
+    expect(mobileSize.minCellHeight).toBe("104px");
+    const mobileRowSpread =
+        Math.max(...mobileSize.weekRowHeights) -
+        Math.min(...mobileSize.weekRowHeights);
+    expect(mobileRowSpread).toBeLessThanOrEqual(1);
     expect(mobileSize.gridBottom).toBeLessThanOrEqual(
         mobileSize.containerBottom + 1,
     );
@@ -320,12 +340,15 @@ test("adapts calendar density to short viewports without clipping the month", as
         {
             width: 844,
             height: 390,
-            expectedCellHeight: "64px",
+            // Short-but-wide screens keep the base 120px minimum: they render
+            // the event time label, which lifts the content floor to ~115px,
+            // so 104px would leave event weeks taller than empty weeks.
+            expectedCellHeight: "120px",
         },
         {
             width: 1024,
             height: 600,
-            expectedCellHeight: "64px",
+            expectedCellHeight: "120px",
         },
         {
             width: 1280,
