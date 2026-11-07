@@ -185,3 +185,38 @@ matching the ring tones.
 - [ ] **G5. Time-label badge contrast** — the overdue/due-soon badges
       use the deep red/orange backgrounds with white text (mirroring the
       rings); the white text stays readable at 12px on both colors.
+
+## H. Month view six-week grid (`fixedWeekCount: true`, uniform rows)
+
+The month grid always renders six week rows. On desktop the fixed-height
+container stretches them evenly; on mobile and short screens (width ≤639px
+or height ≤640px) the FullCalendar height option and the container are both
+"auto", and the calibrated day-frame minimum sits above every cell's content
+floor (day number + two chips + the "+N more" row), so all six rows render
+at one height. Those devices scroll the page — never the calendar body.
+
+The narrow-mobile minimum is 104px; short-but-wide screens (landscape
+phones, e.g. 844x390) keep the base 120px minimum because they render the
+event time label, which lifts the content floor to ~115px. Real-device
+checks therefore also cover that a full dense cell sits almost edge to
+edge — the "+N more" strip below is barely noticeable (~16px portrait,
+~22px landscape; previously ~31px everywhere).
+
+- [ ] **H1. Uniform week-row heights** — including weeks holding event
+      chips and a "+N more" row next to completely empty weeks: no row is
+      visibly taller or shorter (the mobile stretch previously left
+      event weeks ~104px vs empty weeks ~76px at 390px width).
+- [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
+      events than fit renders two chips + the "+N more" link ending close
+      to the cell bottom (~16px strip); on landscape/short screens the
+      strip stays similar (~22px after the 120px minimum). Real font
+      metrics can add a few px over the headless calibration values.
+- [ ] **H2. Stable across months** — navigating to a month that would
+      naturally render 4 or 5 rows (e.g. February starting on Sunday)
+      keeps the same row height; the grid never scrolls inside its body.
+- [ ] **H3. Trailing gray days** — the next month's grayed-out days are
+      always visible in the bottom row (Google Calendar style), and taps
+      on them behave like any other day cell.
+- [ ] **H4. Rotation stability (mobile)** — rotating portrait ↔ landscape
+      re-sizes the auto container without clipping the last row; page
+      (not in-calendar) scrolling on short viewports is expected.
