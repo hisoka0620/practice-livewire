@@ -947,6 +947,59 @@ test.describe("dense mobile month calendar", () => {
     });
 });
 
+test("closes the date picker on outside clicks in month and week views", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signInAndOpenCalendar(page);
+
+    const datePicker = page.locator(
+        'input[type="text"][placeholder="Select Date.."]',
+    );
+    const pickerCalendar = page.locator(".flatpickr-calendar");
+    const outsideTarget = page.locator("[data-calendar-period]");
+
+    await datePicker.click();
+    await expect(pickerCalendar).toBeVisible();
+    await outsideTarget.click();
+    await expect(pickerCalendar).toBeHidden();
+
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
+    await expect(page.locator(".fc-timegrid")).toBeVisible();
+    await datePicker.click();
+    await expect(pickerCalendar).toBeVisible();
+    await outsideTarget.click();
+    await expect(pickerCalendar).toBeHidden();
+});
+
+test.describe("mobile date picker", () => {
+    test.use({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+    });
+
+    test("closes the date picker when tapping outside", async ({ page }) => {
+        await page.clock.install({
+            time: new Date("2026-10-01T12:00:00-07:00"),
+        });
+        await signInAndOpenCalendar(page);
+
+        const datePicker = page.locator(
+            'input[type="text"][placeholder="Select Date.."]',
+        );
+        const pickerCalendar = page.locator(".flatpickr-calendar");
+
+        await datePicker.tap();
+        await expect(pickerCalendar).toBeVisible();
+        await page.locator("[data-calendar-period]").tap();
+        await expect(pickerCalendar).toBeHidden();
+    });
+});
+
 test("keeps the date picker synchronized across calendar views and jumps", async ({
     page,
 }) => {
