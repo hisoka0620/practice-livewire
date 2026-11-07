@@ -189,6 +189,21 @@ test("uses the shared screen rule for initial calendar options", () => {
     assert.deepEqual(options.dayHeaderFormat, { weekday: "short" });
 });
 
+test("fixes the month grid to six week rows", () => {
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    });
+
+    // Six fixed rows keep the equal-stretch cell height stable across months
+    // inside the fixed-height calendar container (no scroll, no row jumps).
+    assert.equal(options.fixedWeekCount, true);
+});
+
 test("uses narrow weekday labels in initial options on narrow screens", () => {
     const previousWindow = globalThis.window;
     setGlobalWindow({ innerWidth: 375, innerHeight: 768 });

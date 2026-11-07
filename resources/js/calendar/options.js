@@ -278,7 +278,11 @@ export function createCalendarOptions({
         eventClick: onEventClick,
         eventDisplay: "block",
         height: getCalendarHeight(),
-        fixedWeekCount: false,
+        // Always render six week rows so the fixed calendar container divides
+        // its height by a constant row count: every day cell gets the same
+        // height regardless of the month, no intra-calendar scrolling, and no
+        // row-stretch jumps when navigating between five- and six-row months.
+        fixedWeekCount: true,
         dayHeaderFormat: getDayHeaderFormat(),
         dayMaxEvents: getDayMaxEvents(),
         eventMaxStack: 2,
