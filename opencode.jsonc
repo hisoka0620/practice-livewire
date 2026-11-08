@@ -18,16 +18,24 @@
 
   // Playwright MCP: lets the agent navigate localhost, click through pages,
   // and take screenshots for visual verification of UI changes.
+  // Laravel Boost MCP: schema/log/docs/tools for the Laravel app (composer --dev).
   "mcp": {
     "servers": {
       "playwright": {
         "type": "local",
         "command": ["npx", "-y", "@playwright/mcp"],
       },
+      "laravel-boost": {
+        "type": "local",
+        "command": ["php", "artisan", "boost:mcp"],
+      },
     },
   },
 
   "permissions": [
+    // Laravel Boost: tinker executes arbitrary PHP; keep explicit approval.
+    { "action": "laravel-boost_tinker", "resource": "*", "effect": "ask" },
+
     // Secrets: never read (VAPID keys, composer.fluxui.dev token).
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },
