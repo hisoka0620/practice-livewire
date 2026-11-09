@@ -24,9 +24,11 @@ import {
 import {
     combineDateAndTime,
     formatForServer,
+    readStoredCurrentStart,
     resolveNewDeadline,
     resolveSelectionDeadline,
     resolveWeekScrollTime,
+    storeCurrentStart,
 } from "./calendar/date-utils";
 
 //
@@ -54,6 +56,7 @@ export default (wire) => ({
     _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
     _eventTooltipController: null,
+    _initialDate: null, // Restored last displayed period (localStorage "calendarStartDate")
     activeView: "dayGridMonth", // Mirrors calendar.view.type so the toolbar's Month/Week toggle can mark the active segment
     periodTitle: "", // Mirrors calendar.view.title for the command bar's period heading
     isMobile: false, // Drives the toolbar's Week toggle (x-show/:disabled) — reactive so Livewire morphs cannot wipe it
@@ -78,6 +81,9 @@ export default (wire) => ({
             localStorage.getItem("calendarView") === "timeGridWeek"
                 ? "timeGridWeek"
                 : "dayGridMonth";
+        // Restore the last displayed period so a reload reopens the month or
+        // week the user was browsing instead of always anchoring on today
+        this._initialDate = readStoredCurrentStart();
         // Fires every time the calendarEvents property is updated
         wire.on("calendarEventsUpdated", (payload) => {
             if (!this.calendar) return;
@@ -243,6 +249,7 @@ export default (wire) => ({
                 userTimeZone: this.userTimeZone,
                 eventTooltipController: this._eventTooltipController,
                 initialView: this._preferredView,
+                initialDate: this._initialDate,
                 onEventDrop: (info) => {
                     const taskId = info.event.id;
                     const newDeadline = resolveNewDeadline(info); // New deadline after the drop (Date object)
@@ -346,6 +353,9 @@ export default (wire) => ({
                     // Persist the view so reloads reopen it. The two shipped
                     // view types are exactly these values, so store as-is.
                     localStorage.setItem("calendarView", viewType);
+                    // Persist the displayed period so reloads reopen the same
+                    // month/week (read back as initialDate in init()).
+                    storeCurrentStart(info.view.currentStart);
                     this.runWireAction(
                         wire.loadEvents(
                             info.start.toISOString(),

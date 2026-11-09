@@ -5,9 +5,11 @@ import {
     formatEventTimeParts,
     formatForServer,
     formatTooltipDeadline,
+    readStoredCurrentStart,
     resolveNewDeadline,
     resolveSelectionDeadline,
     resolveWeekScrollTime,
+    storeCurrentStart,
 } from "../../../resources/js/calendar/date-utils.js";
 
 assert.equal(
@@ -127,6 +129,57 @@ test("rejects unusable week selections and snap units", () => {
     assert.equal(resolveSelectionDeadline(start, null, 5 * 60 * 1000), null);
     assert.equal(resolveSelectionDeadline(start, end, 0), null);
     assert.equal(resolveSelectionDeadline(start, end, Number.NaN), null);
+});
+
+/** @returns {Storage} */
+function createStorageStub() {
+    const data = new Map();
+
+    return {
+        getItem(key) {
+            return data.has(key) ? data.get(key) : null;
+        },
+        setItem(key, value) {
+            data.set(key, String(value));
+        },
+        removeItem(key) {
+            data.delete(key);
+        },
+        clear() {
+            data.clear();
+        },
+        key() {
+            return null;
+        },
+        get length() {
+            return data.size;
+        },
+    };
+}
+
+test("restores the displayed period from storage for the initial date", () => {
+    const store = createStorageStub();
+
+    // Absent → null (first visit / cleared storage)
+    assert.equal(readStoredCurrentStart(store), null);
+
+    const anchor = new Date("2026-06-01T00:00:00.000Z");
+    storeCurrentStart(anchor, store);
+    const restored = readStoredCurrentStart(store);
+
+    assert.equal(restored?.getTime(), anchor.getTime());
+    assert.notEqual(restored, anchor);
+});
+
+test("returns null for unparsable stored periods and ignores bad writes", () => {
+    const store = createStorageStub();
+
+    store.setItem("calendarStartDate", "not-a-date");
+    assert.equal(readStoredCurrentStart(store), null);
+
+    // Bad args must not write or throw
+    storeCurrentStart(null, store);
+    assert.equal(store.getItem("calendarStartDate"), "not-a-date");
 });
 
 test("scrolls the displayed week to just above the now indicator", () => {

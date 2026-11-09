@@ -335,6 +335,28 @@ test("honors the provided initial view over the month default", () => {
     assert.equal(month.initialView, "dayGridMonth");
 });
 
+// Reloads must reopen the period the user last browsed (calendar.js persists
+// currentStart on every datesSet as "calendarStartDate"), not always anchor
+// the initial view on today.
+test("honors the restored displayed period as the initial date", () => {
+    const base = {
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    };
+    const anchor = new Date("2026-06-01T00:00:00.000Z");
+
+    assert.equal(
+        createCalendarOptions({ ...base, initialDate: anchor }).initialDate,
+        anchor,
+    );
+    // A first visit (no stored period) leaves FullCalendar's today anchor
+    assert.equal(createCalendarOptions(base).initialDate, undefined);
+});
+
 test("preserves event ordering and escaped event markup", () => {
     const options = createCalendarOptions({
         userTimeZone: "America/Los_Angeles",

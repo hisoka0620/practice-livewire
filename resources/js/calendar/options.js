@@ -249,6 +249,10 @@ export function createCalendarOptions({
     // destructured parameter returned below — a hardcoded "dayGridMonth" here
     // silently ignored the caller's value and reset reloads back to month.
     initialView = "dayGridMonth",
+    // Comes from the restored last displayed period in calendar.js (null on a
+    // first visit or after cleared storage). FullCalendar would otherwise
+    // always anchor the initial view on today, losing the browsed period.
+    initialDate = null,
     eventTooltipController = null,
 }) {
     /** @type {{ weekday: "short"; month: "short"; day: "numeric" }} */
@@ -338,6 +342,8 @@ export function createCalendarOptions({
         // height regardless of the month, no intra-calendar scrolling, and no
         // row-stretch jumps when navigating between five- and six-row months.
         fixedWeekCount: true,
+        // Restores the last browsed period (null → FullCalendar's today anchor).
+        ...(initialDate ? { initialDate } : {}),
         dayHeaderFormat: getDayHeaderFormat(),
         dayMaxEvents: getDayMaxEvents(),
         eventMaxStack: 2,

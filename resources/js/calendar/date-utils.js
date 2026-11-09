@@ -73,6 +73,43 @@ export function resolveNewDeadline(info) {
 const WEEK_SCROLL_CONTEXT_MINUTES = 90; // Keep ~1.5h of schedule above the now indicator
 const WEEK_DEFAULT_SCROLL_TIME = { hours: 6, minutes: 0, seconds: 0 };
 
+// Persistence of the currently displayed period. Stored on every datesSet so
+// a reload reopens the month/week the user last browsed instead of always
+// jumping back to today (the view type is restored separately, see the
+// "calendarView" key in calendar.js).
+const STORED_CURRENT_START_KEY = "calendarStartDate";
+
+/**
+ * Read the persisted start of the calendar's displayed period.
+ *
+ * @param {Storage | null | undefined} [store] - Storage backend (defaults to
+ *   globalThis.localStorage; tests pass a stub)
+ * @returns {Date | null} The stored period start, or null when absent,
+ *   unparsable, or storage is unavailable
+ */
+export function readStoredCurrentStart(store = globalThis.localStorage) {
+    const raw = store?.getItem?.(STORED_CURRENT_START_KEY) ?? "";
+    if (!raw) return null;
+
+    const date = new Date(raw);
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Persist the start of the calendar's currently displayed period.
+ *
+ * @param {Date | null | undefined} currentStart - info.view.currentStart
+ * @param {Storage | null | undefined} [store] - Storage backend (defaults to
+ *   globalThis.localStorage; tests pass a stub)
+ * @returns {void}
+ */
+export function storeCurrentStart(currentStart, store = globalThis.localStorage) {
+    if (!(currentStart instanceof Date)) return;
+    if (!store?.setItem) return;
+
+    store.setItem(STORED_CURRENT_START_KEY, currentStart.toISOString());
+}
+
 /**
  * Deadline for a timeGridWeek drag-to-select creation.
  *

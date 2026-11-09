@@ -95,6 +95,10 @@ sits near a 528px viewport.
 - [ ] **C4. Reload** — after a reload in portrait, localStorage restores
       month view (the week selection is not restored into an impossible
       state).
+- [ ] **C5. Reload restores the displayed period** — navigate to a past or
+      future month (or week), then reload: the calendar reopens that exact
+      period instead of jumping back to today. Clearing "calendarStartDate"
+      from localStorage (first visit) anchors on today again.
 
 ## D. Popover (bottom sheet)
 
