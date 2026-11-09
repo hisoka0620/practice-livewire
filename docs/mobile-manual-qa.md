@@ -246,3 +246,20 @@ unchanged (click-based `dateClick` creation).
 - [ ] **I6. Touch (iPad / landscape phone)** — a finger drag on an empty
       week-grid slot starts a selection only after an intentional hold-and-
       move, and page scrolling still wins for plain scroll gestures.
+
+## J. Touch long-press chip dragging (phones, month view)
+
+Month chips remain draggable on touch, but activation now requires a
+deliberate long-press hold (`longPressDelay: 400` instead of FullCalendar's
+short default). Scroll gestures that begin on a chip must not turn into
+event drags.
+
+- [ ] **J1. Flick scroll starting on a chip** — the page scrolls smoothly;
+      the chip is never lifted off its cell mid-scroll and no deadline
+      changes.
+- [ ] **J2. Long-press then move** — holding a chip (~0.4s) then dragging
+      moves it onto another day; dropping saves the rescheduled date and a
+      plain scroll attempt after the hold lifts the chip back.
+- [ ] **J3. Reschedule still saves on mobile** — a successful long-press
+      drag writes the new date (chips may show server refresh latency;
+      no error modal should appear).

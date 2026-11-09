@@ -17,6 +17,12 @@ export const WEEK_SNAP_DURATION = "00:05:00";
 export const WEEK_SNAP_MS = 5 * 60 * 1000;
 export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
 const SHORT_SCREEN_MAX_HEIGHT = 640;
+// Touch-drag activation delay. Cards stay editable on phones (long-press a
+// month chip to reschedule), but FullCalendar's short default captures
+// plain scroll gestures that begin on a chip as event drags mid-scroll. A
+// higher hold threshold keeps scrolling sticky-smooth and makes chip
+// dragging an intentional long-press action on touch.
+const TOUCH_LONG_PRESS_DELAY_MS = 400;
 
 export function getCalendarHeight(
     width = globalThis.window?.innerWidth ?? 1024,
@@ -315,6 +321,9 @@ export function createCalendarOptions({
         defaultTimedEventDuration: "00:01:00",
         eventStartEditable: true,
         eventDurationEditable: false,
+        // Applies to chip dragging and (the week view's) selection alike; see
+        // TOUCH_LONG_PRESS_DELAY_MS.
+        longPressDelay: TOUCH_LONG_PRESS_DELAY_MS,
         eventDrop: onEventDrop,
         dateClick: onDateClick,
         datesSet: onDatesSet,

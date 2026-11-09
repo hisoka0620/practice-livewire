@@ -307,6 +307,9 @@ test("creates calendar options with Alpine-owned interaction callbacks", () => {
     assert.equal(options.datesSet, callbacks.onDatesSet);
     assert.equal(options.eventClick, callbacks.onEventClick);
     assert.equal(options.eventDurationEditable, false);
+    // Touch: chip dragging stays reachable via long press, but the short
+    // default captured page scrolls that began on a chip as drags.
+    assert.equal(options.longPressDelay, 400);
 });
 
 // A hardcoded initialView: "dayGridMonth" in createCalendarOptions once
