@@ -235,6 +235,10 @@ export function createCalendarOptions({
     onDatesSet,
     onEventClick,
     onEventContextMenu,
+    // Week-view drag-to-select creation (timeGridWeek is selectable; a
+    // click-like selection also flows through here instead of dateClick).
+    // Null default: month-only callers leave the option unset.
+    onSelect = null,
     // Comes from the persisted view preference in calendar.js. Must be a
     // destructured parameter returned below — a hardcoded "dayGridMonth" here
     // silently ignored the caller's value and reset reloads back to month.
@@ -287,6 +291,15 @@ export function createCalendarOptions({
                 nowIndicator: true,
                 // Minute-level snap for drag rescheduling (see WEEK_SNAP_DURATION).
                 snapDuration: WEEK_SNAP_DURATION,
+                // Drag-to-create on the empty grid: a selection (with the
+                // selectMirror preview) opens the task modal with the
+                // deadline prefilled by the onSelect handler in calendar.js.
+                // Month creation stays click-based (dateClick), so `selectable`
+                // stays scoped to this view. Every empty-slot click here also
+                // fires `select`, so calendar.js must not dispatch from
+                // dateClick in this view or the modal would open twice.
+                selectable: true,
+                selectMirror: true,
             },
         },
         events: [],
@@ -305,6 +318,9 @@ export function createCalendarOptions({
         eventDrop: onEventDrop,
         dateClick: onDateClick,
         datesSet: onDatesSet,
+        // Fires only in the selectable view (timeGridWeek): month creation
+        // stays on dateClick (see the comment in views.timeGridWeek).
+        ...(onSelect ? { select: onSelect } : {}),
         eventClick: onEventClick,
         eventDisplay: "block",
         height: getCalendarHeight(),

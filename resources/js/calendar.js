@@ -19,11 +19,13 @@ import {
     getDayHeaderFormat,
     getDayMaxEvents,
     MOBILE_CALENDAR_MAX_WIDTH,
+    WEEK_SNAP_MS,
 } from "./calendar/options";
 import {
     combineDateAndTime,
     formatForServer,
     resolveNewDeadline,
+    resolveSelectionDeadline,
     resolveWeekScrollTime,
 } from "./calendar/date-utils";
 
@@ -256,6 +258,14 @@ export default (wire) => ({
                     );
                 },
                 onDateClick: (info) => {
+                    if (info.view.type === "timeGridWeek") {
+                        // The week grid is selectable: every empty-slot click
+                        // there also fires `select` (a one-snap selection), so
+                        // creation is owned by onSelect alone — dispatching
+                        // here too would open the task modal twice.
+                        return;
+                    }
+
                     const clicked = info.date;
                     let deadline;
 
@@ -277,6 +287,24 @@ export default (wire) => ({
                         deadline = clicked;
                     }
 
+                    wire.$dispatchTo("task-modal", "open-task-modal", {
+                        taskId: null, // When null, task-modal treats it as create mode
+                        prefillDeadline: formatForServer(deadline),
+                    });
+                },
+                onSelect: (info) => {
+                    const deadline = resolveSelectionDeadline(
+                        info.start,
+                        info.end,
+                        WEEK_SNAP_MS,
+                    );
+                    if (!deadline) return;
+
+                    // Clear the selection highlight behind the opening modal:
+                    // unselectAuto only clears when clicking elsewhere, so the
+                    // block would otherwise stay highlighted after the modal
+                    // closes.
+                    info.view.calendar.unselect();
                     wire.$dispatchTo("task-modal", "open-task-modal", {
                         taskId: null, // When null, task-modal treats it as create mode
                         prefillDeadline: formatForServer(deadline),

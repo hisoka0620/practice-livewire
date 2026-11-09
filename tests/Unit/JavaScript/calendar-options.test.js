@@ -260,6 +260,27 @@ test("tailors the week view for compact, readable deadline chips", () => {
     // 23:47 deadline dropped in the week grid kept rescheduling to
     // 23:30 / 00:00 with the default snap grid (slotDuration).
     assert.equal(week.snapDuration, "00:05:00");
+    // Drag-to-create lives in the week view only, with a live mirror of the
+    // pending selection; the month grid keeps its click-based creation.
+    assert.equal(week.selectable, true);
+    assert.equal(week.selectMirror, true);
+    assert.equal(options.selectable, undefined);
+    assert.equal(options.select, undefined);
+});
+
+test("wires the week-view selection into the calendar options", () => {
+    const onSelect = () => {};
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+        onSelect,
+    });
+
+    assert.equal(options.select, onSelect);
 });
 
 test("creates calendar options with Alpine-owned interaction callbacks", () => {

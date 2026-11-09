@@ -220,3 +220,29 @@ edge — the "+N more" strip below is barely noticeable (~16px portrait,
 - [ ] **H4. Rotation stability (mobile)** — rotating portrait ↔ landscape
       re-sizes the auto container without clipping the last row; page
       (not in-calendar) scrolling on short viewports is expected.
+
+## I. Week-view drag-to-select creation (≥639px: iPad, landscape phone)
+
+The week grid is `selectable` with a `selectMirror` preview (5-minute snap
+grid). Creation in the week view flows through the `select` handler alone —
+`dateClick` no longer opens the modal there, because every empty-slot click
+also fires a one-snap selection and would open it twice. The month grid is
+unchanged (click-based `dateClick` creation).
+
+- [ ] **I1. Drag 10:00 → 10:30 on an empty slot** — a translucent mirror
+      follows the drag, and the task modal opens with the deadline prefilled
+      at 10:30 (the exclusive selection end).
+- [ ] **I2. Simple click on 10:00** — the modal prefills 10:00 (parity with
+      the pre-`selectable` dateClick behavior), not 10:05.
+- [ ] **I3. Selection highlight** — after the modal opens (or is cancelled),
+      the highlighted block is cleared; it does not stay painted behind the
+      modal.
+- [ ] **I4. Dragging precision** — snapping keeps a manually-typed minute
+      deadline sane when dragged: rescheduling a 23:47 chip moves it in
+      5-minute steps, not 30-minute hops.
+- [ ] **I5. Month-view regression** — clicking a month day cell still opens
+      the create modal with the usual prefill; dragging chips in the month
+      grid still reschedules dates and never starts a selection.
+- [ ] **I6. Touch (iPad / landscape phone)** — a finger drag on an empty
+      week-grid slot starts a selection only after an intentional hold-and-
+      move, and page scrolling still wins for plain scroll gestures.

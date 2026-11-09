@@ -74,6 +74,32 @@ const WEEK_SCROLL_CONTEXT_MINUTES = 90; // Keep ~1.5h of schedule above the now 
 const WEEK_DEFAULT_SCROLL_TIME = { hours: 6, minutes: 0, seconds: 0 };
 
 /**
+ * Deadline for a timeGridWeek drag-to-select creation.
+ *
+ * FullCalendar fires `select` for every empty-grid click there (a click is a
+ * one-snap selection), so week-view creation flows through this resolver:
+ * a click-like selection (span equal to one snap unit) anchors the deadline
+ * on the selection start — a click on 10:00 still prefills 10:00, matching
+ * the previous dateClick behavior. A real drag anchors on the exclusive
+ * selection end: dragging 10:00 → 10:30 means "due by 10:30".
+ *
+ * @param {Date} start - Selection start (info.start)
+ * @param {Date} end - Exclusive selection end (info.end)
+ * @param {number} snapMs - The selection grid unit (WEEK_SNAP_MS)
+ * @returns {Date | null} Deadline instant, or null without a usable range
+ */
+export function resolveSelectionDeadline(start, end, snapMs) {
+    if (!(start instanceof Date) || !(end instanceof Date)) return null;
+    if (!Number.isFinite(snapMs) || snapMs <= 0) return null;
+
+    const isClickLike = end.getTime() - start.getTime() <= snapMs;
+    const anchor = isClickLike ? start : end;
+    // Return a fresh Date: the anchor must never be mutated by downstream
+    // form serialization.
+    return new Date(anchor.getTime());
+}
+
+/**
  * Decide the week view scroll position for the displayed range as a
  * DurationInput for calendar.scrollToTime(). Weeks containing "now" scroll so
  * that some schedule above the current-time indicator stays visible; any other

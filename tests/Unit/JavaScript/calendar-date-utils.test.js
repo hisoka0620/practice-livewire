@@ -6,6 +6,7 @@ import {
     formatForServer,
     formatTooltipDeadline,
     resolveNewDeadline,
+    resolveSelectionDeadline,
     resolveWeekScrollTime,
 } from "../../../resources/js/calendar/date-utils.js";
 
@@ -93,6 +94,39 @@ test("resolves timed drops to the FullCalendar event start", () => {
         }),
         start,
     );
+});
+
+test("anchors click-like week selections on the selection start", () => {
+    // 10:00 PDT; a click selects exactly one snap unit (start → start + 5 min)
+    const start = new Date("2026-10-04T17:00:00.000Z");
+    const end = new Date(start.getTime() + 5 * 60 * 1000);
+
+    const deadline = resolveSelectionDeadline(start, end, 5 * 60 * 1000);
+
+    assert.equal(deadline.getTime(), start.getTime());
+    // A fresh copy: the caller's info.start must stay untouched
+    assert.notEqual(deadline, start);
+});
+
+test("anchors dragged week selections on the exclusive selection end", () => {
+    // Drag 10:00 → 10:30 PDT means "due by 10:30"
+    const start = new Date("2026-10-04T17:00:00.000Z");
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+    assert.equal(
+        resolveSelectionDeadline(start, end, 5 * 60 * 1000).getTime(),
+        end.getTime(),
+    );
+});
+
+test("rejects unusable week selections and snap units", () => {
+    const start = new Date("2026-10-04T17:00:00.000Z");
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+    assert.equal(resolveSelectionDeadline(null, end, 5 * 60 * 1000), null);
+    assert.equal(resolveSelectionDeadline(start, null, 5 * 60 * 1000), null);
+    assert.equal(resolveSelectionDeadline(start, end, 0), null);
+    assert.equal(resolveSelectionDeadline(start, end, Number.NaN), null);
 });
 
 test("scrolls the displayed week to just above the now indicator", () => {
