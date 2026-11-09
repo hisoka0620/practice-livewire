@@ -256,6 +256,10 @@ test("tailors the week view for compact, readable deadline chips", () => {
         day: "numeric",
     });
     assert.equal(week.nowIndicator, true);
+    // Hourly slot ticks (30 min) must not round dragged deadlines: a
+    // 23:47 deadline dropped in the week grid kept rescheduling to
+    // 23:30 / 00:00 with the default snap grid (slotDuration).
+    assert.equal(week.snapDuration, "00:05:00");
 });
 
 test("creates calendar options with Alpine-owned interaction callbacks", () => {

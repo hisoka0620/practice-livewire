@@ -6,6 +6,15 @@ import { formatEventTimeParts, formatTooltipDeadline } from "./date-utils.js";
 import { positionMoreOverlayBadge } from "./event-utils.js";
 
 export const MOBILE_CALENDAR_MAX_WIDTH = 639;
+// Week-view interaction grid resolution. Deadlines carry minute-level times
+// (they can be typed freely in TaskForm), but FullCalendar snaps drag
+// positions to the slot grid — whose default equals slotDuration (30
+// minutes). A 23:47 deadline dragged in the week view would silently be
+// rescheduled to 23:30 or 00:00, so the grid must snap finer instead.
+// Shared by drag snapping (snapDuration) and drag-to-create selection
+// (resolveSelectionDeadline in calendar.js).
+export const WEEK_SNAP_DURATION = "00:05:00";
+export const WEEK_SNAP_MS = 5 * 60 * 1000;
 export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
 const SHORT_SCREEN_MAX_HEIGHT = 640;
 
@@ -276,6 +285,8 @@ export function createCalendarOptions({
                 dayHeaderFormat: weekDayHeaderFormat,
                 // Vertical line at the current time (timeGrid views only).
                 nowIndicator: true,
+                // Minute-level snap for drag rescheduling (see WEEK_SNAP_DURATION).
+                snapDuration: WEEK_SNAP_DURATION,
             },
         },
         events: [],
