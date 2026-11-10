@@ -97,8 +97,10 @@ sits near a 528px viewport.
       state).
 - [ ] **C5. Reload restores the displayed period** — navigate to a past or
       future month (or week), then reload: the calendar reopens that exact
-      period instead of jumping back to today. Clearing "calendarStartDate"
-      from localStorage (first visit) anchors on today again.
+      period instead of jumping back to today. Clearing
+      "calendarStartDate:<user id>" from localStorage (first visit) anchors on
+      today again — the key is scoped per account, so switching users does
+      not restore the other user's period.
 
 ## D. Popover (bottom sheet)
 
@@ -256,7 +258,10 @@ unchanged (click-based `dateClick` creation).
 Month chips remain draggable on touch, but activation now requires a
 deliberate long-press hold (`longPressDelay: 400` instead of FullCalendar's
 short default). Scroll gestures that begin on a chip must not turn into
-event drags.
+event drags. The swipe/long-press splitting and the reschedule itself are
+covered by the "touch long-press chip drag" E2E at a desktop-size touch
+viewport (`tests/e2e/calendar-interactions.spec.ts`); phones stay manual
+because the mobile fold instantly overflows the month grid.
 
 - [ ] **J1. Flick scroll starting on a chip** — the page scrolls smoothly;
       the chip is never lifted off its cell mid-scroll and no deadline

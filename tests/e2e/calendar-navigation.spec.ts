@@ -394,8 +394,11 @@ test("adapts calendar density to short viewports without clipping the month", as
                     document.documentElement.scrollWidth > window.innerWidth,
                 pageCanScroll:
                     document.documentElement.scrollHeight > window.innerHeight,
+                // The calendar's Alpine component receives the user id as a
+                // second x-data argument now, so match the argument-agnostic
+                // root instead of the literal x-data attribute value
                 calendarHeight: Alpine.$data(
-                    document.querySelector('[x-data="taskCalendar($wire)"]'),
+                    document.querySelector("#task-calendar")?.closest("[x-data]"),
                 ).calendar.getOption("height"),
                 internalVerticalOverflow: Array.from(
                     calendar.querySelectorAll(".fc-scroller"),
@@ -429,8 +432,10 @@ test("adapts calendar density to short viewports without clipping the month", as
 
     const getCalendarHeight = () =>
         page.evaluate(() =>
+            // Match the argument-agnostic root (the x-data attribute carries
+            // the user id as a second argument now)
             Alpine.$data(
-                document.querySelector('[x-data="taskCalendar($wire)"]'),
+                document.querySelector("#task-calendar")?.closest("[x-data]"),
             ).calendar.getOption("height"),
         );
 
@@ -1780,27 +1785,33 @@ test("keeps late-night week chips fully visible at the day boundary", async ({
     await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 
-    const geometry = await page
+    // Wait for both chips to finish rendering before reading geometry: the
+    // week switch triggers datesSet → loadEvents, and measuring during that
+    // Livewire roundtrip could evaluate an empty (or half-populated) chip
+    // list under parallel load.
+    const chips = page
         .locator("#task-calendar .fc-timegrid-event")
-        .filter({ hasText: "Late night" })
-        .evaluateAll((chips) =>
-            chips.map((chipElement) => {
-                const chipRect = chipElement.getBoundingClientRect();
-                const frameRect = chipElement
-                    .closest(".fc-timegrid-col-frame")
-                    ?.getBoundingClientRect();
-                return {
-                    title: chipElement.querySelector(".fc-event-title")
-                        ?.textContent,
-                    top: chipRect.top,
-                    bottom: chipRect.bottom,
-                    height: chipRect.height,
-                    left: chipRect.left,
-                    frameTop: frameRect?.top,
-                    frameBottom: frameRect?.bottom,
-                };
-            }),
-        );
+        .filter({ hasText: "Late night" });
+    await expect(chips).toHaveCount(2);
+
+    const geometry = await chips.evaluateAll((chipElements) =>
+        chipElements.map((chipElement) => {
+            const chipRect = chipElement.getBoundingClientRect();
+            const frameRect = chipElement
+                .closest(".fc-timegrid-col-frame")
+                ?.getBoundingClientRect();
+            return {
+                title: chipElement.querySelector(".fc-event-title")
+                    ?.textContent,
+                top: chipRect.top,
+                bottom: chipRect.bottom,
+                height: chipRect.height,
+                left: chipRect.left,
+                frameTop: frameRect?.top,
+                frameBottom: frameRect?.bottom,
+            };
+        }),
+    );
 
     expect(geometry).toHaveLength(2);
     for (const chip of geometry) {
