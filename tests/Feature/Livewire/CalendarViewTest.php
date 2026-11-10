@@ -38,7 +38,8 @@ it('loads the authenticated users tasks from a UTC calendar range', function () 
 
     $events = $component->get('calendarEvents');
 
-    expect($events)->toHaveCount(1)
+    expect($component->get('calendarUserId'))->toBe($user->id)
+        ->and($events)->toHaveCount(1)
         ->and($events[0]['id'])->toBe((string) $task->id)
         ->and($events[0]['start'])->toBe('2026-09-22T15:30:00.000000Z')
         ->and($events[0]['extendedProps']['deadline'])->toBe($events[0]['start']);

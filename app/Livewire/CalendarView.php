@@ -10,6 +10,7 @@ use App\Presenters\TaskCalendarEventMapper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Modelable;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -34,10 +35,21 @@ class CalendarView extends Component
 
     public array $calendarEvents = [];
 
+    // Identity for the per-user "last displayed period" localStorage key the
+    // calendar JS reads/writes (calendarStartDate:<user id>). Locked: it is
+    // server-assigned and must not be client-writable.
+    #[Locked]
+    public ?int $calendarUserId = null;
+
     // Keep the period currently displayed on the calendar
     public string $rangeStart = '';
 
     public string $rangeEnd = '';
+
+    public function mount(): void
+    {
+        $this->calendarUserId = Auth::id();
+    }
 
     public function updatedFilters(): void
     {

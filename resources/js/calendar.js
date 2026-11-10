@@ -37,7 +37,7 @@ const LOADING_DELAY_MS = 200;
 /**
  * Alpine data for the calendar view.
  */
-export default (wire) => ({
+export default (wire, calendarUserId = null) => ({
     calendar: null,
     userTimeZone: getUserTimeZone(),
     flatPickr: null, // flatpickr (month select) instance
@@ -56,7 +56,8 @@ export default (wire) => ({
     _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
     _eventTooltipController: null,
-    _initialDate: null, // Restored last displayed period (localStorage "calendarStartDate")
+    _calendarUserId: null, // Scopes the "last displayed period" localStorage key per user (see date-utils.js)
+    _initialDate: null, // Restored last displayed period (localStorage "calendarStartDate:<user id>")
     activeView: "dayGridMonth", // Mirrors calendar.view.type so the toolbar's Month/Week toggle can mark the active segment
     periodTitle: "", // Mirrors calendar.view.title for the command bar's period heading
     isMobile: false, // Drives the toolbar's Week toggle (x-show/:disabled) — reactive so Livewire morphs cannot wipe it
@@ -83,7 +84,8 @@ export default (wire) => ({
                 : "dayGridMonth";
         // Restore the last displayed period so a reload reopens the month or
         // week the user was browsing instead of always anchoring on today
-        this._initialDate = readStoredCurrentStart();
+        this._calendarUserId = calendarUserId ?? null;
+        this._initialDate = readStoredCurrentStart(this._calendarUserId);
         // Fires every time the calendarEvents property is updated
         wire.on("calendarEventsUpdated", (payload) => {
             if (!this.calendar) return;
@@ -355,7 +357,10 @@ export default (wire) => ({
                     localStorage.setItem("calendarView", viewType);
                     // Persist the displayed period so reloads reopen the same
                     // month/week (read back as initialDate in init()).
-                    storeCurrentStart(info.view.currentStart);
+                    storeCurrentStart(
+                        info.view.currentStart,
+                        this._calendarUserId,
+                    );
                     this.runWireAction(
                         wire.loadEvents(
                             info.start.toISOString(),
