@@ -1,5 +1,12 @@
 {
 	"mcpServers": {
+		"context7": {
+			"type": "http",
+			"url": "https://mcp.context7.com/mcp/oauth",
+			"tools": [
+				"*"
+			]
+		},
 		"playwright": {
 			"type": "stdio",
 			"command": "npx",
