@@ -53,20 +53,33 @@ Configured in `phpunit.xml` — never weaken these:
   with a 5s busy timeout (`DB_JOURNAL_MODE` / `DB_BUSY_TIMEOUT` in
   `playwright.config.ts` and `tests/e2e/global-setup.ts`) so parallel workers
   sharing the file wait on write contention instead of failing with
-  "database is locked". Keep those env keys in sync in both files.
-- Every spec signs in as its **own dedicated seeded user**:
+  "database is locked". Keep those env keys in sync in both files; the
+  seed token (`E2E_SEED_TOKEN`) is only needed by the running server and
+  lives in `playwright.config.ts` (single source:
+  `tests/e2e/support/env.ts`).
+- Tests that need fixture data seed a dedicated account **per test**
+  through the test-only `POST /testing/seed` endpoint (registered only when
+  `APP_ENV=testing`, token-guarded via `X-E2E-Seed-Token`; see
+  `config/e2e.php`, `app/Http/Controllers/Testing/E2eSeedController.php`,
+  and `support/seed.ts` — call `seedAndOpenCalendar(page, tasks)`). Payload
+  deadlines are ISO strings with an explicit UTC offset; the endpoint
+  converts them to the application timezone exactly like the create dialog,
+  so seeded data and dialog-created data are interchangeable. Do not build
+  fixture clusters through the create-task dialog — reserve that path for
+  tests whose subject is the dialog flow itself.
+- The endpoint is covered by `tests/Feature/Testing/E2eSeedEndpointTest.php`;
+  extend that file when its payload contract changes.
+- Specs without their own fixtures sign in as the spec's seeded user:
   `support/calendar.ts` derives `calendar-<name>@example.test` from the
   spec's file name and `E2ESeeder` seeds one user (plus its fixture task)
   per spec. Parallel specs therefore never share task data, and one spec's
   failure residue cannot break another spec's assertions. Never revert to a
   shared user; pass an explicit email to `signInAndOpenCalendar` only for
   accounts that don't follow the file-name convention.
-- Never run `--repeat-each` with multiple workers: Playwright schedules the
-  repeats of one test in separate workers concurrently, and they collide on
-  the same spec user's tasks (verified: both repeats fail with duplicated
-  chips). To repeat, either pass `--workers=1` (tests clean up their own
-  tasks on success) or loop the whole command — every invocation re-runs
-  global setup and starts from a fresh `migrate:fresh` database.
+- `--repeat-each` is safe for tests that seed their own account (the seed
+  email embeds the worker and repeat indexes), but repeats of a spec-user
+  test still collide on that user's tasks. Keep multiple workers with
+  repeats only when every repeated test calls `seedAndOpenCalendar`.
 - `pretest:e2e` runs `npm run build` automatically. Running E2E requires
   explicit user approval in this project.
 - Playwright selectors target Flux/Livewire markup; prefer stable roles and
