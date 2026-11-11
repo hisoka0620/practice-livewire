@@ -1022,55 +1022,63 @@ test("keeps the date picker synchronized across calendar views and jumps", async
 
     for (const width of [320, 390, 640, 768, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        const layout = await page.evaluate(() => {
-            const title = document.querySelector("[data-calendar-period]");
-            const date = document.querySelector(
-                "[data-calendar-toolbar-date]",
-            );
-            const titleBounds = title.getBoundingClientRect();
-            const controlsBounds = document
-                .querySelector("#calendar-controls")
-                .getBoundingClientRect();
-            const titleStyle = getComputedStyle(title);
+        // Flux's sidebar relayouts asynchronously right after a viewport
+        // resize and momentarily pinches the main column (measured 64px wide
+        // mid-transition), so a single-shot evaluate can catch the transient
+        // and fail spuriously. Retry the whole measurement until the layout
+        // settles — a persistent overflow still fails via the toPass timeout.
+        await expect(async () => {
+            const layout = await page.evaluate(() => {
+                const title = document.querySelector("[data-calendar-period]");
+                const date = document.querySelector(
+                    "[data-calendar-toolbar-date]",
+                );
+                const titleBounds = title.getBoundingClientRect();
+                const controlsBounds = document
+                    .querySelector("#calendar-controls")
+                    .getBoundingClientRect();
+                const titleStyle = getComputedStyle(title);
 
-            return {
-                titleCentered:
-                    Math.abs(
-                        (titleBounds.left + titleBounds.right) / 2 -
-                            (controlsBounds.left + controlsBounds.right) / 2,
-                    ) <= 1,
-                titleFits:
-                    title.scrollWidth <= title.clientWidth &&
-                    titleStyle.textOverflow !== "ellipsis",
-                titleWidth: {
-                    scroll: title.scrollWidth,
-                    client: title.clientWidth,
-                    overflow: titleStyle.textOverflow,
-                    flexBasis: titleStyle.flexBasis,
-                },
-                dateFits:
-                    date.scrollWidth <= date.clientWidth &&
-                    getComputedStyle(date).textOverflow !== "ellipsis",
-                datePickerHasFluxWrapper: Boolean(
-                    date.closest("[data-flux-input]"),
-                ),
-            };
-        });
+                return {
+                    titleCentered:
+                        Math.abs(
+                            (titleBounds.left + titleBounds.right) / 2 -
+                                (controlsBounds.left + controlsBounds.right) /
+                                    2,
+                        ) <= 1,
+                    titleFits:
+                        title.scrollWidth <= title.clientWidth &&
+                        titleStyle.textOverflow !== "ellipsis",
+                    titleWidth: {
+                        scroll: title.scrollWidth,
+                        client: title.clientWidth,
+                        overflow: titleStyle.textOverflow,
+                        flexBasis: titleStyle.flexBasis,
+                    },
+                    dateFits:
+                        date.scrollWidth <= date.clientWidth &&
+                        getComputedStyle(date).textOverflow !== "ellipsis",
+                    datePickerHasFluxWrapper: Boolean(
+                        date.closest("[data-flux-input]"),
+                    ),
+                };
+            });
 
-        if (width >= 768) {
-            expect(layout.titleCentered, `title center at ${width}px`).toBe(
-                true,
-            );
-        }
-        expect(
-            layout.titleFits,
-            `title fits at ${width}px: ${JSON.stringify(layout.titleWidth)}`,
-        ).toBe(true);
-        expect(layout.dateFits, `date fits at ${width}px`).toBe(true);
-        expect(
-            layout.datePickerHasFluxWrapper,
-            `date picker Flux wrapper at ${width}px`,
-        ).toBe(false);
+            if (width >= 768) {
+                expect(layout.titleCentered, `title center at ${width}px`).toBe(
+                    true,
+                );
+            }
+            expect(
+                layout.titleFits,
+                `title fits at ${width}px: ${JSON.stringify(layout.titleWidth)}`,
+            ).toBe(true);
+            expect(layout.dateFits, `date fits at ${width}px`).toBe(true);
+            expect(
+                layout.datePickerHasFluxWrapper,
+                `date picker Flux wrapper at ${width}px`,
+            ).toBe(false);
+        }).toPass();
     }
 
     await page.locator('[data-calendar-view="timeGridWeek"]').click();
@@ -1079,38 +1087,44 @@ test("keeps the date picker synchronized across calendar views and jumps", async
     await expect(periodTitle).toHaveText("Sep 27 – Oct 3, 2026");
     for (const width of [640, 768, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        const layout = await page.evaluate(() => {
-            const title = document.querySelector("[data-calendar-period]");
-            const date = document.querySelector(
-                "[data-calendar-toolbar-date]",
-            );
-            const titleBounds = title.getBoundingClientRect();
-            const controlsBounds = document
-                .querySelector("#calendar-controls")
-                .getBoundingClientRect();
+        // Same sidebar-settle retry as the month loop above: a single
+        // evaluate can catch the main column mid-relayout after a resize.
+        await expect(async () => {
+            const layout = await page.evaluate(() => {
+                const title = document.querySelector("[data-calendar-period]");
+                const date = document.querySelector(
+                    "[data-calendar-toolbar-date]",
+                );
+                const titleBounds = title.getBoundingClientRect();
+                const controlsBounds = document
+                    .querySelector("#calendar-controls")
+                    .getBoundingClientRect();
 
-            return {
-                titleFits:
-                    title.scrollWidth <= title.clientWidth &&
-                    getComputedStyle(title).textOverflow !== "ellipsis",
-                titleCentered:
-                    Math.abs(
-                        (titleBounds.left + titleBounds.right) / 2 -
-                            (controlsBounds.left + controlsBounds.right) / 2,
-                    ) <= 1,
-                dateFits:
-                    date.scrollWidth <= date.clientWidth &&
-                    getComputedStyle(date).textOverflow !== "ellipsis",
-            };
-        });
+                return {
+                    titleFits:
+                        title.scrollWidth <= title.clientWidth &&
+                        getComputedStyle(title).textOverflow !== "ellipsis",
+                    titleCentered:
+                        Math.abs(
+                            (titleBounds.left + titleBounds.right) / 2 -
+                                (controlsBounds.left + controlsBounds.right) /
+                                    2,
+                        ) <= 1,
+                    dateFits:
+                        date.scrollWidth <= date.clientWidth &&
+                        getComputedStyle(date).textOverflow !== "ellipsis",
+                };
+            });
 
-        expect(layout.titleFits, `week title at ${width}px`).toBe(true);
-        expect(layout.dateFits, `week date at ${width}px`).toBe(true);
-        if (width >= 768) {
-            expect(layout.titleCentered, `week title center at ${width}px`).toBe(
-                true,
-            );
-        }
+            expect(layout.titleFits, `week title at ${width}px`).toBe(true);
+            expect(layout.dateFits, `week date at ${width}px`).toBe(true);
+            if (width >= 768) {
+                expect(
+                    layout.titleCentered,
+                    `week title center at ${width}px`,
+                ).toBe(true);
+            }
+        }).toPass();
     }
 
     await page.locator('[data-calendar-nav="next"]').click();
