@@ -54,6 +54,43 @@ Configured in `phpunit.xml` — never weaken these:
   explicit user approval in this project.
 - Playwright selectors target Flux/Livewire markup; prefer stable roles and
   `data-*` attributes over generated class names.
+- Shared helpers live in `tests/e2e/support/` (`calendar.ts` sign-in flow,
+  `touch.ts` touch gestures). Reuse them instead of copying the machinery
+  into a spec.
+
+## Touch & Gesture E2E
+
+- Playwright has no native touchmove-chain API. Never fake a touch gesture
+  with `dispatchEvent(new TouchEvent(...))`: the events are untrusted, and
+  libraries that rely on touch capture (FullCalendar attaches its
+  touchmove/touchend listeners to the touchstart target) never see a real
+  event stream. Compose gestures with the CDP helpers in
+  `tests/e2e/support/touch.ts` (`touchDrag`, `interpolate`) instead.
+- Do not pin the browser clock (`page.clock.install`) for gesture tests:
+  long-press timers, revert animations, and mirror teardowns are all
+  `setTimeout`-based and never fire under a frozen clock, which produces
+  order-of-flushing races that flake between runs. Pin the clock only to
+  stabilize rendered dates, and reach the wanted month by navigation when
+  the gesture must run on real time.
+- Keep gesture endpoints inside the rendered grid (a desktop-size touch
+  viewport such as 1280×900 keeps the six-row month grid fully on screen);
+  scrolling between touchstart and touchend flips FullCalendar into scroll
+  mode.
+
+## E2E vs Manual QA Split
+
+- Cover UI **mechanisms** that an emulated viewport can verify in E2E:
+  event handlers, selection snapping, localStorage restore, drag
+  activation rules, saved-data effects.
+- Cover things emulation cannot reproduce in `docs/mobile-manual-qa.md`:
+  the real dynamic viewport (browser UI shrinking the fold), real font
+  metrics, real touch (momentum scrolling, long-press system gestures,
+  rotation). When a mechanism is only reachable there (e.g. long-press
+  drags within the mobile fold), reference the manual checklist section
+  from the spec comment instead of forcing an E2E through an impossible
+  viewport.
+- Decide this split when adding a UI behavior — before writing the test,
+  not after E2E attempts fail.
 
 ## Failure Discipline
 
