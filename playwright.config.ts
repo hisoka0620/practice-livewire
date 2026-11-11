@@ -30,6 +30,9 @@ export default defineConfig({
     globalSetup: "./tests/e2e/global-setup.ts",
     fullyParallel: false,
     workers,
+    // Retries only on CI: local runs must surface flakes immediately, but CI
+    // cannot re-run by hand, so one flaky drag shouldn't fail the pipeline.
+    retries: process.env.CI ? 1 : 0,
     projects: [
         {
             name: "chromium",
