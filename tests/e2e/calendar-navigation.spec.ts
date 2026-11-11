@@ -366,68 +366,81 @@ test("adapts calendar density to short viewports without clipping the month", as
             page.locator('#task-calendar [data-date="2026-08-31"]'),
         ).toBeVisible();
 
-        const layout = await page.evaluate(() => {
-            const calendarContainer = document.querySelector(
-                "#calendar-container",
-            );
-            const calendar = document.querySelector("#task-calendar");
-            const toolbarElement = document.querySelector(
-                "#calendar-controls",
-            );
-            const grid = document.querySelector("#task-calendar .fc-daygrid");
-            const dayFrame = document.querySelector(
-                "#task-calendar .fc-daygrid-day-frame",
-            );
-            const containerBounds = calendarContainer.getBoundingClientRect();
-            const gridBounds = grid.getBoundingClientRect();
+        // Same sidebar-settle retry as the date picker synchronization test:
+        // Flux's sidebar relayouts asynchronously right after a viewport
+        // resize and momentarily pinches the main column (measured 64px wide
+        // mid-transition), so a single-shot evaluate can catch the transient
+        // and fail spuriously. A persistent layout regression still fails
+        // via the toPass timeout.
+        await expect(async () => {
+            const layout = await page.evaluate(() => {
+                const calendarContainer = document.querySelector(
+                    "#calendar-container",
+                );
+                const calendar = document.querySelector("#task-calendar");
+                const toolbarElement = document.querySelector(
+                    "#calendar-controls",
+                );
+                const grid = document.querySelector("#task-calendar .fc-daygrid");
+                const dayFrame = document.querySelector(
+                    "#task-calendar .fc-daygrid-day-frame",
+                );
+                const containerBounds = calendarContainer.getBoundingClientRect();
+                const gridBounds = grid.getBoundingClientRect();
 
-            return {
-                containerHeight: containerBounds.height,
-                cellMinHeight: getComputedStyle(dayFrame).minHeight,
-                gridFitsContainer:
-                    gridBounds.bottom <= containerBounds.bottom + 1,
-                toolbarFitsCalendar:
-                    toolbarElement.scrollWidth <= toolbarElement.clientWidth,
-                calendarFitsContainer:
-                    calendar.scrollWidth <= calendar.clientWidth,
-                horizontalOverflow:
-                    document.documentElement.scrollWidth > window.innerWidth,
-                pageCanScroll:
-                    document.documentElement.scrollHeight > window.innerHeight,
-                // The calendar's Alpine component receives the user id as a
-                // second x-data argument now, so match the argument-agnostic
-                // root instead of the literal x-data attribute value
-                calendarHeight: Alpine.$data(
-                    document.querySelector("#task-calendar")?.closest("[x-data]"),
-                ).calendar.getOption("height"),
-                internalVerticalOverflow: Array.from(
-                    calendar.querySelectorAll(".fc-scroller"),
-                ).some((scroller) =>
-                    scroller.scrollHeight > scroller.clientHeight + 1,
-                ),
-            };
-        });
+                return {
+                    containerHeight: containerBounds.height,
+                    cellMinHeight: getComputedStyle(dayFrame).minHeight,
+                    gridFitsContainer:
+                        gridBounds.bottom <= containerBounds.bottom + 1,
+                    toolbarFitsCalendar:
+                        toolbarElement.scrollWidth <=
+                        toolbarElement.clientWidth,
+                    calendarFitsContainer:
+                        calendar.scrollWidth <= calendar.clientWidth,
+                    horizontalOverflow:
+                        document.documentElement.scrollWidth >
+                        window.innerWidth,
+                    pageCanScroll:
+                        document.documentElement.scrollHeight >
+                        window.innerHeight,
+                    // The calendar's Alpine component receives the user id as a
+                    // second x-data argument now, so match the argument-agnostic
+                    // root instead of the literal x-data attribute value
+                    calendarHeight: Alpine.$data(
+                        document
+                            .querySelector("#task-calendar")
+                            ?.closest("[x-data]"),
+                    ).calendar.getOption("height"),
+                    internalVerticalOverflow: Array.from(
+                        calendar.querySelectorAll(".fc-scroller"),
+                    ).some((scroller) =>
+                        scroller.scrollHeight > scroller.clientHeight + 1,
+                    ),
+                };
+            });
 
-        expect(layout.cellMinHeight).toBe(viewport.expectedCellHeight);
-        expect(layout.gridFitsContainer).toBe(true);
-        expect(layout.toolbarFitsCalendar).toBe(true);
-        expect(layout.calendarFitsContainer).toBe(true);
-        expect(layout.horizontalOverflow).toBe(false);
+            expect(layout.cellMinHeight).toBe(viewport.expectedCellHeight);
+            expect(layout.gridFitsContainer).toBe(true);
+            expect(layout.toolbarFitsCalendar).toBe(true);
+            expect(layout.calendarFitsContainer).toBe(true);
+            expect(layout.horizontalOverflow).toBe(false);
 
-        if (viewport.height <= 640) {
-            expect(layout.calendarHeight).toBe("auto");
-            expect(layout.internalVerticalOverflow).toBe(false);
-            expect(layout.pageCanScroll).toBe(true);
-            await page
-                .locator('#task-calendar [data-date="2026-08-31"]')
-                .scrollIntoViewIfNeeded();
-            await expect(
-                page.locator('#task-calendar [data-date="2026-08-31"]'),
-            ).toBeInViewport();
-        } else {
-            expect(layout.calendarHeight).toBe("100%");
-            expect(layout.containerHeight).toBe(860);
-        }
+            if (viewport.height <= 640) {
+                expect(layout.calendarHeight).toBe("auto");
+                expect(layout.internalVerticalOverflow).toBe(false);
+                expect(layout.pageCanScroll).toBe(true);
+                await page
+                    .locator('#task-calendar [data-date="2026-08-31"]')
+                    .scrollIntoViewIfNeeded();
+                await expect(
+                    page.locator('#task-calendar [data-date="2026-08-31"]'),
+                ).toBeInViewport();
+            } else {
+                expect(layout.calendarHeight).toBe("100%");
+                expect(layout.containerHeight).toBe(860);
+            }
+        }).toPass();
     }
 
     const getCalendarHeight = () =>
