@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAndOpenCalendar } from "./support/calendar";
+import {
+    reloadAndOpenCalendar,
+    signInAndOpenCalendar,
+} from "./support/calendar";
+import { seedAndOpenCalendar } from "./support/seed";
 import { interpolate, monthDragPoints, touchDrag } from "./support/touch";
 
 // Pin the browser clock so every view/navigation starts on October 2026,
@@ -52,11 +56,12 @@ function justBelow(point: { x: number; y: number }) {
 async function openWeekView(page: Page) {
     await page.locator('[data-calendar-view="timeGridWeek"]').click();
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
-}
-
-async function reloadAndOpenCalendar(page: Page) {
-    await page.reload();
-    await page.getByRole("button", { name: "Calendar", exact: true }).click();
+    // The week switch triggers datesSet → loadEvents; wait for the first
+    // chip to render so a mid-roundtrip re-render cannot detach the cells a
+    // drag is about to use.
+    await expect(
+        page.locator("#task-calendar .fc-event").first(),
+    ).toBeVisible();
 }
 
 // The week view is selectable: creation flows through the select handler, so
@@ -220,6 +225,55 @@ test("reopens the displayed week after a reload", async ({ page }) => {
 // press + drag moves it and keeps the time-of-day. The gesture itself is
 // driven by the shared CDP touch helpers in support/touch.ts (see that file
 // for why synthetic TouchEvents and a pinned clock cannot be used here).
+
+/** Full month names, in the order the period title prints them. */
+const MONTH_NAMES = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+/**
+ * Navigate the calendar to October 2026 regardless of the real current
+ * month: the gesture must run on real time (long-press timers live on the
+ * unpinned clock), so the pinned-October fixture cannot be used and the
+ * hop count must be derived from the period title. A fixed hop cap would
+ * silently stop being enough as real time advances away from October 2026.
+ */
+async function navigateToOctober2026(page: Page) {
+    const periodTitle = page.locator("[data-calendar-period]");
+    const label = ((await periodTitle.textContent()) ?? "").trim();
+    const [monthName, yearText] = label.split(" ");
+    const monthIndex = MONTH_NAMES.indexOf(monthName ?? "");
+    const year = Number.parseInt(yearText ?? "", 10);
+    if (monthIndex < 0 || !Number.isFinite(year)) {
+        throw new Error(`Unreadable calendar period title: "${label}"`);
+    }
+
+    // Signed distance to the target month: positive navigates forward
+    // ("next"), negative backwards ("prev") — both directions are reachable.
+    const hops = (2026 - year) * 12 + (MONTH_NAMES.indexOf("October") - monthIndex);
+
+    const navButton = page.locator(
+        hops >= 0 ? '[data-calendar-nav="next"]' : '[data-calendar-nav="prev"]',
+    );
+    for (let hop = 0; hop < Math.abs(hops); hop += 1) {
+        const previous = (await periodTitle.textContent()) ?? "";
+        await navButton.click();
+        await expect(periodTitle).not.toHaveText(previous);
+    }
+    await expect(periodTitle).toContainText("October 2026");
+}
+
 test.describe("touch long-press chip drag", () => {
     test.use({
         // A touch-capable desktop-size tablet (e.g. iPad in landscape): keep
@@ -231,41 +285,27 @@ test.describe("touch long-press chip drag", () => {
         hasTouch: true,
     });
 
-    // Oct 14 → Oct 21: neither day is touched by this spec's fixture (Oct 1)
-    // or by earlier tests in this file, and with one seeded user per spec,
-    // parallel workers never overlap these cells.
+    // Oct 14 → Oct 21: both cells sit fully inside the rendered month grid
+    // at this viewport, and the per-test seeded account means no other test
+    // writes to these days.
     const SOURCE_DAY = "2026-10-14";
     const TARGET_DAY = "2026-10-21";
 
     test("moves a timed chip only after a long press and keeps the time", async ({
         page,
     }) => {
-        await signInAndOpenCalendar(page);
+        // The gesture runs on real time (see navigateToOctober2026), so this
+        // test owns a freshly seeded account: "Long press chip" on Oct 14 is
+        // its only task, and no cleanup is needed because the residue lives
+        // on an account nothing else reads.
+        await seedAndOpenCalendar(page, [
+            {
+                title: "Long press chip",
+                deadline: `${SOURCE_DAY}T10:00:00-07:00`,
+            },
+        ]);
         await expect(page.locator("#task-calendar .fc-daygrid")).toBeVisible();
-
-        // Other tests pin the browser clock to October 2026, but this gesture
-        // must run on real time (the long-press timer lives on the real
-        // clock), so reach October through view navigation instead of the
-        // pinned initial date.
-        const periodTitle = page.locator("[data-calendar-period]");
-        for (let hop = 0; hop < 24; hop += 1) {
-            const label = (await periodTitle.textContent()) ?? "";
-            if (label.includes("October 2026")) break;
-            await page.locator('[data-calendar-nav="prev"]').click();
-            await expect(periodTitle).not.toHaveText(label);
-        }
-        await expect(periodTitle).toContainText("October 2026");
-
-        await page.getByRole("button", { name: "Create Task" }).click();
-        const createDialog = page.getByRole("dialog");
-        await createDialog.getByLabel("Title").fill("Long press chip");
-        await createDialog.getByLabel("Deadline").fill(`${SOURCE_DAY}T10:00`);
-        const creation = page.waitForResponse((response) =>
-            response.url().includes("/livewire/update"),
-        );
-        await createDialog.getByRole("button", { name: "Create" }).click();
-        await creation;
-        await expect(createDialog).toBeHidden();
+        await navigateToOctober2026(page);
 
         const chip = page
             .locator("#task-calendar .fc-event")
@@ -334,16 +374,5 @@ test.describe("touch long-press chip drag", () => {
         );
         await editDialog.getByRole("button", { name: "Close modal" }).click();
         await expect(editDialog).toBeHidden();
-
-        // Cleanup: the edited task modal deletes directly
-        await movedChip.tap();
-        await expect(editDialog.getByText("Edit task")).toBeVisible();
-        const deletion = page.waitForResponse((response) =>
-            response.url().includes("/livewire/update"),
-        );
-        await editDialog.getByRole("button", { name: "Delete task" }).click();
-        await deletion;
-        await expect(editDialog).toBeHidden();
-        await expect(chip).toHaveCount(0);
     });
 });
