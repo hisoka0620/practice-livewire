@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInAndOpenCalendar } from "./support/calendar";
+import { seedAndOpenCalendar } from "./support/seed";
 
 test.use({
     viewport: { width: 390, height: 844 },
@@ -21,24 +21,13 @@ test("toggles the +N more label visibility at the mobile container-query boundar
     await page.clock.install({
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
-    await signInAndOpenCalendar(page);
-
-    // Create enough tasks on Oct 6 to overflow the day cell and surface a
-    // "+N more" link. Oct 6 is a date no other spec touches, so parallel
-    // workers never change this cluster's count.
-    const taskCount = 5;
-    for (let i = 0; i < taskCount; i++) {
-        await page.getByRole("button", { name: "Create Task" }).click();
-        const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("Title").fill(`Dense mobile event ${i + 1}`);
-        await dialog.getByLabel("Deadline").fill("2026-10-06T10:00");
-        const creation = page.waitForResponse((response) =>
-            response.url().includes("/livewire/update"),
-        );
-        await dialog.getByRole("button", { name: "Create" }).click();
-        await creation;
-        await expect(dialog).toBeHidden();
-    }
+    await seedAndOpenCalendar(
+        page,
+        [1, 2, 3, 4, 5].map((i) => ({
+            title: `Dense mobile event ${i}`,
+            deadline: "2026-10-06T10:00:00-07:00",
+        })),
+    );
 
     const day = page.locator(
         '#task-calendar .fc-daygrid-day[data-date="2026-10-06"]',
@@ -71,22 +60,13 @@ test("applies the overflow guard to the +N more link", async ({ page }) => {
     await page.clock.install({
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
-    await signInAndOpenCalendar(page);
-
-    // Create enough tasks on Oct 7 to surface a "+N more" link.
-    const taskCount = 3;
-    for (let i = 0; i < taskCount; i++) {
-        await page.getByRole("button", { name: "Create Task" }).click();
-        const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("Title").fill(`Safety net event ${i + 1}`);
-        await dialog.getByLabel("Deadline").fill("2026-10-07T10:00");
-        const creation = page.waitForResponse((response) =>
-            response.url().includes("/livewire/update"),
-        );
-        await dialog.getByRole("button", { name: "Create" }).click();
-        await creation;
-        await expect(dialog).toBeHidden();
-    }
+    await seedAndOpenCalendar(
+        page,
+        [1, 2, 3].map((i) => ({
+            title: `Safety net event ${i}`,
+            deadline: "2026-10-07T10:00:00-07:00",
+        })),
+    );
 
     const day = page.locator(
         '#task-calendar .fc-daygrid-day[data-date="2026-10-07"]',
@@ -118,66 +98,58 @@ test("keeps the +N more link and its text inside the day cell at all widths", as
     await page.clock.install({
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
-    await signInAndOpenCalendar(page);
-
-    // Create enough tasks on Oct 8 to surface a "+N more" link.
-    const taskCount = 6;
-    for (let i = 0; i < taskCount; i++) {
-        await page.getByRole("button", { name: "Create Task" }).click();
-        const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("Title").fill(`Containment event ${i + 1}`);
-        await dialog.getByLabel("Deadline").fill("2026-10-08T10:00");
-        const creation = page.waitForResponse((response) =>
-            response.url().includes("/livewire/update"),
-        );
-        await dialog.getByRole("button", { name: "Create" }).click();
-        await creation;
-        await expect(dialog).toBeHidden();
-    }
+    await seedAndOpenCalendar(
+        page,
+        [1, 2, 3, 4, 5, 6].map((i) => ({
+            title: `Containment event ${i}`,
+            deadline: "2026-10-08T10:00:00-07:00",
+        })),
+    );
 
     const day = page.locator(
         '#task-calendar .fc-daygrid-day[data-date="2026-10-08"]',
     );
     const moreLink = day.locator(".fc-daygrid-more-link");
 
-    await expect(moreLink).toBeVisible();
-
     for (const width of [320, 390, 479, 560, 640]) {
         await page.setViewportSize({ width, height: 844 });
         // FullCalendar re-renders behind a windowResize debounce; the cell
-        // geometry (and with it the queried row width) is stale until then,
-        // so settle before reading boxes — boundingBox() does not retry.
-        await page.waitForTimeout(450);
-        await expect(moreLink).toBeVisible();
+        // geometry (and with it the queried row width) is stale until then
+        // and a raw evaluate read does not retry — poll until the settled
+        // geometry satisfies the containment assertions.
+        await expect(async () => {
+            await expect(moreLink).toBeVisible();
 
-        const geometry = await moreLink.evaluate((link) => {
-            const cell = link.closest(".fc-daygrid-day") as HTMLElement;
-            const linkRect = link.getBoundingClientRect();
-            const cellRect = cell.getBoundingClientRect();
-            return {
-                linkLeft: linkRect.x,
-                linkRight: linkRect.x + linkRect.width,
-                cellLeft: cellRect.x,
-                cellRight: cellRect.x + cellRect.width,
-                // With overflow:hidden, scrollWidth > clientWidth means the
-                // text is clipped by the guard — i.e. the label did not fit
-                clipped: link.scrollWidth > link.clientWidth + 1,
-            };
-        });
+            const geometry = await moreLink.evaluate((link) => {
+                const cell = link.closest(".fc-daygrid-day") as HTMLElement;
+                const linkRect = link.getBoundingClientRect();
+                const cellRect = cell.getBoundingClientRect();
+                return {
+                    linkLeft: linkRect.x,
+                    linkRight: linkRect.x + linkRect.width,
+                    cellLeft: cellRect.x,
+                    cellRight: cellRect.x + cellRect.width,
+                    // With overflow:hidden, scrollWidth > clientWidth means
+                    // the text is clipped by the guard — i.e. the label did
+                    // not fit
+                    clipped: link.scrollWidth > link.clientWidth + 1,
+                };
+            });
 
-        // The link box stays inside its day cell at every width — the label
-        // is hidden exactly when the text would not fit, so no width needs a
-        // weaker viewport-level assertion
-        expect(
-            geometry.linkLeft,
-            `more-link left edge at ${width}px`,
-        ).toBeGreaterThanOrEqual(geometry.cellLeft - 1);
-        expect(
-            geometry.linkRight,
-            `more-link right edge at ${width}px`,
-        ).toBeLessThanOrEqual(geometry.cellRight + 1);
-        // The visible text is never clipped mid-glyph: either it fits or the
-        // container query has already hidden the " more" suffix
-        expect(geometry.clipped, `text clipped at ${width}px`).toBe(false);
+            // The link box stays inside its day cell at every width — the
+            // label is hidden exactly when the text would not fit, so no
+            // width needs a weaker viewport-level assertion
+            expect(
+                geometry.linkLeft,
+                `more-link left edge at ${width}px`,
+            ).toBeGreaterThanOrEqual(geometry.cellLeft - 1);
+            expect(
+                geometry.linkRight,
+                `more-link right edge at ${width}px`,
+            ).toBeLessThanOrEqual(geometry.cellRight + 1);
+            // The visible text is never clipped mid-glyph: either it fits or
+            // the container query has already hidden the " more" suffix
+            expect(geometry.clipped, `text clipped at ${width}px`).toBe(false);
+        }).toPass();
     }
 });
