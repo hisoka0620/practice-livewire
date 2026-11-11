@@ -77,3 +77,29 @@ it('keeps deadline_notified_at when the deadline is unchanged', function () {
 
     expect($task->refresh()->deadline_notified_at)->toBe('2026-09-19 10:00:00');
 });
+
+it('creates a task for the user', function () {
+    $user = User::factory()->create();
+
+    $task = app(TaskActions::class)->create($user, [
+        'title' => 'Seeded task',
+        'priority' => 'high',
+        'deadline' => '2026-10-01T08:30:00-07:00',
+    ]);
+
+    expect($task->title)->toBe('Seeded task');
+    expect($task->priority)->toBe('high');
+    // Deadlines persist in the application timezone (Asia/Tokyo):
+    // Oct 1 08:30 -07:00 is Oct 2 00:30 in Tokyo.
+    expect($task->deadline->format('Y-m-d H:i:s'))->toBe('2026-10-02 00:30:00');
+    expect($task->user_id)->toBe($user->id);
+});
+
+it('creates a task with defaults and no deadline', function () {
+    $user = User::factory()->create();
+
+    $task = app(TaskActions::class)->create($user, ['title' => 'Bare task']);
+
+    expect($task->priority)->toBe('medium');
+    expect($task->deadline)->toBeNull();
+});
