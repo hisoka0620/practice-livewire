@@ -15,17 +15,23 @@ class E2ESeeder extends Seeder
      * the calling spec's file name, so every Playwright worker acts on its
      * own task list: parallel specs' fixtures and failure residue never
      * cross user boundaries.
+     *
+     * This is the spec-level fallback: tests that need their own fixture
+     * data seed a dedicated account per test through the test-only
+     * /testing/seed endpoint instead (support/seed.ts).
      */
     private const SPEC_SLUGS = [
         'calendar-actions',
+        'calendar-chips',
         'calendar-css-more-link',
         'calendar-dst-range',
         'calendar-interactions',
         'calendar-lifecycle',
-        'calendar-navigation',
+        'calendar-more-popover',
         'calendar-screenshot',
         'calendar-search',
         'calendar-timezone',
+        'calendar-toolbar',
     ];
 
     public function run(): void

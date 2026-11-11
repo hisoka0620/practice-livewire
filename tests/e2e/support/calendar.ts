@@ -10,6 +10,10 @@ import { expect, test, type Page } from "@playwright/test";
  * derived from the calling spec's file name; pass `email` explicitly only
  * when the file name does not follow that convention (e.g. the screenshot
  * suite's dedicated account).
+ *
+ * Tests that need their own fixture data should prefer
+ * `seedAndOpenCalendar` (support/seed.ts), which provisions a dedicated
+ * account per test through the test-only /testing/seed endpoint.
  */
 export async function signInAndOpenCalendar(page: Page, email?: string) {
     const target =
@@ -31,5 +35,14 @@ export async function signInAndOpenCalendar(page: Page, email?: string) {
     await page.getByRole("textbox", { name: "Password" }).fill("password");
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/todo-list$/);
+    await page.getByRole("button", { name: "Calendar", exact: true }).click();
+}
+
+/**
+ * A reload reboots the Livewire page ($view resets to the task list), so the
+ * calendar is re-opened via the Calendar button.
+ */
+export async function reloadAndOpenCalendar(page: Page) {
+    await page.reload();
     await page.getByRole("button", { name: "Calendar", exact: true }).click();
 }
