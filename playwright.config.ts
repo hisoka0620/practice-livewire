@@ -11,6 +11,11 @@ const testEnvironment = {
     APP_ENV: "testing",
     DB_CONNECTION: "sqlite",
     DB_DATABASE: databasePath,
+    // WAL + busy timeout: two Playwright workers (each backed by up to 4 PHP
+    // server workers) write to the same e2e.sqlite, so writers must wait on
+    // lock contention instead of failing instantly with "database is locked".
+    DB_JOURNAL_MODE: "WAL",
+    DB_BUSY_TIMEOUT: "5000",
     CACHE_STORE: "array",
     QUEUE_CONNECTION: "sync",
     SESSION_DRIVER: "file",

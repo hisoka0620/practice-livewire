@@ -17,6 +17,9 @@ export default function globalSetup() {
                 APP_ENV: "testing",
                 DB_CONNECTION: "sqlite",
                 DB_DATABASE: databasePath,
+                // Keep in sync with playwright.config.ts testEnvironment.
+                DB_JOURNAL_MODE: "WAL",
+                DB_BUSY_TIMEOUT: "5000",
                 CACHE_STORE: "array",
                 QUEUE_CONNECTION: "sync",
                 SESSION_DRIVER: "file",
