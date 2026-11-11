@@ -1,0 +1,70 @@
+import { test, type Page } from "@playwright/test";
+import { signInAndOpenCalendar } from "./calendar";
+import { E2E_SEED_TOKEN } from "./env";
+
+export type SeedTask = {
+    title: string;
+    /**
+     * ISO string with an explicit UTC offset (e.g. "2026-10-01T10:00:00-07:00").
+     * The endpoint converts it to the application timezone, matching what
+     * the create-task dialog persists.
+     */
+    deadline?: string;
+    priority?: "low" | "medium" | "high";
+    description?: string;
+};
+
+function slugify(value: string) {
+    return value
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "")
+        .slice(0, 30);
+}
+
+/**
+ * Dedicated account email for the calling test: spec name + test title +
+ * worker and repeat indexes. One test = one account, so parallel workers,
+ * repeats and re-runs never share task data and no test needs cleanup —
+ * a failed test's residue lives on an account nothing else reads.
+ */
+export function seedEmailForTest(): string {
+    const info = test.info();
+    const spec = info.file.match(/(calendar-[\w-]+)\.spec\.ts$/)?.[1];
+    if (!spec) {
+        throw new Error(
+            "Could not derive the E2E seed user from the spec file name.",
+        );
+    }
+    const slug = [spec, slugify(info.title), `w${info.parallelIndex}`, `r${info.repeatEachIndex}`]
+        .filter(Boolean)
+        .join("-")
+        .slice(0, 60);
+    return `${slug}@example.test`;
+}
+
+/**
+ * Seed a test-dedicated account with the given tasks, then sign in and open
+ * the calendar. Tasks go straight through POST /testing/seed (test-only
+ * route, APP_ENV=testing) instead of through the create dialog, so specs
+ * no longer burn a Livewire roundtrip per fixture task.
+ */
+export async function seedAndOpenCalendar(
+    page: Page,
+    tasks: SeedTask[],
+    email?: string,
+) {
+    const target = email ?? seedEmailForTest();
+    const response = await page.request.post("/testing/seed", {
+        headers: { "X-E2E-Seed-Token": E2E_SEED_TOKEN },
+        data: { email: target, tasks },
+    });
+    if (!response.ok()) {
+        throw new Error(
+            `Seeding ${target} failed: ${response.status()} ${await response.text()}`,
+        );
+    }
+
+    await signInAndOpenCalendar(page, target);
+    return target;
+}

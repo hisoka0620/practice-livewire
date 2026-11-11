@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
+import { E2E_SEED_TOKEN } from "./tests/e2e/support/env";
 
 const baseURL = "http://127.0.0.1:8017";
 const databasePath = resolve(process.cwd(), "database/e2e.sqlite");
@@ -19,6 +20,9 @@ const testEnvironment = {
     CACHE_STORE: "array",
     QUEUE_CONNECTION: "sync",
     SESSION_DRIVER: "file",
+    // Token for the test-only /testing/seed endpoint (see config/e2e.php,
+    // tests/e2e/support/env.ts).
+    E2E_SEED_TOKEN,
 };
 
 export default defineConfig({
