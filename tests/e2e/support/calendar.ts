@@ -1,13 +1,33 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-const DEFAULT_EMAIL = "calendar-e2e@example.test";
+/**
+ * Sign in and open the calendar as the spec's dedicated user.
+ *
+ * Every spec file owns its seeded user (E2ESeeder maps `calendar-<name>`
+ * spec file names to `calendar-<name>@example.test`), so two Playwright
+ * workers running different specs never share task data and one spec's
+ * failure residue cannot break another spec's assertions. The email is
+ * derived from the calling spec's file name; pass `email` explicitly only
+ * when the file name does not follow that convention (e.g. the screenshot
+ * suite's dedicated account).
+ */
+export async function signInAndOpenCalendar(page: Page, email?: string) {
+    const target =
+        email ??
+        test
+            .info()
+            .file.match(/(calendar-[\w-]+)\.spec\.ts$/)?.[1]
+            ?.concat("@example.test");
 
-export async function signInAndOpenCalendar(
-    page: Page,
-    email: string = DEFAULT_EMAIL,
-) {
+    if (!target) {
+        throw new Error(
+            "Could not derive the spec's dedicated E2E user from the file " +
+                "name; pass an email to signInAndOpenCalendar explicitly.",
+        );
+    }
+
     await page.goto("/todo-list");
-    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Email address").fill(target);
     await page.getByRole("textbox", { name: "Password" }).fill("password");
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/todo-list$/);

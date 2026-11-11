@@ -2,14 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
 import { interpolate, monthDragPoints, touchDrag } from "./support/touch";
 
-// Pin the browser clock so every view/navigations start on October 2026 with
-// the same seeded data the other suites assume.
+// Pin the browser clock so every view/navigation starts on October 2026,
+// where the fixture seeded for this spec lives.
 const PINNED_OCTOBER_2026_NOON = new Date("2026-10-01T12:00:00-07:00");
 
-// The other specs (and the seeder) occupy Oct 1-3, Sep 28 10:00, Sep 29
-// late-night, Sep 30 11:30, and later October days. Sep 29 10:00-11:00 is a
-// quiet window in the displayed week, so selection drags here never collide
-// with a concurrent spec's tasks.
+// Each spec owns its seeded user (see support/calendar.ts): this spec's
+// fixture "Timezone boundary task" sits on Oct 1 and this file's own tests
+// are the only other data source, so Sep 29 10:00-11:00 is a quiet window
+// in the displayed week and selection drags here never collide with
+// anything else's tasks.
 const SNAP_DAY = "2026-09-29";
 
 /**
@@ -230,9 +231,9 @@ test.describe("touch long-press chip drag", () => {
         hasTouch: true,
     });
 
-    // Oct 14 → Oct 21: neither day is touched by the seeder or the other
-    // specs (they own Oct 1-3, Sep 28-30, Oct 6-8, 13, 15, 20), so parallel
-    // workers never overlap these cells.
+    // Oct 14 → Oct 21: neither day is touched by this spec's fixture (Oct 1)
+    // or by earlier tests in this file, and with one seeded user per spec,
+    // parallel workers never overlap these cells.
     const SOURCE_DAY = "2026-10-14";
     const TARGET_DAY = "2026-10-21";
 

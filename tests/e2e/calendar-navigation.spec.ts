@@ -1432,10 +1432,9 @@ test("keeps week chips visible beside the +N more overlays", async ({
     });
     await signInAndOpenCalendar(page);
 
-    // Two independent collision clusters on Oct 3 — a day no other spec
-    // creates tasks on, so the column holds exactly these two groups even
-    // while the suite runs its files in parallel (the Oct 1/2 deadlines are
-    // taken by the seeder and the other specs). Three deadlines at 11:30
+    // Two independent collision clusters on Oct 3 — a day untouched by this
+    // spec's fixture (Oct 1) or its earlier tests, so the column holds
+    // exactly these two groups. Three deadlines at 11:30
     // and three at 15:30 — deliberately mid-hour, the hard case: eventMaxStack
     // 2 folds one event of each cluster into its own "+N more" badge, and a
     // badge pushed below the chips would spill into the next hour band.
@@ -1612,9 +1611,9 @@ test("keeps the +N more badge usable in narrow week columns", async ({
     });
     await signInAndOpenCalendar(page);
 
-    // Sep 30 — a day of the displayed week that no other spec creates tasks
-    // on (the seeder and the other specs take Oct 1-3), so parallel workers
-    // never add badges to this column. Three mid-hour deadlines (11:30):
+    // Sep 30 — a day of the displayed week untouched by this spec's fixture
+    // (Oct 1) or its earlier tests, so nothing else adds chips or badges to
+    // this column. Three mid-hour deadlines (11:30):
     // eventMaxStack 2 folds one event into a "+1 more" badge. At this width a
     // day column is ~85px, so the badge overlays the right-hand chip's right
     // edge while the two visible chips keep their natural ~half/half lanes;
@@ -1774,9 +1773,9 @@ test("keeps late-night week chips fully visible at the day boundary", async ({
     });
     await signInAndOpenCalendar(page);
 
-    // Sep 29 — a day of the displayed week no other spec creates tasks on
-    // (Sep 30, Oct 1-3 are taken by the seeder and the other tests), so
-    // parallel workers never add chips to this column. Two deadlines within
+    // Sep 29 — a day of the displayed week untouched by this spec's fixture
+    // (Oct 1) or its earlier tests, so nothing else adds chips to this
+    // column. Two deadlines within
     // ~26 grid minutes render as side-by-side lanes, and both overflow the
     // day boundary.
     const tasks = [

@@ -9,33 +9,41 @@ use Illuminate\Support\Carbon;
 
 class E2ESeeder extends Seeder
 {
+    /**
+     * One user per spec file, keyed by the `calendar-<name>` part of the
+     * spec's file name. support/calendar.ts derives the sign-in email from
+     * the calling spec's file name, so every Playwright worker acts on its
+     * own task list: parallel specs' fixtures and failure residue never
+     * cross user boundaries.
+     */
+    private const SPEC_SLUGS = [
+        'calendar-actions',
+        'calendar-css-more-link',
+        'calendar-dst-range',
+        'calendar-interactions',
+        'calendar-lifecycle',
+        'calendar-navigation',
+        'calendar-screenshot',
+        'calendar-search',
+        'calendar-timezone',
+    ];
+
     public function run(): void
     {
-        $user = User::factory()->create([
-            'name' => 'Calendar E2E User',
-            'email' => 'calendar-e2e@example.test',
-        ]);
+        foreach (self::SPEC_SLUGS as $slug) {
+            $user = User::factory()->create([
+                // Same name for every account so the avatar initials stay
+                // pixel-stable for the screenshot suite.
+                'name' => 'Calendar E2E User',
+                'email' => "{$slug}@example.test",
+            ]);
 
-        Task::factory()->for($user)->create([
-            'title' => 'Timezone boundary task',
-            'priority' => 'high',
-            'is_completed' => false,
-            'deadline' => Carbon::parse('2026-10-02 00:30:00', 'Asia/Tokyo'),
-        ]);
-
-        // Dedicated account for the screenshot suite: its fixture must not be
-        // contaminated while other suites create tasks in parallel. The name
-        // matches the shared E2E user so the avatar initials stay pixel-stable.
-        $screenshotUser = User::factory()->create([
-            'name' => 'Calendar E2E User',
-            'email' => 'calendar-screenshot@example.test',
-        ]);
-
-        Task::factory()->for($screenshotUser)->create([
-            'title' => 'Timezone boundary task',
-            'priority' => 'high',
-            'is_completed' => false,
-            'deadline' => Carbon::parse('2026-10-02 00:30:00', 'Asia/Tokyo'),
-        ]);
+            Task::factory()->for($user)->create([
+                'title' => 'Timezone boundary task',
+                'priority' => 'high',
+                'is_completed' => false,
+                'deadline' => Carbon::parse('2026-10-02 00:30:00', 'Asia/Tokyo'),
+            ]);
+        }
     }
 }
