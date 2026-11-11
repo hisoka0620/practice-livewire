@@ -49,7 +49,18 @@ Configured in `phpunit.xml` — never weaken these:
   shared JavaScript style rules: 4-space indentation, double quotes,
   semicolons, and trailing commas in multiline lists.
 - Playwright serves the app on port **8017** using `database/e2e.sqlite`
-  (never `database.sqlite` / MySQL data).
+  (never `database.sqlite` / MySQL data). The connection runs in WAL mode
+  with a 5s busy timeout (`DB_JOURNAL_MODE` / `DB_BUSY_TIMEOUT` in
+  `playwright.config.ts` and `tests/e2e/global-setup.ts`) so parallel workers
+  sharing the file wait on write contention instead of failing with
+  "database is locked". Keep those env keys in sync in both files.
+- Every spec signs in as its **own dedicated seeded user**:
+  `support/calendar.ts` derives `calendar-<name>@example.test` from the
+  spec's file name and `E2ESeeder` seeds one user (plus its fixture task)
+  per spec. Parallel specs therefore never share task data, and one spec's
+  failure residue cannot break another spec's assertions. Never revert to a
+  shared user; pass an explicit email to `signInAndOpenCalendar` only for
+  accounts that don't follow the file-name convention.
 - `pretest:e2e` runs `npm run build` automatically. Running E2E requires
   explicit user approval in this project.
 - Playwright selectors target Flux/Livewire markup; prefer stable roles and
