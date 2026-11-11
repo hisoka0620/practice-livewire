@@ -61,6 +61,12 @@ Configured in `phpunit.xml` — never weaken these:
   failure residue cannot break another spec's assertions. Never revert to a
   shared user; pass an explicit email to `signInAndOpenCalendar` only for
   accounts that don't follow the file-name convention.
+- Never run `--repeat-each` with multiple workers: Playwright schedules the
+  repeats of one test in separate workers concurrently, and they collide on
+  the same spec user's tasks (verified: both repeats fail with duplicated
+  chips). To repeat, either pass `--workers=1` (tests clean up their own
+  tasks on success) or loop the whole command — every invocation re-runs
+  global setup and starts from a fresh `migrate:fresh` database.
 - `pretest:e2e` runs `npm run build` automatically. Running E2E requires
   explicit user approval in this project.
 - Playwright selectors target Flux/Livewire markup; prefer stable roles and
