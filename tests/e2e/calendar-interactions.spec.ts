@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
+import { interpolate, monthDragPoints, touchDrag } from "./support/touch";
 
 // Pin the browser clock so every view/navigations start on October 2026 with
 // the same seeded data the other suites assume.
@@ -213,14 +214,11 @@ test("reopens the displayed week after a reload", async ({ page }) => {
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
 });
 
-type TouchPoint = { x: number; y: number };
-
 // Touch devices must require a deliberate long press (longPressDelay) before
 // a chip can be dragged: a swipe never reschedules a task, while a long
-// press + drag moves it and keeps the time-of-day. Playwright exposes no
-// touchmove-chain API, so the gestures are driven through the Chromium input
-// backend (CDP Input.dispatchTouchEvent), which emits the same trusted
-// touch/pointer sequence a real device would.
+// press + drag moves it and keeps the time-of-day. The gesture itself is
+// driven by the shared CDP touch helpers in support/touch.ts (see that file
+// for why synthetic TouchEvents and a pinned clock cannot be used here).
 test.describe("touch long-press chip drag", () => {
     test.use({
         // A touch-capable desktop-size tablet (e.g. iPad in landscape): keep
@@ -231,81 +229,6 @@ test.describe("touch long-press chip drag", () => {
         viewport: { width: 1280, height: 900 },
         hasTouch: true,
     });
-
-    /** Drag gesture through the Chromium input backend: a touchStart at
-     * `points[0]`, a touchMove at every later point, then a touchEnd. With
-     * `holdMs` the finger rests that long between touchStart and the first
-     * touchMove so the 400ms longPressDelay fires (moving immediately
-     * instead reads as a scroll). The browser clock is intentionally NOT
-     * pinned here: the long-press timer and FullCalendar's asynchronous
-     * mirror teardown must run against real time, and a frozen clock leaves
-     * their timers unflushed. Coordinates are viewport CSS pixels. */
-    async function touchDrag(
-        page: Page,
-        { points, holdMs = 0 }: { points: TouchPoint[]; holdMs?: number },
-    ) {
-        const cdp = await page.context().newCDPSession(page);
-        const begin = points[0]!;
-        await cdp.send("Input.dispatchTouchEvent", {
-            type: "touchStart",
-            touchPoints: [{ x: Math.round(begin.x), y: Math.round(begin.y) }],
-        });
-        if (holdMs > 0) {
-            await page.waitForTimeout(holdMs);
-        }
-        for (const point of points.slice(1)) {
-            await cdp.send("Input.dispatchTouchEvent", {
-                type: "touchMove",
-                touchPoints: [
-                    { x: Math.round(point.x), y: Math.round(point.y) },
-                ],
-            });
-        }
-        await cdp.send("Input.dispatchTouchEvent", {
-            type: "touchEnd",
-            touchPoints: [],
-        });
-        await cdp.detach();
-    }
-
-    /** Straight-line touchMove points from `from` to `to`. */
-    function interpolate(from: TouchPoint, to: TouchPoint): TouchPoint[] {
-        const steps = 8;
-        return Array.from({ length: steps }, (_, index) => ({
-            x: from.x + ((to.x - from.x) * (index + 1)) / steps,
-            y: from.y + ((to.y - from.y) * (index + 1)) / steps,
-        }));
-    }
-
-    /** Chip grab point (left edge — away from the ⋮ action) and day-cell
-     * drop point, recomputed live so scrolling cannot drift them. */
-    async function monthDragPoints(page: Page, targetIso: string) {
-        const points = await page.evaluate((targetIso: string) => {
-            const chip = Array.from(
-                document.querySelectorAll("#task-calendar .fc-event"),
-            ).find((element) =>
-                element.textContent?.includes("Long press chip"),
-            );
-            const cell = document.querySelector(
-                `#task-calendar .fc-daygrid-day[data-date="${targetIso}"] .fc-daygrid-day-frame`,
-            );
-            if (!chip || !cell) return null;
-            const chipRect = chip.getBoundingClientRect();
-            const cellRect = cell.getBoundingClientRect();
-            return {
-                from: {
-                    x: chipRect.x + 12,
-                    y: chipRect.y + chipRect.height / 2,
-                },
-                to: {
-                    x: cellRect.x + cellRect.width / 2,
-                    y: cellRect.y + Math.min(30, cellRect.height / 2),
-                },
-            };
-        }, targetIso);
-        expect(points, `chip + ${targetIso} cell on screen`).not.toBeNull();
-        return points as { from: TouchPoint; to: TouchPoint };
-    }
 
     // Oct 14 → Oct 21: neither day is touched by the seeder or the other
     // specs (they own Oct 1-3, Sep 28-30, Oct 6-8, 13, 15, 20), so parallel
@@ -361,7 +284,11 @@ test.describe("touch long-press chip drag", () => {
         // A swipe without a hold must never reschedule: press, move and
         // release within well under the 400ms longPressDelay, so the drag
         // never engages.
-        const startPoints = await monthDragPoints(page, TARGET_DAY);
+        const startPoints = await monthDragPoints(
+            page,
+            "Long press chip",
+            TARGET_DAY,
+        );
         const swipe = interpolate(startPoints.from, startPoints.to);
         await touchDrag(page, {
             points: [startPoints.from, swipe[1]!, swipe[3]!, swipe[5]!],
@@ -380,7 +307,11 @@ test.describe("touch long-press chip drag", () => {
         // longPressDelay (a moving finger instead reads as a scroll), then
         // drag onto Oct 21 and release — on real time, so the delay timer,
         // the mirror's async teardown and the Livewire commit all run free
-        const livePoints = await monthDragPoints(page, TARGET_DAY);
+        const livePoints = await monthDragPoints(
+            page,
+            "Long press chip",
+            TARGET_DAY,
+        );
         const drop = page.waitForResponse((response) =>
             response.url().includes("/livewire/update"),
         );
