@@ -92,7 +92,13 @@ test.describe("dense mobile month calendar", () => {
         }
 
         const visibleEvent = day.locator(".fc-event:visible").first();
+        // Touch hides the ⋮ trigger, so the event tap opens the action menu;
+        // its Edit item opens the task modal (see calendar-actions.spec.ts)
         await visibleEvent.locator(".fc-event-title").click();
+        await expect(
+            page.getByRole("button", { name: "Edit", exact: true }),
+        ).toBeVisible();
+        await page.getByRole("button", { name: "Edit", exact: true }).click();
         const editDialog = page.getByRole("dialog");
         await expect(editDialog).toBeVisible();
         await editDialog.getByRole("button", { name: "Close modal" }).click();
@@ -107,11 +113,12 @@ test.describe("dense mobile month calendar", () => {
             titles.length,
         );
         for (const event of await popoverEvents.all()) {
-            // The bottom-sheet popover has enough row width to show both the dot and the ⋮
+            // The popover rows keep the priority band, but touch hides the
+            // ⋮ everywhere — the row tap opens the action menu instead
             await expect(event.locator(".fc-priority-band")).toBeVisible();
             await expect(
                 event.locator(".fc-event-actions-trigger"),
-            ).toBeVisible();
+            ).toBeHidden();
         }
         for (const title of titles) {
             await expect(popover).toContainText(title);
@@ -166,7 +173,13 @@ test.describe("dense mobile month calendar", () => {
             ),
         ).toBe(true);
 
+        // The popover row tap opens the action menu; Edit reaches the modal
+        // even for the longest, truncated title
         await popover.getByText(longTitle, { exact: true }).tap();
+        await expect(
+            page.getByRole("button", { name: "Edit", exact: true }),
+        ).toBeVisible();
+        await page.getByRole("button", { name: "Edit", exact: true }).tap();
         const taskDialog = page.getByRole("dialog");
         await expect(taskDialog.getByLabel("Title")).toHaveValue(longTitle);
     });

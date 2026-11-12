@@ -7,7 +7,12 @@ test.use({
     hasTouch: true,
 });
 
-test("supports touch and keyboard task actions without hijacking task clicks", async ({
+// Touch devices hide the ⋮ trigger everywhere (calendar.css shared touch
+// rule): a chip tap opens the action menu (Edit / Mark as Complete / Delete)
+// at the tap point, and the menu's Edit item opens the task modal. These
+// specs pin that flow, its completion/delete effects, and the unchanged
+// desktop-parity entries (right-click menu, in-modal actions).
+test("routes touch event taps through the action menu and the task modal", async ({
     page,
 }) => {
     await page.clock.install({
@@ -37,9 +42,6 @@ test("supports touch and keyboard task actions without hijacking task clicks", a
             ),
         )
         .toBe(false);
-    const actions = task.getByRole("button", {
-        name: "Actions for Touch action test task",
-    });
 
     await expect(task.locator(".fc-priority-badge")).toHaveCount(0);
     await expect(task.locator(".fc-priority-band")).toBeVisible();
@@ -48,18 +50,28 @@ test("supports touch and keyboard task actions without hijacking task clicks", a
     );
     await expect(task.locator(".fc-event-time")).toBeHidden();
 
+    // The ⋮ trigger is hidden on touch — the chip itself is the tap surface
+    await expect(task.locator(".fc-event-actions-trigger")).toBeHidden();
+
+    // Chip tap → action menu; the menu's Edit item opens the task modal
     await task.tap();
-    const mobileEditDialog = page.getByRole("dialog");
-    await expect(mobileEditDialog.getByLabel("Title")).toHaveValue(
+    await expect(
+        page.getByRole("button", { name: "Edit", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Edit", exact: true }).tap();
+    const editDialog = page.getByRole("dialog");
+    await expect(editDialog.getByLabel("Title")).toHaveValue(
         "Touch action test task",
     );
-    const mobileCompletion = page.waitForResponse((response) =>
+
+    // Completion still works through the modal's own buttons
+    const modalCompletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
-    await mobileEditDialog.getByRole("button", { name: "Mark complete" }).click();
-    await mobileCompletion;
+    await editDialog.getByRole("button", { name: "Mark complete" }).click();
+    await modalCompletion;
     await expect(
-        mobileEditDialog.getByRole("button", { name: "Mark incomplete" }),
+        editDialog.getByRole("button", { name: "Mark incomplete" }),
     ).toBeVisible();
     // Completion is signaled by the chip's completed class (muted text and a
     // strikethrough title) — the chip fill itself stays neutral
@@ -71,121 +83,74 @@ test("supports touch and keyboard task actions without hijacking task clicks", a
         "line-through",
     );
 
-    const mobileIncompletion = page.waitForResponse((response) =>
+    const modalIncompletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
-    await mobileEditDialog
+    await editDialog
         .getByRole("button", { name: "Mark incomplete" })
         .click();
-    await mobileIncompletion;
-    await expect(
-        mobileEditDialog.getByRole("button", { name: "Mark complete" }),
-    ).toBeVisible();
+    await modalIncompletion;
     await expect(task.locator(".fc-custom-event")).not.toHaveClass(
         /fc-event-completed/,
     );
-    await mobileEditDialog.getByRole("button", { name: "Close modal" }).click();
-
-    await page.setViewportSize({ width: 640, height: 844 });
-    await expect(task.locator(".fc-priority-band")).toBeVisible();
-    await expect(actions).toBeVisible();
-    await actions.scrollIntoViewIfNeeded();
-    const actionGeometry = await actions.evaluate((button) => {
-        const actionRect = button.getBoundingClientRect();
-        const titleRect = button
-            .closest(".fc-event")
-            ?.querySelector(".fc-event-title")
-            ?.getBoundingClientRect();
-        const dayRect = button
-            .closest(".fc-daygrid-day")
-            ?.getBoundingClientRect();
-
-        return {
-            width: actionRect.width,
-            height: actionRect.height,
-            withinDay: Boolean(
-                dayRect &&
-                    actionRect.left >= dayRect.left &&
-                    actionRect.right <= dayRect.right &&
-                    actionRect.top >= dayRect.top &&
-                    actionRect.bottom <= dayRect.bottom,
-            ),
-            overlapsTitle: Boolean(
-                titleRect &&
-                    actionRect.left < titleRect.right &&
-                    actionRect.right > titleRect.left &&
-                    actionRect.top < titleRect.bottom &&
-                    actionRect.bottom > titleRect.top,
-            ),
-        };
-    });
-    expect(actionGeometry.width).toBeGreaterThanOrEqual(24);
-    expect(actionGeometry.height).toBeGreaterThanOrEqual(24);
-    expect(actionGeometry.withinDay).toBe(true);
-    expect(actionGeometry.overlapsTitle).toBe(false);
-
-    await actions.tap();
-    const markComplete = page.getByRole("button", {
-        name: "Mark as Complete",
-    });
-    await expect(markComplete).toBeVisible();
-    await page.keyboard.press("Escape");
-
-    await task.locator(".fc-event-title").tap();
-    const editDialog = page.getByRole("dialog");
-    await expect(editDialog.getByText("Edit task")).toBeVisible();
     await editDialog.getByRole("button", { name: "Close modal" }).click();
+    await expect(editDialog).toBeHidden();
 
-    await task.click({ button: "right" });
+    // Mark as Complete / Incomplete directly from the action menu
+    await task.tap();
+    const markComplete = page.getByRole("button", { name: "Mark as Complete" });
     await expect(markComplete).toBeVisible();
-    await markComplete.focus();
-    await page.keyboard.press("Escape");
-    await expect(markComplete).toBeHidden();
-
-    await actions.focus();
-    await page.keyboard.press("Enter");
-    await expect(markComplete).toBeFocused();
-    const keyboardCompletion = page.waitForResponse((response) =>
+    const menuCompletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
-    await page.keyboard.press("Enter");
-    await keyboardCompletion;
+    await markComplete.tap();
+    await menuCompletion;
+    await expect(task.locator(".fc-custom-event")).toHaveClass(
+        /fc-event-completed/,
+    );
 
-    await actions.tap();
+    await task.tap();
     const markIncomplete = page.getByRole("button", {
         name: "Mark as Incomplete",
     });
     await expect(markIncomplete).toBeVisible();
-    const touchIncomplete = page.waitForResponse((response) =>
+    const menuIncompletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
     await markIncomplete.tap();
-    await touchIncomplete;
-
-    await actions.tap();
-    await expect(markComplete).toBeVisible();
-    const touchCompletion = page.waitForResponse((response) =>
-        response.url().includes("/livewire/update"),
+    await menuIncompletion;
+    await expect(task.locator(".fc-custom-event")).not.toHaveClass(
+        /fc-event-completed/,
     );
-    await markComplete.tap();
-    await touchCompletion;
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    // The right-click menu (desktop parity) still opens over the chip
+    await task.click({ button: "right" });
+    await expect(
+        page.getByRole("button", { name: "Edit", exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(
+        page.getByRole("button", { name: "Edit", exact: true }),
+    ).toBeHidden();
+
+    // Delete through the menu's confirm dialog
     await task.tap();
-    const deleteDialog = page.getByRole("dialog");
-    await expect(deleteDialog.getByLabel("Title")).toHaveValue(
-        "Touch action test task",
-    );
+    await page.getByRole("button", { name: "Delete", exact: true }).tap();
+    await expect(
+        page.getByRole("heading", { name: "Delete Task" }),
+    ).toBeVisible();
     const deletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
-    await deleteDialog.getByRole("button", { name: "Delete task" }).click();
+    await page
+        .getByRole("button", { name: "Delete", exact: true })
+        .last()
+        .tap();
     await deletion;
-
     await expect(task).toHaveCount(0);
 });
 
-test("opens the task modal instead of a context menu for mobile event taps", async ({
+test("opens the action menu for mobile taps in cells and the more popover", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 639, height: 844 });
@@ -194,7 +159,7 @@ test("opens the task modal instead of a context menu for mobile event taps", asy
     });
     await signInAndOpenCalendar(page);
 
-    const title = "Mobile event opens task modal";
+    const title = "Mobile event opens action menu";
     await page.getByRole("button", { name: "Create Task" }).click();
     const createDialog = page.getByRole("dialog");
     await createDialog.getByLabel("Title").fill(title);
@@ -228,12 +193,14 @@ test("opens the task modal instead of a context menu for mobile event taps", asy
     await expect(event.locator(".fc-priority-band")).toBeVisible();
     await expect(event.locator(".fc-event-title")).toHaveText(title);
 
-    // 480-639px band: the in-cell ⋮ is shown, tapping opens the context menu
+    // Touch hides the in-cell ⋮ at every width (the 480-639px width band
+    // keeps it only for mouse users) — the chip tap opens the action menu
     const actions = event.getByRole("button", {
         name: `Actions for ${title}`,
     });
-    await expect(actions).toBeVisible();
-    await actions.tap();
+    await expect(actions).toBeHidden();
+
+    await event.tap();
     await expect(
         page.getByRole("button", { name: "Mark as Complete" }),
     ).toBeVisible();
@@ -242,7 +209,9 @@ test("opens the task modal instead of a context menu for mobile event taps", asy
         page.getByRole("button", { name: "Mark as Complete" }),
     ).toBeHidden();
 
+    // Edit through the menu opens the task modal
     await event.tap();
+    await page.getByRole("button", { name: "Edit", exact: true }).tap();
     const editDialog = page.getByRole("dialog");
     await expect(editDialog.getByLabel("Title")).toHaveValue(title);
     await editDialog.getByRole("button", { name: "Close modal" }).click();
@@ -257,14 +226,23 @@ test("opens the task modal instead of a context menu for mobile event taps", asy
     const popoverEvent = popover
         .locator(".fc-event")
         .filter({ hasText: "Popover event three" });
+    // The popover row's ⋮ is hidden on touch too; the row tap opens the
+    // same action menu
+    await expect(
+        popoverEvent.locator(".fc-event-actions-trigger"),
+    ).toBeHidden();
     await popoverEvent.tap();
+    await expect(
+        page.getByRole("button", { name: "Mark as Complete" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Edit", exact: true }).tap();
     const popoverDialog = page.getByRole("dialog");
     await expect(popoverDialog.getByLabel("Title")).toHaveValue(
         "Popover event three",
     );
 });
 
-test("keeps touch action targets large in landscape tablet-width calendars", async ({
+test("routes landscape tablet-width touch taps through the action menu", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 844, height: 390 });
@@ -289,64 +267,27 @@ test("keeps touch action targets large in landscape tablet-width calendars", asy
         .filter({ hasText: "Landscape touch action task" });
     await expect(task.locator(".fc-priority-badge")).toHaveCount(0);
     await expect(task.locator(".fc-priority-band")).toBeVisible();
-    const actions = task.getByRole("button", {
-        name: "Actions for Landscape touch action task",
-    });
-    await expect(actions).toBeVisible();
-    await actions.scrollIntoViewIfNeeded();
-    const actionGeometry = await actions.evaluate((button) => {
-        const actionRect = button.getBoundingClientRect();
-        const titleRect = button
-            .closest(".fc-event")
-            ?.querySelector(".fc-event-title")
-            ?.getBoundingClientRect();
-        const dayRect = button
-            .closest(".fc-daygrid-day")
-            ?.getBoundingClientRect();
-        const hitTarget = document.elementFromPoint(
-            actionRect.left + actionRect.width / 2,
-            actionRect.top + actionRect.height / 2,
-        );
+    // No ⋮ tap target on touch at any width — the freed lane space belongs
+    // to the title
+    await expect(
+        task.getByRole("button", {
+            name: "Actions for Landscape touch action task",
+        }),
+    ).toBeHidden();
 
-        return {
-            width: actionRect.width,
-            height: actionRect.height,
-            withinDay: Boolean(
-                dayRect &&
-                    actionRect.left >= dayRect.left &&
-                    actionRect.right <= dayRect.right &&
-                    actionRect.top >= dayRect.top &&
-                    actionRect.bottom <= dayRect.bottom,
-            ),
-            overlapsTitle: Boolean(
-                titleRect &&
-                    actionRect.left < titleRect.right &&
-                    actionRect.right > titleRect.left &&
-                    actionRect.top < titleRect.bottom &&
-                    actionRect.bottom > titleRect.top,
-            ),
-            hitTargetIsAction: Boolean(
-                hitTarget?.closest(".fc-event-actions-trigger"),
-            ),
-        };
-    });
-
-    expect(actionGeometry.width).toBeGreaterThanOrEqual(24);
-    expect(actionGeometry.height).toBeGreaterThanOrEqual(24);
-    expect(actionGeometry.withinDay).toBe(true);
-    expect(actionGeometry.overlapsTitle).toBe(false);
-    expect(actionGeometry.hitTargetIsAction).toBe(true);
-
-    await actions.tap();
+    await task.tap();
     await expect(
         page.getByRole("button", { name: "Mark as Complete" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).tap();
     await expect(page.getByRole("heading", { name: "Delete Task" })).toBeVisible();
     const deletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
-    await page.getByRole("button", { name: "Delete", exact: true }).last().click();
+    await page
+        .getByRole("button", { name: "Delete", exact: true })
+        .last()
+        .tap();
     await deletion;
     await expect(task).toHaveCount(0);
 });
@@ -430,10 +371,7 @@ test("preserves selected priorities, event bands, and full legend labels", async
     const mediumEvent = page
         .locator('#task-calendar [data-date="2026-10-13"] .fc-event')
         .filter({ hasText: "Medium priority task" });
-    const mediumActions = mediumEvent.getByRole("button", {
-        name: "Actions for Medium priority task",
-    });
-    await mediumActions.tap();
+    await mediumEvent.tap();
     await expect(
         page.getByRole("button", { name: "Mark as Complete" }),
     ).toBeVisible();

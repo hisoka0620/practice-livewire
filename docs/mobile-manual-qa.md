@@ -59,8 +59,10 @@ sits near a 528px viewport.
 
 ## B. Week view chips and badges (P1–P4) — iPad or phone landscape (>639px)
 
-- [ ] **B1. Chip height ≈22px** — the content (time / title / ⋮) stays
-      inside the chip box, with the priority band on the left edge.
+- [ ] **B1. Chip height ≈22px** — the content (time / title) stays
+      inside the chip box, with the priority band on the left edge. The
+      ⋮ trigger is desktop-only: touch hides it and the freed lane space
+      belongs to the title.
 - [ ] **B2. Narrow lanes** — two deadlines 5 minutes apart render side by
       side; with the time notation dropped, the band and title remain
       visible and inside the chip.
@@ -79,9 +81,11 @@ sits near a 528px viewport.
 - [ ] **B6. Late-night chips** — create a few deadlines at 23:45–23:59:
       every chip stays fully visible, its bottom edge clamped to the
       day's bottom boundary instead of being clipped at 24:00.
-- [ ] **B7. ⋮ tap target** — the ⋮ trigger stays a 24px tap area on touch
-      (the compact 1rem size is desktop-only) and the chip still opens
-      the modal when tapped outside the trigger.
+- [ ] **B7. Tap → action menu** — the ⋮ trigger is hidden on touch
+      everywhere (cells, week lanes, popover); tapping a chip opens the
+      action menu (Edit / Mark as Complete / Delete) at the tap point,
+      clamped inside the viewport even for edge-of-grid chips, and the
+      menu's Edit item opens the task modal.
 
 ## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
 
@@ -107,9 +111,10 @@ sits near a 528px viewport.
 - [ ] **D1. Scrolling** — on a dense day the popover body scrolls and the
       last event is reachable.
 - [ ] **D2. Closing** — both the ✕ button and an outside tap close it.
-- [ ] **D3. Tap inside the popover** — tapping an event opens the edit
-      modal, not a context menu (regression check for the mobile tap
-      fix).
+- [ ] **D3. Tap inside the popover** — tapping an event opens the action
+      menu at the tap point (no ⋮ on touch); the menu's Edit item opens
+      the task modal, and Mark as Complete / Delete act on the tapped
+      task.
 - [ ] **D4. Rotate with the popover open** — position, size, and
       maxHeight follow the new viewport.
 

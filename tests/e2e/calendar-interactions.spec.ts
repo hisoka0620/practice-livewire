@@ -363,11 +363,13 @@ test.describe("touch long-press chip drag", () => {
         });
         await drop;
 
-        // The chip moved and kept its time-of-day
+        // The chip moved and kept its time-of-day. Touch hides the ⋮, so the
+        // chip tap opens the action menu and its Edit item opens the modal.
         await expect(movedChip).toHaveCount(1);
         await expect(sourceChip).toHaveCount(0);
 
         await movedChip.tap();
+        await page.getByRole("button", { name: "Edit", exact: true }).tap();
         const editDialog = page.getByRole("dialog");
         await expect(editDialog.getByLabel("Deadline")).toHaveValue(
             `${TARGET_DAY}T10:00`,

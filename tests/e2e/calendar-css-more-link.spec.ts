@@ -47,8 +47,12 @@ test("toggles the +N more label visibility at the mobile container-query boundar
         await expect(moreLink).toHaveText(/^\+\d+ more$/);
     }
 
-    // Wider rows: the full "+N more" label is shown.
-    for (const width of [560, 640]) {
+    // Wider rows: the full "+N more" label is shown. (640 is no longer
+    // sampled: with the ⋮ trigger hidden on touch the chips are ~18px
+    // instead of the old 24px tap-target height, so beyond 639px the
+    // fit-based fold (dayMaxEvents true) fits all five events and renders
+    // no link at all — the label assertion there would assert nothing.)
+    for (const width of [560]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "inline");

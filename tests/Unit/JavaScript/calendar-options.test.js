@@ -6,6 +6,8 @@ import {
     getCalendarHeight,
     getDayHeaderFormat,
     getDayMaxEvents,
+    isTouchPointer,
+    TOUCH_POINTER_MEDIA_QUERY,
 } from "../../../resources/js/calendar/options.js";
 
 function setGlobalWindow(value) {
@@ -47,6 +49,31 @@ test("uses auto calendar height only on narrow or short screens", () => {
 test("uses narrow weekday labels at widths up to 375px", () => {
     assert.deepEqual(getDayHeaderFormat(375), { weekday: "narrow" });
     assert.deepEqual(getDayHeaderFormat(376), { weekday: "short" });
+});
+
+test("detects the touch pointer through the shared media query", () => {
+    // The shared rule is the single source both the CSS (hiding the ⋮
+    // trigger) and the JS (routing event taps to the action menu) use
+    assert.equal(TOUCH_POINTER_MEDIA_QUERY, "(hover: none) and (pointer: coarse)");
+
+    const touchWindow = {
+        matchMedia(query) {
+            assert.equal(query, TOUCH_POINTER_MEDIA_QUERY);
+            return { matches: true };
+        },
+    };
+    assert.equal(isTouchPointer(touchWindow), true);
+
+    const mouseWindow = {
+        matchMedia() {
+            return { matches: false };
+        },
+    };
+    assert.equal(isTouchPointer(mouseWindow), false);
+
+    // No matchMedia (old browsers, bare test stubs): treated as a mouse
+    assert.equal(isTouchPointer({}), false);
+    assert.equal(isTouchPointer(), false);
 });
 
 /** @returns {any} */
