@@ -18,6 +18,7 @@ import {
     getCalendarHeight,
     getDayHeaderFormat,
     getDayMaxEvents,
+    isTouchPointer,
     MOBILE_CALENDAR_MAX_WIDTH,
     WEEK_SNAP_MS,
 } from "./calendar/options";
@@ -370,6 +371,16 @@ export default (wire, calendarUserId = null) => ({
                 },
                 onEventClick: (info) => {
                     info.jsEvent.preventDefault();
+                    // Touch devices hide the ⋮ trigger (calendar.css hides it
+                    // under the shared touch rule): the chip tap itself opens
+                    // the action menu at the tap point, whose Edit item opens
+                    // the task modal. Desktop keeps trigger → menu, body →
+                    // modal.
+                    if (isTouchPointer()) {
+                        this.openContextMenu(info.jsEvent, info.event);
+                        return;
+                    }
+
                     const actionTrigger = info.jsEvent.target.closest(
                         ".fc-event-actions-trigger",
                     );
@@ -546,12 +557,19 @@ export default (wire, calendarUserId = null) => ({
         const triggerBounds = trigger?.getBoundingClientRect();
         this.contextMenu = {
             visible: true,
-            x: triggerBounds
-                ? Math.min(triggerBounds.right, Math.max(0, window.innerWidth - 176))
-                : jsEvent.clientX,
-            y: triggerBounds
-                ? Math.min(triggerBounds.bottom, Math.max(0, window.innerHeight - 96))
-                : jsEvent.clientY,
+            // Touch taps pass the bare jsEvent (no trigger element): clamp
+            // the tap point the same way as the trigger path so the menu
+            // stays inside the viewport — chips live at every cell edge on
+            // the narrow month grid. 176px = menu width (w-44); ~128px
+            // covers the three-item menu height.
+            x: Math.min(
+                triggerBounds ? triggerBounds.right : jsEvent.clientX,
+                Math.max(0, window.innerWidth - 176),
+            ),
+            y: Math.min(
+                triggerBounds ? triggerBounds.bottom : jsEvent.clientY,
+                Math.max(0, window.innerHeight - 128),
+            ),
             taskId: event.id,
             isCompleted: !!props.completed,
         };
@@ -564,6 +582,17 @@ export default (wire, calendarUserId = null) => ({
 
     closeContextMenu() {
         this.contextMenu.visible = false;
+    },
+    /**
+     * Open the task modal for the context menu's task (the menu's Edit item)
+     */
+    editTaskFromMenu() {
+        const taskId = this.contextMenu.taskId;
+        this.closeContextMenu();
+        if (!taskId) return;
+        wire.$dispatchTo("task-modal", "open-task-modal", {
+            taskId: Number(taskId),
+        });
     },
     /**
      * Toggle completion

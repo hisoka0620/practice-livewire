@@ -123,7 +123,8 @@
    button side by side with the title nearly erases the title area, and browser
    tap correction absorbs taps onto the adjacent button, so restore the usual
    "band + title / tap → modal" behavior. The (+N more) popover keeps enough
-   row width to keep showing the ⋮ */
+   row width to keep showing the ⋮ (for mouse users — touch hides the ⋮
+   everywhere through the coarse-pointer rule further down). */
 @media (max-width: 479px) {
     #task-calendar
         .fc-daygrid-day
@@ -231,22 +232,24 @@
     background: rgba(255, 255, 255, 0.2);
 }
 
-@media (hover: none) {
-    #task-calendar .fc-event-actions-trigger {
-        opacity: 1;
+/* Touch devices have no ⋮ trigger anywhere (day cells, week lanes, and the
+   "+N more" popover): a tap on the chip opens the action menu instead
+   (calendar.js routes event taps through the shared touch rule below),
+   whose Edit / Mark as Complete / Delete items replace the trigger. Must
+   sit after the 479px popover exception above (same specificity, order
+   decides) so the popover row stays hidden on touch too. */
+@media (hover: none) and (pointer: coarse) {
+    #task-calendar .fc-event .fc-event-actions-trigger,
+    #task-calendar .fc-popover .fc-daygrid-event .fc-event-actions-trigger {
+        display: none;
     }
 }
 
-@media (any-pointer: coarse) {
-    #task-calendar .fc-event-actions-trigger {
-        flex: 0 0 24px;
-        width: 24px;
-        height: 24px;
-        min-width: 24px;
-        min-height: 24px;
-        opacity: 1;
-    }
-
+/* Touch chips keep the freed trigger space for the title: let the content
+   absorb the row and hide the month time label as before. The media query
+   string matches TOUCH_POINTER_MEDIA_QUERY in resources/js/calendar/options.js
+   (the shared touch rule). */
+@media (hover: none) and (pointer: coarse) {
     #task-calendar .fc-custom-event .fc-event-content {
         flex: 1 1 auto;
         min-width: 0;
@@ -529,28 +532,12 @@
     height: auto;
     align-self: center;
     /* Desktop only: the 20px default trigger eats a fifth of an already
-       narrow lane. Narrow it to the 1rem glyph box; the coarse-pointer
-       override below keeps the 24px tap target on touch devices. The chip
-       itself remains the row-wide tap surface for opening the modal. */
+       narrow lane. Narrow it to the 1rem glyph box. Touch devices hide the
+       trigger entirely (the shared touch rule further up), so the chip itself
+       remains the row-wide tap surface for opening the action menu. */
     flex: 0 0 1rem;
     width: 1rem;
-    /* The coarse-pointer rule below sizes this trigger to a 24px tap target,
-       which is taller than the 1rem glyph the chip needs. Cap the box so the
-       glyph (line-height 1, ~16px) stays the trigger's height and centers
-       inside the 22px chip instead of poking out of it. The chip itself
-       remains the row-wide tap surface for opening the modal. */
     max-height: 16px;
-}
-
-@media (any-pointer: coarse) {
-    /* Touch: the desktop shrink above must not eat the 24px tap target. This
-       must come after the week rule (same specificity, order decides), or
-       fine-pointer touch devices would lose the tap target. The base
-       coarse-pointer rule further up adds the min-width/min-height. */
-    #task-calendar .fc-timeGridWeek-view .fc-event-actions-trigger {
-        flex: 0 0 24px;
-        width: 24px;
-    }
 }
 
 /* Progressive time notation as the lane narrows (the row above is the query
@@ -563,8 +550,8 @@
    above ~99px of row content and the compact one above ~79px. (An
    overdue/due-soon badge adds ~8px of padding around the time, so those
    chips may drop the meridiem slightly earlier — the chip's position on the
-   time axis disambiguates. On coarse-pointer devices the 24px trigger costs
-   ~8px more, leaving a still-legible sliver of title.) */
+   time axis disambiguates. Touch devices hide the trigger, leaving the freed
+   ~8px to the title.) */
 @container (max-width: 99px) {
     #task-calendar .fc-timeGridWeek-view .fc-event-time-meridiem {
         display: none;

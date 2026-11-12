@@ -70,7 +70,26 @@ export function getDayHeaderFormat(
     };
 }
 
-const EVENT_TOOLTIP_MEDIA_QUERY = "(hover: none) and (pointer: coarse)";
+/**
+ * Shared touch-device rule. The primary pointer is a finger (coarse) and
+ * the environment cannot hover — the definition the CSS side uses for
+ * hiding the ⋮ trigger and the JS side uses to route event taps to the
+ * action menu instead of the edit modal. Keep both sides on this string.
+ */
+export const TOUCH_POINTER_MEDIA_QUERY = "(hover: none) and (pointer: coarse)";
+
+/**
+ * Whether the device's primary pointer is a touch finger (see
+ * TOUCH_POINTER_MEDIA_QUERY). Evaluated per call so device changes
+ * (e.g. a mouse gets attached) are reflected without a reload.
+ * @param {{matchMedia?: Function}} [windowRef]
+ */
+export function isTouchPointer(windowRef = globalThis.window) {
+    return Boolean(
+        typeof windowRef?.matchMedia === "function" &&
+            windowRef.matchMedia(TOUCH_POINTER_MEDIA_QUERY).matches,
+    );
+}
 
 /**
  * @param {{userTimeZone: string, windowRef?: {matchMedia?: Function}, createTippy?: Function}} options
@@ -82,7 +101,7 @@ export function createEventTooltipController({
 }) {
     const mediaQuery =
         typeof windowRef?.matchMedia === "function"
-            ? windowRef.matchMedia(EVENT_TOOLTIP_MEDIA_QUERY)
+            ? windowRef.matchMedia(TOUCH_POINTER_MEDIA_QUERY)
             : null;
     const mountedEvents = new Set();
     let destroyed = false;
