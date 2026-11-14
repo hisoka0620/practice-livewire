@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\PushSubscriptionController;
-use App\Livewire\Counter;
 use App\Livewire\TodoList;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -9,9 +8,6 @@ use Livewire\Volt\Volt;
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
-
-Route::get('/counter', Counter::class)
-    ->name('counter');
 
 Route::get('/todo-list', TodoList::class)
     ->name('todos.index')->middleware('auth');
