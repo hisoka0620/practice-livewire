@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
     combineDateAndTime,
+    combineMonthClickDeadline,
     formatEventTimeParts,
     formatForServer,
     formatTooltipDeadline,
@@ -70,6 +71,28 @@ test("preserves native local Date behavior at DST boundaries", () => {
     assert.equal(
         combineDateAndTime(fallDate, fallTime).toISOString(),
         "2026-11-01T08:30:00.000Z",
+    );
+});
+
+test("anchors month day clicks at midnight for past dates", () => {
+    // Oct 3 2026 (pinned LA tz): Oct 1 is past → 0:00, Oct 3 is today → the
+    // current clock time, Oct 5 is future → the current clock time. This is
+    // the shared prefill rule of the desktop date click and the mobile daily
+    // list's "Add task" shortcut.
+    const clicked = new Date(2026, 9, 1);
+    const now = new Date(2026, 9, 3, 12, 30);
+
+    assert.equal(
+        combineMonthClickDeadline(clicked, now).toISOString(),
+        "2026-10-01T07:00:00.000Z",
+    );
+    assert.equal(
+        combineMonthClickDeadline(new Date(2026, 9, 3), now).toISOString(),
+        "2026-10-03T19:30:00.000Z",
+    );
+    assert.equal(
+        combineMonthClickDeadline(new Date(2026, 9, 5), now).toISOString(),
+        "2026-10-05T19:30:00.000Z",
     );
 });
 

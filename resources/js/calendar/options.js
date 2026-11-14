@@ -16,6 +16,11 @@ export const MOBILE_CALENDAR_MAX_WIDTH = 639;
 export const WEEK_SNAP_DURATION = "00:05:00";
 export const WEEK_SNAP_MS = 5 * 60 * 1000;
 export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
+// Mobile month view renders one priority dot per event (the dot branch of
+// eventContent below) instead of title chips, so the per-day fold cap is
+// three dot rows + the "+N more" row. Keep in sync with the dot styles in
+// calendar.css (@media (max-width: 639px)) and the mobile daily task list.
+export const MOBILE_DOT_MAX_EVENTS = 3;
 const SHORT_SCREEN_MAX_HEIGHT = 640;
 // Touch-drag activation delay. Cards stay editable on phones (long-press a
 // month chip to reschedule), but FullCalendar's short default captures
@@ -273,6 +278,10 @@ export function createCalendarOptions({
     // always anchor the initial view on today, losing the browsed period.
     initialDate = null,
     eventTooltipController = null,
+    // Returns whether the mobile month view should render priority dots
+    // instead of title chips (calendar.js passes () => this.isMobile, read
+    // per event render so a resize re-renders without rebuilding options).
+    isMobileEventRendering = null,
 }) {
     /** @type {{ weekday: "short"; month: "short"; day: "numeric" }} */
     const weekDayHeaderFormat = {
@@ -420,6 +429,32 @@ export function createCalendarOptions({
                       ? `<span class="fc-event-time-meridiem"> ${timeParts.meridiem}</span>`
                       : "")
                 : "";
+
+            // Mobile month view: one priority dot per event (up to
+            // MOBILE_DOT_MAX_EVENTS rows + the "+N more" row). The dot markup
+            // reuses the chip's fc-event-time / fc-event-title nodes inside a
+            // visually hidden wrapper so the "+N more" popover keeps readable
+            // rows (calendar.css un-hides them there and hides them in day
+            // cells — the mobile daily task list carries the details).
+            if (
+                typeof isMobileEventRendering === "function" &&
+                isMobileEventRendering()
+            ) {
+                return {
+                    html: /* HTML */ `
+                        <div class="fc-dot-event${statusClass}${completedClass}">
+                            <span
+                                class="fc-priority-dot"
+                                style="background:${priority.color};"
+                            ></span>
+                            <span class="fc-dot-event-text"
+                                ><span class="fc-event-time">${timeHtml}</span
+                                ><span class="fc-event-title">${title}</span
+                            ></span>
+                        </div>
+                    `,
+                };
+            }
 
             return {
                 html: /* HTML */ `

@@ -44,16 +44,17 @@ test("routes touch event taps through the action menu and the task modal", async
         .toBe(false);
 
     await expect(task.locator(".fc-priority-badge")).toHaveCount(0);
-    await expect(task.locator(".fc-priority-band")).toBeVisible();
+    await expect(task.locator(".fc-priority-dot")).toBeVisible();
     await expect(task.locator(".fc-event-title")).toHaveText(
         "Touch action test task",
     );
     await expect(task.locator(".fc-event-time")).toBeHidden();
 
-    // The ⋮ trigger is hidden on touch — the chip itself is the tap surface
+    // The ⋮ trigger is hidden on touch — the dot event anchor is the tap
+    // surface (the mobile month view renders priority dots, not chips)
     await expect(task.locator(".fc-event-actions-trigger")).toBeHidden();
 
-    // Chip tap → action menu; the menu's Edit item opens the task modal
+    // Dot tap → action menu; the menu's Edit item opens the task modal
     await task.tap();
     await expect(
         page.getByRole("button", { name: "Edit", exact: true }),
@@ -73,9 +74,9 @@ test("routes touch event taps through the action menu and the task modal", async
     await expect(
         editDialog.getByRole("button", { name: "Mark incomplete" }),
     ).toBeVisible();
-    // Completion is signaled by the chip's completed class (muted text and a
-    // strikethrough title) — the chip fill itself stays neutral
-    await expect(task.locator(".fc-custom-event")).toHaveClass(
+    // Completion is signaled by the dot row's completed class (muted title in
+    // the popover, dimmed dot in the cell) — the dot fill keeps its color
+    await expect(task.locator(".fc-dot-event")).toHaveClass(
         /fc-event-completed/,
     );
     await expect(task.locator(".fc-event-title")).toHaveCSS(
@@ -90,7 +91,7 @@ test("routes touch event taps through the action menu and the task modal", async
         .getByRole("button", { name: "Mark incomplete" })
         .click();
     await modalIncompletion;
-    await expect(task.locator(".fc-custom-event")).not.toHaveClass(
+    await expect(task.locator(".fc-dot-event")).not.toHaveClass(
         /fc-event-completed/,
     );
     await editDialog.getByRole("button", { name: "Close modal" }).click();
@@ -105,7 +106,7 @@ test("routes touch event taps through the action menu and the task modal", async
     );
     await markComplete.tap();
     await menuCompletion;
-    await expect(task.locator(".fc-custom-event")).toHaveClass(
+    await expect(task.locator(".fc-dot-event")).toHaveClass(
         /fc-event-completed/,
     );
 
@@ -119,11 +120,11 @@ test("routes touch event taps through the action menu and the task modal", async
     );
     await markIncomplete.tap();
     await menuIncompletion;
-    await expect(task.locator(".fc-custom-event")).not.toHaveClass(
+    await expect(task.locator(".fc-dot-event")).not.toHaveClass(
         /fc-event-completed/,
     );
 
-    // The right-click menu (desktop parity) still opens over the chip
+    // The right-click menu (desktop parity) still opens over the dot event
     await task.click({ button: "right" });
     await expect(
         page.getByRole("button", { name: "Edit", exact: true }),
@@ -174,6 +175,9 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     for (const [additionalTitle, hour] of [
         ["Popover event two", "11:00"],
         ["Popover event three", "12:00"],
+        // Four events: the mobile month view folds at MOBILE_DOT_MAX_EVENTS
+        // = 3 dot rows, so a fourth event is what renders the "+N more" link
+        ["Popover event four", "13:00"],
     ]) {
         await page.getByRole("button", { name: "Create Task" }).click();
         const dialog = page.getByRole("dialog");
@@ -190,11 +194,12 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     const event = page
         .locator("#task-calendar .fc-event")
         .filter({ hasText: title });
-    await expect(event.locator(".fc-priority-band")).toBeVisible();
+    await expect(event.locator(".fc-priority-dot")).toBeVisible();
     await expect(event.locator(".fc-event-title")).toHaveText(title);
 
-    // Touch hides the in-cell ⋮ at every width (the 480-639px width band
-    // keeps it only for mouse users) — the chip tap opens the action menu
+    // Touch hides the in-cell ⋮ at every width — the dot event tap opens
+    // the action menu (the title assertion above still reads the hidden
+    // node's text; the mobile cell renders dots, not chips)
     const actions = event.getByRole("button", {
         name: `Actions for ${title}`,
     });
@@ -352,7 +357,7 @@ test("preserves selected priorities, event bands, and full legend labels", async
             .locator(`#task-calendar [data-date="2026-10-${priority.day}"] .fc-event`)
             .filter({ hasText: priority.title });
         await expect(event.locator(".fc-priority-badge")).toHaveCount(0);
-        await expect(event.locator(".fc-priority-band")).toHaveCount(1);
+        await expect(event.locator(".fc-priority-dot")).toHaveCount(1);
         const legend = page.getByText("Priority:", { exact: true }).locator("..");
         const legendLabel = legend.getByText(priority.label, { exact: true });
         await expect(legendLabel).toBeVisible();

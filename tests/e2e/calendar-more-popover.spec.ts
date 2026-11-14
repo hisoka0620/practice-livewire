@@ -92,9 +92,11 @@ test.describe("dense mobile month calendar", () => {
         }
 
         const visibleEvent = day.locator(".fc-event:visible").first();
-        // Touch hides the ⋮ trigger, so the event tap opens the action menu;
-        // its Edit item opens the task modal (see calendar-actions.spec.ts)
-        await visibleEvent.locator(".fc-event-title").click();
+        // Mobile cells render the priority dot markup (the title node is
+        // display:none inside the cell), so tap the event anchor; touch hides
+        // the ⋮ trigger, so the event tap opens the action menu; its Edit
+        // item opens the task modal (see calendar-actions.spec.ts)
+        await visibleEvent.tap();
         await expect(
             page.getByRole("button", { name: "Edit", exact: true }),
         ).toBeVisible();
@@ -113,9 +115,10 @@ test.describe("dense mobile month calendar", () => {
             titles.length,
         );
         for (const event of await popoverEvents.all()) {
-            // The popover rows keep the priority band, but touch hides the
-            // ⋮ everywhere — the row tap opens the action menu instead
-            await expect(event.locator(".fc-priority-band")).toBeVisible();
+            // The popover rows keep the priority dot (un-hidden with the time
+            // and title nodes), but touch hides the ⋮ everywhere — the row
+            // tap opens the action menu instead
+            await expect(event.locator(".fc-priority-dot")).toBeVisible();
             await expect(
                 event.locator(".fc-event-actions-trigger"),
             ).toBeHidden();

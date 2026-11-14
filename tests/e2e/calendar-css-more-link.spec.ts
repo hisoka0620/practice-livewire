@@ -64,9 +64,12 @@ test("applies the overflow guard to the +N more link", async ({ page }) => {
     await page.clock.install({
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
+    // Four events: the mobile month view folds at MOBILE_DOT_MAX_EVENTS = 3
+    // dot rows, so three events would all render and no "+N more" link would
+    // exist to guard.
     await seedAndOpenCalendar(
         page,
-        [1, 2, 3].map((i) => ({
+        [1, 2, 3, 4].map((i) => ({
             title: `Safety net event ${i}`,
             deadline: "2026-10-07T10:00:00-07:00",
         })),

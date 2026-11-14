@@ -1,7 +1,10 @@
 <div x-ref="contextMenu" x-show="contextMenu.visible" x-cloak x-on:click.outside="closeContextMenu()"
     x-on:keydown.escape.stop.prevent="closeContextMenu()"
     x-on:keydown.escape.window="contextMenu.visible && closeContextMenu()"
-    class="fixed z-50 w-44 rounded-lg border border-zinc-700 bg-zinc-800 py-1 text-sm text-zinc-100 shadow-lg"
+    {{-- z-[10000] beats FullCalendar's .fc-popover { z-index: 9999 } (vendor
+         CSS): the action menu must paint above the open "+N more" popover,
+         whose rows would otherwise intercept taps on the menu items. --}}
+    class="fixed z-[10000] w-44 rounded-lg border border-zinc-700 bg-zinc-800 py-1 text-sm text-zinc-100 shadow-lg"
     x-bind:style="`left: ${contextMenu.x}px; top: ${contextMenu.y}px;`">
     <button x-ref="contextMenuFirstAction" type="button" x-on:click="editTaskFromMenu()"
         class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-zinc-700">

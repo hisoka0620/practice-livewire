@@ -20,10 +20,11 @@ import {
     getDayMaxEvents,
     isTouchPointer,
     MOBILE_CALENDAR_MAX_WIDTH,
+    MOBILE_DOT_MAX_EVENTS,
     WEEK_SNAP_MS,
 } from "./calendar/options";
 import {
-    combineDateAndTime,
+    combineMonthClickDeadline,
     formatForServer,
     readStoredCurrentStart,
     resolveNewDeadline,
@@ -251,6 +252,7 @@ export default (wire, calendarUserId = null) => ({
             createCalendarOptions({
                 userTimeZone: this.userTimeZone,
                 eventTooltipController: this._eventTooltipController,
+                isMobileEventRendering: () => this.isMobile,
                 initialView: this._preferredView,
                 initialDate: this._initialDate,
                 onEventDrop: (info) => {
@@ -277,25 +279,11 @@ export default (wire, calendarUserId = null) => ({
                     }
 
                     const clicked = info.date;
-                    let deadline;
 
-                    if (info.view.type === "dayGridMonth") {
-                        const today = new Date();
-                        const todayDateOnly = new Date(
-                            today.getFullYear(),
-                            today.getMonth(),
-                            today.getDate(),
-                        );
-                        const isPast = clicked < todayDateOnly;
-                        // Past dates: fixed to 0:00 / today or later: combine with the current time
-                        deadline = combineDateAndTime(
-                            clicked,
-                            isPast ? null : new Date(),
-                        );
-                    } else {
-                        // Week view: use the clicked time slot as-is (no combining needed)
-                        deadline = clicked;
-                    }
+                    const deadline = combineMonthClickDeadline(
+                        clicked,
+                        new Date(),
+                    );
 
                     wire.$dispatchTo("task-modal", "open-task-modal", {
                         taskId: null, // When null, task-modal treats it as create mode
@@ -429,7 +417,9 @@ export default (wire, calendarUserId = null) => ({
 
         if (!this.calendar) return;
 
-        const dayMaxEvents = getDayMaxEvents();
+        const dayMaxEvents = isMobile
+            ? MOBILE_DOT_MAX_EVENTS
+            : getDayMaxEvents();
         const dayHeaderFormat = getDayHeaderFormat();
         const calendarHeight = getCalendarHeight();
         if (this.calendar.getOption("dayMaxEvents") !== dayMaxEvents) {

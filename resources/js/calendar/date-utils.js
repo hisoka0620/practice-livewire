@@ -43,6 +43,23 @@ export function formatForServer(date) {
 }
 
 /**
+ * Deadline prefill for a month-grid day click: past dates anchor at midnight
+ * (a deadline in the past cannot sit in the future), today or later keeps the
+ * current clock time. Shared by the desktop date click (calendar.js
+ * onDateClick) and the mobile daily list's "Add task" shortcut, which use the
+ * identical rule for the same picked date.
+ */
+export function combineMonthClickDeadline(clicked, now) {
+    const nowDateOnly = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+    );
+    const isPast = clicked < nowDateOnly;
+    return combineDateAndTime(clicked, isPast ? null : now);
+}
+
+/**
  * Combine the date of datePart with the time of timePart. Uses midnight when timePart is missing.
  */
 export function combineDateAndTime(datePart, timePart) {

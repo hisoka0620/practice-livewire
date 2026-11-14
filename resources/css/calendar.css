@@ -40,8 +40,8 @@
         /* Sized by the grid itself: the FullCalendar height option is "auto"
            here (getCalendarHeight), so the container must not force a height.
            With the calibrated 104px day-frame minimum below, all six week rows
-           end up equal even when a week holds event chips and a "+N more" row
-           — stretching the old fixed 520-640px container instead compensated
+           end up equal even when a week holds event dot rows and a "+N more"
+           row — stretching the old fixed 520-640px container instead compensated
            around content rows (event weeks ~104px vs empty weeks ~76px). Rows
            need ~700px of page, so short phones scroll the page (accepted);
            the in-calendar scroll stays at zero. */
@@ -49,52 +49,65 @@
     }
 
     /* Uniform-row calibration. Measured mobile content floor (day number 32px
-       + two chips + the "+N more" row — the numeric dayMaxEvents cap 2 in
-       calendar/options.js, which must stay numeric there because the fit-based
-       limit cannot fold inside the "auto" height month grid) is ~90px at 390px
-       with headless Chromium fonts; 104px adds ~14px headroom for real-device
-       font metrics. Keeping the minimum close to that floor fills a full cell
-       almost edge to edge: the previously visible ~31px strip below "+N more"
-       shrinks to the ~14px headroom. */
+       + up to three dot rows + the "+N more" row — the numeric dayMaxEvents
+       cap MOBILE_DOT_MAX_EVENTS = 3 in calendar/options.js, which must stay
+       numeric there because the fit-based limit cannot fold inside the "auto"
+       height month grid) is well under 90px at 390px with headless Chromium
+       fonts; 104px keeps real-device headroom for font metrics. Keeping the
+       minimum close to that floor fills a full cell almost edge to edge
+       instead of leaving a visible strip below "+N more". */
     #task-calendar .fc-daygrid-day-frame {
         min-height: 104px;
     }
 
-    #task-calendar .fc-daygrid-event .fc-custom-event {
-        align-items: center;
+    /* Mobile month view renders one priority dot per event (the dot branch
+       of eventContent in calendar/options.js): up to MOBILE_DOT_MAX_EVENTS
+       (3) dot rows + the "+N more" row per day. The dot markup reuses the
+       chip's time/title nodes inside .fc-dot-event-text so the "+N more"
+       popover keeps readable rows; day cells hide that wrapper (the mobile
+       daily task list under the grid carries the details). */
+    #task-calendar .fc-daygrid-day .fc-daygrid-event.fc-event {
+        /* Beats FullCalendar's inline background/border (written from the
+           event's status color prop) and the neutral chip fill — only
+           !important can override an inline style (pre-approved pattern) */
+        background: transparent !important;
+        border-color: transparent !important;
+        border-radius: 0;
         display: flex;
-        gap: 0.125rem;
-        white-space: nowrap;
+        align-items: center;
+        justify-content: center;
+        height: 14px;
+        margin: 0;
+        padding: 0;
+        border-width: 0;
+        box-shadow: none;
     }
 
-    #task-calendar .fc-daygrid-event .fc-event-time {
+    #task-calendar .fc-daygrid-day .fc-dot-event {
+        align-items: center;
+        display: flex;
+        justify-content: center;
+        gap: 0.375rem;
+        height: 100%;
+    }
+
+    /* The dot size applies in day cells and in the "+N more" popover rows
+       alike (the popover un-hides the same dot markup) */
+    #task-calendar .fc-priority-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 9999px;
+        flex-shrink: 0;
+    }
+
+    #task-calendar .fc-daygrid-day .fc-dot-event-text {
         display: none;
     }
 
-    #task-calendar .fc-daygrid-event .fc-event-content {
-        display: block;
-        flex: 1 1 0%;
-        min-width: 0;
-        width: auto;
-    }
-
-    #task-calendar .fc-daygrid-event .fc-event-title {
-        display: block;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        line-height: 1.1;
-    }
-
-    #task-calendar .fc-popover .fc-daygrid-event .fc-custom-event {
-        display: flex;
-        align-items: center;
-    }
-
-    #task-calendar .fc-popover .fc-daygrid-event .fc-event-content {
-        flex: 1;
-        min-width: 0;
-        width: auto;
+    /* A completed task's dot dims instead of graying (the priority color
+       stays readable, same trade as the chip's band) */
+    #task-calendar .fc-daygrid-day .fc-dot-event.fc-event-completed {
+        opacity: 0.45;
     }
 
     #task-calendar .fc-popover {
@@ -117,27 +130,41 @@
         max-height: min(60vh, 360px);
         overflow-y: auto;
     }
-}
 
-/* Narrowest screens: with a cell width of about 40-50px, showing a 24px action
-   button side by side with the title nearly erases the title area, and browser
-   tap correction absorbs taps onto the adjacent button, so restore the usual
-   "band + title / tap → modal" behavior. The (+N more) popover keeps enough
-   row width to keep showing the ⋮ (for mouse users — touch hides the ⋮
-   everywhere through the coarse-pointer rule further down). */
-@media (max-width: 479px) {
-    #task-calendar
-        .fc-daygrid-day
-        .fc-daygrid-event
-        .fc-event-actions-trigger {
-        display: none;
+    /* The "+N more" popover (mobile month view) un-hides the dot rows' time
+       and title nodes so hidden events stay readable there */
+    #task-calendar .fc-popover .fc-dot-event {
+        align-items: center;
+        display: flex;
+        gap: 0.375rem;
+        padding: 0.25rem 0.375rem;
     }
 
-    #task-calendar
-        .fc-popover
-        .fc-daygrid-event
-        .fc-event-actions-trigger {
+    #task-calendar .fc-popover .fc-dot-event .fc-dot-event-text {
+        align-items: center;
         display: flex;
+        flex: 1 1 auto;
+        gap: 0.375rem;
+        min-width: 0;
+    }
+
+    #task-calendar .fc-popover .fc-dot-event .fc-event-time {
+        color: #cbd5e1;
+        flex-shrink: 0;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    #task-calendar .fc-popover .fc-dot-event .fc-event-title {
+        color: var(--fc-event-text, #ffffff);
+        flex: 1 1 auto;
+        font-size: 0.85rem;
+        font-weight: 600;
+        line-height: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
@@ -233,11 +260,11 @@
 }
 
 /* Touch devices have no ⋮ trigger anywhere (day cells, week lanes, and the
-   "+N more" popover): a tap on the chip opens the action menu instead
-   (calendar.js routes event taps through the shared touch rule below),
-   whose Edit / Mark as Complete / Delete items replace the trigger. Must
-   sit after the 479px popover exception above (same specificity, order
-   decides) so the popover row stays hidden on touch too. */
+   "+N more" popover): a tap on the chip (or the mobile priority dot) opens
+   the action menu instead (calendar.js routes event taps through the shared
+   touch rule below), whose Edit / Mark as Complete / Delete items replace
+   the trigger. Mobile month cells render dot markup without a trigger at
+   all; the touch rule keeps the week lanes and desktop-width chips safe. */
 @media (hover: none) and (pointer: coarse) {
     #task-calendar .fc-event .fc-event-actions-trigger,
     #task-calendar .fc-popover .fc-daygrid-event .fc-event-actions-trigger {
@@ -367,13 +394,17 @@
 }
 
 /* A completed task fades out: muted text and a strikethrough title (the
-   priority band keeps its color so the priority mapping stays readable) */
+   priority band/dot keeps its color so the priority mapping stays readable).
+   The dot's day-cell copy is display:none (calendar.css mobile block); this
+   rule is what the "+N more" popover's completed rows pick up. */
 #task-calendar .fc-custom-event.fc-event-completed .fc-event-time,
-#task-calendar .fc-custom-event.fc-event-completed .fc-event-title {
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-title,
+#task-calendar .fc-dot-event.fc-event-completed .fc-event-title {
     color: #94a3b8;
 }
 
-#task-calendar .fc-custom-event.fc-event-completed .fc-event-title {
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-title,
+#task-calendar .fc-dot-event.fc-event-completed .fc-event-title {
     text-decoration: line-through;
 }
 

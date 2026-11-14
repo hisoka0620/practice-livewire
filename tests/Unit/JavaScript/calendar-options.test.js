@@ -7,6 +7,7 @@ import {
     getDayHeaderFormat,
     getDayMaxEvents,
     isTouchPointer,
+    MOBILE_DOT_MAX_EVENTS,
     TOUCH_POINTER_MEDIA_QUERY,
 } from "../../../resources/js/calendar/options.js";
 
@@ -36,6 +37,12 @@ test("caps month events on narrow or short screens", () => {
     assert.equal(getDayMaxEvents(640, 640), 2);
     assert.equal(getDayMaxEvents(1200, 640), 2);
     assert.equal(getDayMaxEvents(640, 641), true);
+});
+
+// Mobile month view folds at three dot rows + the "+N more" row (applied by
+// calendar.js syncResponsiveView through setOption).
+test("caps the mobile dot view at three dot rows", () => {
+    assert.equal(MOBILE_DOT_MAX_EVENTS, 3);
 });
 
 test("uses auto calendar height only on narrow or short screens", () => {
@@ -627,4 +634,117 @@ test("does not reposition the month view more-link", () => {
     assert.equal(el.style.top, "550px");
     assert.equal(el.style.bottom, "530px");
     assert.equal(el.style.position, "");
+});
+
+// Mobile month view renders one priority dot per event. The dot markup must
+// stay an { html: ... } object (string content is escaped text) and must
+// reuse the chip's time/title node classes so the "+N more" popover keeps
+// readable rows (calendar.css hides the wrapper in day cells, un-hides it
+// in the popover). The getter is read per render so a resize re-renders
+// without rebuilding the options object.
+test("renders the mobile month view as priority dots", () => {
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+        isMobileEventRendering: () => true,
+    });
+
+    const content = invoke(options.eventContent, {
+        event: {
+            title: "<Task>",
+            extendedProps: {
+                deadline: "2026-10-01T15:30:00.000Z",
+                priority: "high",
+            },
+        },
+    });
+
+    assert.equal(typeof content, "object");
+    assert.match(content.html, /class="fc-dot-event"/);
+    assert.match(
+        content.html,
+        /<span\s+class="fc-priority-dot"\s+style="background:#ef4444;"\s+><\/span>/,
+    );
+    // The popover-visible nodes keep the chip's class contract
+    assert.match(content.html, /class="fc-event-title">&lt;Task&gt;<\/span\s*>/);
+    assert.match(
+        content.html,
+        /class="fc-event-time"><span class="fc-event-time-value">8:30<\/span><span class="fc-event-time-meridiem"> am<\/span>/,
+    );
+
+    // Status and completed tags ride the dot root like on the chip root
+    const completed = invoke(options.eventContent, {
+        event: {
+            title: "Done",
+            extendedProps: {
+                deadline: "2026-10-01T15:30:00.000Z",
+                priority: "medium",
+                status: "overdue",
+                completed: true,
+            },
+        },
+    }).html;
+    assert.match(completed, /class="fc-dot-event fc-status--overdue fc-event-completed"/);
+
+    // No deadline renders an empty time node instead of "Invalid Date"
+    const noDeadline = invoke(options.eventContent, {
+        event: {
+            title: "No deadline",
+            extendedProps: { deadline: null, priority: "low" },
+        },
+    }).html;
+    assert.match(noDeadline, /class="fc-event-time"><\/span/);
+});
+
+// The getter decides per event render: without it (desktop month view) the
+// chip markup is unchanged — pins the branch against silently flipping the
+// desktop rendering.
+test("keeps the desktop month chips when the mobile getter is absent", () => {
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    });
+
+    const content = invoke(options.eventContent, {
+        event: {
+            title: "Task",
+            extendedProps: {
+                deadline: "2026-10-01T15:30:00.000Z",
+                priority: "high",
+            },
+        },
+    });
+
+    assert.match(content.html, /class="fc-custom-event"/);
+    assert.match(content.html, /fc-priority-band/);
+    assert.doesNotMatch(content.html, /fc-dot-event/);
+
+    // A getter returning false keeps the chips as well (mouse user ≤ 639px)
+    const mouseOptions = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+        isMobileEventRendering: () => false,
+    });
+    const mouseContent = invoke(mouseOptions.eventContent, {
+        event: {
+            title: "Task",
+            extendedProps: {
+                deadline: "2026-10-01T15:30:00.000Z",
+                priority: "high",
+            },
+        },
+    });
+    assert.match(mouseContent.html, /class="fc-custom-event"/);
 });
