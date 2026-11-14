@@ -40,20 +40,23 @@ them.
 
 ## A. Month view "+N more" label (container-query boundary)
 
-The label visibility is driven by a container query on the link's row
-wrapper (`.fc-daygrid-day-bottom`): hidden while the row is under 65px
-(the widest realistic label, "+99 more", measures ≈63.5px), visible above.
-On a month grid the row is (viewport − chrome) / 7 − 5, so the boundary
-sits near a 528px viewport.
+Mobile (≤ 639px) month cells render priority dots (max 3 dot rows per
+cell, `MOBILE_DOT_MAX_EVENTS`), so a "+N more" link exists whenever a day
+holds 4+ events. Above 639px the fit-based fold (`true`) applies and chips
+render as before. The label visibility is driven by a container query on
+the link's row wrapper (`.fc-daygrid-day-bottom`): hidden while the row is
+under 65px (the widest realistic label, "+99 more", measures ≈63.5px),
+visible above. On a month grid the row is (viewport − chrome) / 7 − 5, so
+the boundary sits near a 528px viewport.
 
-- [ ] **A1. Portrait (390px)** — the more-link shows "+N" only (no
-      " more" suffix) and does not bleed into the adjacent cell.
+- [ ] **A1. Portrait (390px)** — the day shows 3 dots + a "+N" link (no
+      " more" suffix) and neither bleeds into the adjacent cell.
 - [ ] **A2. Rotate to landscape (844px)** — the label switches to the
       full "+N more" form (rotation crosses the ≈528px boundary).
 - [ ] **A3. Rotate back to portrait** — the label returns to "+N" only
       (the container query re-evaluates in both directions).
-- [ ] **A4. Tap the "+N" link** — the popover opens and every folded
-      event is reachable.
+- [ ] **A4. Tap the "+N" link** — the popover opens; every folded event
+      is reachable and its row shows the priority dot + time + title.
 - [ ] **A5. iPad (768px)** — the full label renders and stays inside its
       cell (this is the real-font check of the 65px threshold).
 
@@ -133,10 +136,11 @@ sits near a 528px viewport.
 
 ## F. Command bar and filter popover
 
-The command bar is a fixed grid per breakpoint (not flex-wrap):
-row 1 = period title, row 2 = navigation + view toggle, row 3 = date
-picker + filter; it collapses to two rows from 768px and one row from
-1440px (calendar-wide).
+The command bar is a fixed grid per breakpoint (not flex-wrap): row 1 =
+period title, row 2 = navigation + view toggle, row 3 = date picker +
+filter. Below 640px it becomes a two-row bar (row 1 = prev / title / next,
+row 2 = Today + date picker + icon-only Filter), collapsing to two rows
+again from 768px and one row from 1440px (calendar-wide).
 
 - [ ] **F1. Tablet command bar (768px–1439px)** — the period title
       ("October 2026" in month view, the week's range in week view) is on
@@ -148,12 +152,18 @@ picker + filter; it collapses to two rows from 768px and one row from
 - [ ] **F2. Wide command bar (1440px and wider)** — the one-row layout is
       retained, with the period title centered on the whole bar width and
       all controls naturally aligned without overlap.
-- [x] **F3. Mobile command bar (below 768px)** — the three-row layout is
-      stable at 320px and 390px: title on top, prev/next/Today with the
-      view toggle in the second row (Today's label never truncates), date
-      picker with the icon-only Filter button in the third row. The title
-      shows the displayed period in full, wrapping if needed rather than
-      truncating, and Filter's funnel icon is still large enough to tap.
+- [x] **F3. Mobile command bar (below 640px)** — the two-row layout is
+      stable at 320px and 390px: row 1 holds previous / the period title /
+      next (the title centers inside its middle column between the
+      prev/next flanks), row 2 holds Today, the date picker, and the
+      icon-only Filter button. The title shows the displayed period in
+      full, wrapping if needed rather than truncating, and Filter's funnel
+      icon is still large enough to tap.
+- [x] **F3b. Tablet three-row bar (640–767px)** — the classic layout is
+      retained between the mobile two-row bar and the 768px two-row bar:
+      title on top, prev/next/Today with the view toggle in the second
+      row, date picker + icon-only Filter in the third row. Controls do
+      not overlap at either width edge (640px / 767px).
 - [x] **F4. Filter bottom sheet (below 768px)** — the Filter button opens
       the legend/filters as a bottom sheet pinned to the viewport bottom
       (full width with side margins); it stays inside the viewport at
@@ -186,9 +196,12 @@ matching the ring tones.
       four hues (red / orange / blue / gray) stay apart from each other
       and from the priority band's bright red/amber/blue on the same
       chip when viewed next to one another.
-- [ ] **G2. Month view ring** — the ring only recolors the existing 1px
-      border (no layout shift vs. the neutral slate border); chips in
-      the "+N more" popover carry the ring too.
+- [ ] **G2. Month view ring (≥640px)** — the ring only recolors the
+      existing 1px border (no layout shift vs. the neutral slate border);
+      chips in the "+N more" popover carry the ring too. Below 640px month
+      cells render dots without a chip border, so the ring applies only to
+      the popover rows there (their dot keeps the priority color and the
+      completed rows dim instead of graying).
 - [ ] **G3. Legend swatch match** — in the filter sheet, the outlined
       status swatches read as the same deep tones as the chips' rings.
 - [ ] **G4. Completed chips** — a completed task shows the gray ring
@@ -208,17 +221,20 @@ at one height. Those devices scroll the page — never the calendar body.
 
 The narrow-mobile minimum is 104px; short-but-wide screens (landscape
 phones, e.g. 844x390) keep the base 120px minimum because they render the
-event time label, which lifts the content floor to ~115px. Real-device
-checks therefore also cover that a full dense cell sits almost edge to
-edge — the "+N more" strip below is barely noticeable (~16px portrait,
-~22px landscape; previously ~31px everywhere).
+event time label, which lifts the content floor to ~115px. On mobile the
+content floor is now the day number + 3 dot rows + the "+N more" row
+(priority dots replaced chips); the 104px minimum still sits above it, so
+empty and dense weeks share one height. Real-device checks therefore also
+cover that a full dense cell sits almost edge to edge — the "+N more"
+strip below is barely noticeable (~16px portrait, ~22px landscape;
+previously ~31px everywhere).
 
 - [ ] **H1. Uniform week-row heights** — including weeks holding event
-      chips and a "+N more" row next to completely empty weeks: no row is
+      dots and a "+N more" row next to completely empty weeks: no row is
       visibly taller or shorter (the mobile stretch previously left
       event weeks ~104px vs empty weeks ~76px at 390px width).
 - [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
-      events than fit renders two chips + the "+N more" link ending close
+      events than fit renders 3 dot rows + the "+N more" link ending close
       to the cell bottom (~16px strip); on landscape/short screens the
       strip stays similar (~22px after the 120px minimum). Real font
       metrics can add a few px over the headless calibration values.
@@ -258,22 +274,63 @@ unchanged (click-based `dateClick` creation).
       week-grid slot starts a selection only after an intentional hold-and-
       move, and page scrolling still wins for plain scroll gestures.
 
-## J. Touch long-press chip dragging (phones, month view)
+## J. Touch long-press dragging in the month view (phones)
 
-Month chips remain draggable on touch, but activation now requires a
-deliberate long-press hold (`longPressDelay: 400` instead of FullCalendar's
-short default). Scroll gestures that begin on a chip must not turn into
-event drags. The swipe/long-press splitting and the reschedule itself are
-covered by the "touch long-press chip drag" E2E at a desktop-size touch
-viewport (`tests/e2e/calendar-interactions.spec.ts`); phones stay manual
-because the mobile fold instantly overflows the month grid.
+Month events (priority dots below 639px, chips above) remain draggable on
+touch, but activation now requires a deliberate long-press hold
+(`longPressDelay: 400` instead of FullCalendar's short default). Scroll
+gestures that begin on an event must not turn into event drags. The
+swipe/long-press splitting and the reschedule itself are covered by the
+"touch long-press chip drag" E2E at a desktop-size touch viewport
+(`tests/e2e/calendar-interactions.spec.ts`); phones stay manual because
+the mobile fold instantly overflows the month grid.
 
-- [ ] **J1. Flick scroll starting on a chip** — the page scrolls smoothly;
-      the chip is never lifted off its cell mid-scroll and no deadline
-      changes.
-- [ ] **J2. Long-press then move** — holding a chip (~0.4s) then dragging
-      moves it onto another day; dropping saves the rescheduled date and a
-      plain scroll attempt after the hold lifts the chip back.
+- [ ] **J1. Flick scroll starting on a dot/chip** — the page scrolls
+      smoothly; the event is never lifted off its cell mid-scroll and no
+      deadline changes.
+- [ ] **J2. Long-press then move** — holding a dot/chip (~0.4s) then
+      dragging moves it onto another day; dropping saves the rescheduled
+      date and a plain scroll attempt after the hold lifts the event back.
 - [ ] **J3. Reschedule still saves on mobile** — a successful long-press
       drag writes the new date (chips may show server refresh latency;
       no error modal should appear).
+
+## K. Mobile month dots and the selected-day task list (≤ 639px)
+
+The mobile month view replaces chips with one priority dot per event
+(max 3 dot rows per cell + a "+N more" link) and adds a task list panel
+under the grid: the initially selected day (today) is highlighted in the
+grid and its tasks are listed below. Real-device checks cover what
+emulation cannot: dot tap targets with real fingers, highlight legibility
+on the real screen, and the panel's behavior under the dynamic viewport.
+
+- [ ] **K1. Dot tap targets** — each dot is comfortably tappable with a
+      finger; tapping a dot opens the action menu (Edit / Mark as
+      Complete / Delete) at the tap point, and the menu paints above an
+      open "+N more" popover.
+- [ ] **K2. Day-number taps move the selection** — tapping a date number
+      highlights that cell (sky wash) and swaps the list below to that
+      day's tasks; the previously selected cell loses its highlight.
+- [ ] **K3. Initial selection = today** — opening the calendar selects
+      today, lists today's tasks under the grid, and the heading shows
+      the full weekday ("Thursday, Oct 15").
+- [ ] **K4. List ordering** — rows sort by time; same-instant tasks show
+      the higher priority first. Each row shows its priority dot, the
+      time, and the title (wrapping, not truncated).
+- [ ] **K5. Month navigation clears the selection** — prev/next month
+      removes the highlight and shows the hint ("Tap a date to see that
+      day's tasks."); Today returns to the current month and re-selects
+      today.
+- [ ] **K6. Empty day** — a selected day without tasks shows "No tasks
+      for this day." with an "Add task" shortcut that opens the create
+      modal prefilled (past day → 0:00, future day → now).
+- [ ] **K7. List tap opens the task** — tapping a list row opens the
+      task modal; a completed task's title is struck through in the list
+      as on the calendar.
+- [ ] **K8. Panel under the dynamic viewport** — collapsing/expanding
+      the iOS address bar keeps the grid and the list panel usable
+      without overlap; the panel never pushes the "+N more" popover off
+      screen.
+- [ ] **K9. Two-row toolbar during rotation** — rotating portrait ↔
+      landscape across the 639px boundary swaps the two-row bar and the
+      640–767px three-row bar without overlap or clipped labels.
