@@ -22,6 +22,9 @@
             ></div>
         </div>
 
+        {{-- Mobile daily task list for the selected day (≤ 639px) --}}
+        <x-calendar.daily-list />
+
         {{-- Right-click context menu --}}
         <x-calendar.context-menu />
 

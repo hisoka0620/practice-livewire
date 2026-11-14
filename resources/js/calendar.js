@@ -32,6 +32,13 @@ import {
     resolveWeekScrollTime,
     storeCurrentStart,
 } from "./calendar/date-utils";
+import {
+    buildDayTasks,
+    dayKeyToDate,
+    formatDayHeading,
+    formatDayKey,
+    formatMonthKey,
+} from "./calendar/daily-list";
 
 //
 const LOADING_DELAY_MS = 200;
@@ -63,6 +70,10 @@ export default (wire, calendarUserId = null) => ({
     activeView: "dayGridMonth", // Mirrors calendar.view.type so the toolbar's Month/Week toggle can mark the active segment
     periodTitle: "", // Mirrors calendar.view.title for the command bar's period heading
     isMobile: false, // Drives the toolbar's Week toggle (x-show/:disabled) — reactive so Livewire morphs cannot wipe it
+    selectedDay: null, // Local "YYYY-MM-DD" key of the highlighted day in the month grid (the mobile daily list); null = no selection
+    dayTasks: [], // Sorted tasks of selectedDay for the mobile daily list
+    dayHeading: "", // Human label of selectedDay ("Saturday, Oct 3") for the daily list
+    _rawEvents: [], // Last fetched raw events (the daily list filters them client-side)
     contextMenu: {
         visible: false,
         x: 0,
@@ -88,10 +99,16 @@ export default (wire, calendarUserId = null) => ({
         // week the user was browsing instead of always anchoring on today
         this._calendarUserId = calendarUserId ?? null;
         this._initialDate = readStoredCurrentStart(this._calendarUserId);
+        // The daily list opens with today selected (month navigation clears
+        // it, see onDatesSet — a restored period on another month drops it).
+        this.selectedDay = formatDayKey(new Date());
         // Fires every time the calendarEvents property is updated
         wire.on("calendarEventsUpdated", (payload) => {
             if (!this.calendar) return;
             const rawEvents = payload?.events ?? payload ?? [];
+            // Keep the raw events for the mobile daily list (client-side
+            // filtering by the selected day)
+            this._rawEvents = rawEvents;
             // Process events according to the current view
             const events = processEventsByView(
                 rawEvents,
@@ -100,6 +117,7 @@ export default (wire, calendarUserId = null) => ({
             this.calendar.removeAllEventSources();
             this.calendar.addEventSource(events);
             this.toggleNoEventsMessage(events.length === 0);
+            this.refreshDayTasks();
         });
 
         // Detect this component's communication (property updates, method calls)
@@ -280,6 +298,15 @@ export default (wire, calendarUserId = null) => ({
 
                     const clicked = info.date;
 
+                    // Mobile month view: a day tap selects it for the daily
+                    // list instead of opening the create modal — creation is
+                    // the daily list's "Add task" shortcut
+                    // (openCreateForSelectedDay) with the same prefill rule.
+                    if (this.isMobile) {
+                        this.selectDay(formatDayKey(clicked));
+                        return;
+                    }
+
                     const deadline = combineMonthClickDeadline(
                         clicked,
                         new Date(),
@@ -330,6 +357,20 @@ export default (wire, calendarUserId = null) => ({
                     // observers and the overlay attach point to the latest state
                     this.observeCalendarLayout();
                     this.attachOverlayToHarness();
+                    // Month navigation clears the daily-list selection unless
+                    // the selected day is still visible in the new period
+                    // (covers prev/next, the picker jump, and the restored
+                    // period on the first datesSet — today's selection only
+                    // survives when today is actually on screen).
+                    const monthKey = formatMonthKey(info.view.currentStart);
+                    if (
+                        this.selectedDay &&
+                        !this.selectedDay.startsWith(monthKey)
+                    ) {
+                        this.selectedDay = null;
+                        this.refreshDayTasks();
+                    }
+                    this.applySelectedDayHighlight();
                     if (viewType === "timeGridWeek") {
                         // Keep some schedule above the now indicator when
                         // entering (or navigating) a week
@@ -451,9 +492,89 @@ export default (wire, calendarUserId = null) => ({
     },
     goToday() {
         this.calendar?.today();
+        // Returning to the current month re-selects today for the daily list
+        // (datesSet keeps it — the month contains today)
+        this.selectedDay = formatDayKey(new Date());
+        this.refreshDayTasks();
+        this.applySelectedDayHighlight();
     },
     changeView(viewType) {
         this.calendar?.changeView(viewType);
+    },
+
+    /**
+     * Select a day for the mobile daily task list and highlight its cell.
+     * @param {string} dayKey - Local "YYYY-MM-DD" (formatDayKey output)
+     */
+    selectDay(dayKey) {
+        if (!dayKeyToDate(dayKey)) return;
+        this.selectedDay = dayKey;
+        this.refreshDayTasks();
+        this.applySelectedDayHighlight();
+    },
+
+    /** Rebuild the daily list rows from the fetched events. */
+    refreshDayTasks() {
+        this.dayTasks = this.selectedDay
+            ? buildDayTasks(this._rawEvents, this.selectedDay, this.userTimeZone)
+            : [];
+        this.dayHeading = this.selectedDay
+            ? formatDayHeading(this.selectedDay)
+            : "";
+    },
+
+    /**
+     * Mirror selectedDay onto the month grid's day cells (.fc-day-selected).
+     * Called after every FullCalendar DOM rebuild (datesSet) and on selection
+     * changes; the cells live inside the wire:ignore'd container, so plain
+     * class toggles survive Livewire morphs.
+     */
+    applySelectedDayHighlight() {
+        // A singleton page element (not this.$el): this method runs both from
+        // FullCalendar callbacks (datesSet/dateClick closures) and from
+        // x-on handlers, where Alpine's $el resolves to the handler's own
+        // element (e.g. the Today button), not the component root.
+        const calendarEl = document.getElementById("task-calendar");
+        if (!calendarEl) return;
+
+        for (const cell of calendarEl.querySelectorAll(
+            ".fc-daygrid-day.fc-day-selected",
+        )) {
+            cell.classList.remove("fc-day-selected");
+        }
+        if (!this.selectedDay) return;
+
+        const cell = calendarEl.querySelector(
+            `.fc-daygrid-day[data-date="${this.selectedDay}"]`,
+        );
+        cell?.classList.add("fc-day-selected");
+    },
+
+    /**
+     * Open the task create modal prefilled with the selected day (the daily
+     * list's empty state). Same prefill rule as the desktop date click: past
+     * dates anchor at midnight, today or later keeps the current time.
+     */
+    openCreateForSelectedDay() {
+        if (!this.selectedDay) return;
+        const clicked = dayKeyToDate(this.selectedDay);
+        if (!clicked) return;
+        const deadline = combineMonthClickDeadline(clicked, new Date());
+        wire.$dispatchTo("task-modal", "open-task-modal", {
+            taskId: null, // When null, task-modal treats it as create mode
+            prefillDeadline: formatForServer(deadline),
+        });
+    },
+
+    /**
+     * Open the task modal for a daily list row's task.
+     * @param {string | number | null | undefined} taskId
+     */
+    openTaskFromDayList(taskId) {
+        if (!taskId) return;
+        wire.$dispatchTo("task-modal", "open-task-modal", {
+            taskId: Number(taskId),
+        });
     },
 
     removeCalendarMouseDownListener() {
