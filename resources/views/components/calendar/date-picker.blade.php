@@ -1,9 +1,10 @@
 <div
     wire:ignore
     data-calendar-date-picker
-    {{-- Grid placement: row 3 left on mobile, row 2 next to the nav group
+    {{-- Grid placement: ≤ 639px the middle slot of row 2 (today / picker /
+         filter), row 3 left on the 640–767px bar, row 2 next to the nav group
          from md up, single row with the nav group in the calendar-wide bar. --}}
-    class="col-start-1 row-start-3 md:col-start-2 md:row-start-2 calendar-wide:col-start-2 calendar-wide:row-start-1 flex min-w-0 w-fit shrink-0 items-center gap-1 rounded-lg border border-zinc-700/70 bg-zinc-900/90 px-1.5 py-2 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 md:h-9 md:gap-1 md:py-1"
+    class="col-start-1 row-start-3 max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-start md:col-start-2 md:row-start-2 calendar-wide:col-start-2 calendar-wide:row-start-1 flex min-w-0 w-fit shrink-0 items-center gap-1 rounded-lg border border-zinc-700/70 bg-zinc-900/90 px-1.5 py-2 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 md:h-9 md:gap-1 md:py-1"
 >
     <flux:icon
         name="calendar-days"

@@ -119,6 +119,28 @@ test("keeps calendar controls usable across viewport widths", async ({
             const filterButton = controls.querySelector(
                 "[data-calendar-filter-toggle]",
             );
+            // The middle grid column's bounds (≤ 639px the bar is a 3-column
+            // grid; the title centers inside the middle column, whose edges
+            // — not the flanking buttons — are the symmetric reference,
+            // because the side columns' widths differ (Today is wider than
+            // the filter icon))
+            const controlStyle = getComputedStyle(controls);
+            const middleColumnBounds = (() => {
+                const tracks = controlStyle.gridTemplateColumns
+                    .split(" ")
+                    .map(Number.parseFloat);
+                if (tracks.length !== 3) {
+                    return null;
+                }
+                const left =
+                    controlsBounds.left +
+                    controls.clientLeft +
+                    Number.parseFloat(controlStyle.paddingLeft) +
+                    tracks[0] +
+                    Number.parseFloat(controlStyle.columnGap);
+                const width = tracks[1];
+                return { left, right: left + width };
+            })();
 
             // The title mirrors calendar.view.title; below md the nav group
             // and the picker (and the toggle and the filter) stack in
@@ -141,10 +163,16 @@ test("keeps calendar controls usable across viewport widths", async ({
                 viewportWidth: window.innerWidth,
                 gridColumns: getComputedStyle(controls).gridTemplateColumns,
                 titleGridRow: gridRow(title),
-                // Nav group and view toggle group are the grid items up top;
-                // picker and filter own their grid slots on mobile
+                // Per-control rows: ≤ 639px the nav wrapper dissolves with
+                // display:contents so its buttons carry their own grid slots
+                prevGridRow: gridRow(leftControls[0]),
+                nextGridRow: gridRow(leftControls[1]),
+                todayGridRow: gridRow(leftControls[2]),
                 navGridRow: gridRow(leftControls[0].parentElement),
                 toggleGridRow: gridRow(rightControls[0].parentElement),
+                toggleDisplay: getComputedStyle(
+                    rightControls[0].parentElement,
+                ).display,
                 pickerGridRow: gridRow(leftControls[3]),
                 filterGridRow: gridRow(rightControls[2].parentElement),
                 filterLabelDisplay: getComputedStyle(
@@ -157,12 +185,25 @@ test("keeps calendar controls usable across viewport widths", async ({
                 leftOrderIsPreserved: orderWithinRowsPreserved(leftControls),
                 rightOrderIsPreserved:
                     orderWithinRowsPreserved(rightControls),
+                titleBounds,
+                prevBounds: bounds(leftControls[0]),
+                nextBounds: bounds(leftControls[1]),
                 titleCentered:
                     Math.abs(
                         (titleBounds.left + titleBounds.right) / 2 -
                             (controlsBounds.left + controlsBounds.right) / 2,
                     ) <= 1,
-                titleTop: titleBounds.top,
+                titleCenteredBetweenFlanks:
+                    middleColumnBounds !== null &&
+                    Math.abs(
+                        (titleBounds.left + titleBounds.right) / 2 -
+                            (middleColumnBounds.left +
+                                middleColumnBounds.right) /
+                                2,
+                    ) <= 1,
+                titleFlanked:
+                    titleBounds.left >= bounds(leftControls[0]).right - 1 &&
+                    titleBounds.right <= bounds(leftControls[1]).left + 1,
                 gridColumnCount: getComputedStyle(controls)
                     .gridTemplateColumns.split(" ").length,
                 controlHeights: [
@@ -183,9 +224,15 @@ test("keeps calendar controls usable across viewport widths", async ({
 
         expect(toolbar.leftOrderIsPreserved).toBe(true);
         expect(toolbar.rightOrderIsPreserved).toBe(true);
-        expect(toolbar.titleCentered).toBe(true);
         expect(toolbar.titleGridRow).toBe("1");
-        expect(toolbar.gridColumnCount).toBe(5);
+        // The title centers on the full bar only when it spans all five
+        // columns; ≤ 639px it centers inside the middle column between the
+        // prev/next flanks instead (grid columns are shared across rows, so
+        // the middle column's center is not the bar's center there).
+        if (width >= 640) {
+            expect(toolbar.gridColumnCount).toBe(5);
+            expect(toolbar.titleCentered).toBe(true);
+        }
         if (width >= 1440) {
             expect(toolbar.navGridRow).toBe("1");
             expect(toolbar.toggleGridRow).toBe("1");
@@ -211,12 +258,30 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
                 parseFloat(toolbar.actionFontSizes[0]),
             );
+        } else if (width <= 639) {
+            // Mobile two-row bar: the nav wrapper dissolves with
+            // display:contents, so its buttons own their grid slots and the
+            // wrapper itself carries no meaningful row.
+            expect(toolbar.gridColumnCount).toBe(3);
+            expect(toolbar.prevGridRow).toBe("1");
+            expect(toolbar.nextGridRow).toBe("1");
+            expect(toolbar.todayGridRow).toBe("2");
+            expect(toolbar.toggleGridRow).toBe("2");
+            // The Month/Week toggle is hidden (mobile is always month view)
+            expect(toolbar.toggleDisplay).toBe("none");
+            expect(toolbar.pickerGridRow).toBe("2");
+            expect(toolbar.filterGridRow).toBe("2");
+            // Filter is icon-only below md
+            expect(toolbar.filterLabelDisplay).toBe("none");
+            // The title sits between the prev/next flanks on row 1
+            expect(toolbar.titleFlanked).toBe(true);
+            expect(toolbar.titleCenteredBetweenFlanks).toBe(true);
         } else {
+            // 640–767px keeps the classic three-row bar
             expect(toolbar.navGridRow).toBe("2");
             expect(toolbar.toggleGridRow).toBe("2");
             expect(toolbar.pickerGridRow).toBe("3");
             expect(toolbar.filterGridRow).toBe("3");
-            // Filter is icon-only below md
             expect(toolbar.filterLabelDisplay).toBe("none");
         }
     }
@@ -304,7 +369,11 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
             fullPage: true,
         });
 
-        await event.locator(".fc-event-title").click();
+        // Mobile month view renders the priority dot markup (the title node
+        // is display:none inside the cell), so tap the event anchor itself —
+        // it carries the fc-daygrid-event class, its tap routes to the task
+        // modal, and the hidden title nodes keep it matched by hasText.
+        await event.click();
         const editDialog = page.getByRole("dialog");
         await expect(editDialog.getByLabel("Title")).toHaveValue(
             "Timezone boundary task",
