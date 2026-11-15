@@ -18,8 +18,7 @@
 
     {{-- Notification Banner --}}
     <livewire:push-notification-banner />
-    {{-- Modal --}}
-    <livewire:task-modal />
+    {{-- The task modal is mounted once in the app shell layout. --}}
 
     {{-- ================= Header ================= --}}
     <div
