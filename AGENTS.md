@@ -13,8 +13,15 @@ Personal Todo application with calendar view & web push notifications.
 ## Requirements Source of Truth
 
 - **`docs/requirements.md`** is the authoritative source for functional, screen, and non-functional requirements and the acceptance criteria (§6).
-- Screen appearance follows the Stitch designs; where a design conflicts with the requirements doc, the doc wins.
 - Do not duplicate requirement details into AGENTS.md files — reference the doc's section numbers instead (each nested `AGENTS.md` points to its relevant sections).
+
+## Design References
+
+- `docs/design/DESIGN.md` documents the design system the app already uses. It is the source of truth for colors, typography, radius, and component styles.
+- `docs/design/screenshot/*.png` (Stitch screenshots) are references for layout, structure, and proportions only. When a screenshot's colors or fonts differ from `DESIGN.md`, follow `DESIGN.md`.
+- Read only the files for the screen being implemented. Do not read `docs/design/stitch/*.html` unless asked.
+- Never copy Stitch HTML or its Tailwind config. Recreate the design with Flux UI components and the project's Tailwind 4 setup.
+- After implementing, compare the result with the screenshot at 320px, 768px, and 1440px.
 
 ---
 
@@ -22,6 +29,7 @@ Personal Todo application with calendar view & web push notifications.
 
 - **Do not read heavy or generated files:** Avoid reading `/vendor/`, `/node_modules/`, `/storage/`, `/public/build/`, build outputs, or SQLite database files (`*.sqlite`) to save context and tokens.
 - **Targeted search only:** When searching for files, narrow down to specific layers (e.g., `app/Application/Tasks/`, `app/Livewire/`, `resources/js/`) instead of scanning the entire repository.
+- **Design docs scope:** Read only the design files for the screen being implemented; do not read `docs/design/stitch/*.html` unless asked (see Design References).
 
 ---
 

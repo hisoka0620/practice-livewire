@@ -7,6 +7,8 @@ commits, safety) live in the root `AGENTS.md`.
 
 - `docs/requirements.md` §4.3 (priority/overdue colors) and §5 (320–1440px
   responsive support) are the source of truth for styling constraints.
+- `docs/design/DESIGN.md` is the source of truth for colors, typography,
+  radius, and component styles (see root `AGENTS.md`, Design References).
 
 ## Structure
 

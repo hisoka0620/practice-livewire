@@ -7,6 +7,8 @@ Rules for Blade templates under `resources/views/`. Cross-cutting rules
 
 - `docs/requirements.md` §4 (screens & display rules) and §5 (all on-screen
   text in English) are the source of truth for screen structure.
+- `docs/design/DESIGN.md` is the source of truth for colors, typography,
+  radius, and component styles (see root `AGENTS.md`, Design References).
 
 ## Flux UI 2
 
