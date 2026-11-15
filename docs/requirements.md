@@ -1,17 +1,17 @@
 # TODO App Requirements (MVP)
 
-Version: 0.3 / Updated: 2026-11-15
+Version: 0.4 / Updated: 2026-11-15
 
 ## 1. Overview
 
 - **Purpose**: Organize the implemented features as requirements and complete the app as an MVP.
 - **Audience**: A web app (Laravel 12 / Livewire) where logged-in users manage their own tasks.
-- **Relation to the designs**: Screen appearance follows the designs created in Stitch. Where a design conflicts with this document, this document wins.
+- **Relation to the designs**: Screen appearance follows the designs created in Stitch. Where a design conflicts with this document, this document wins. The Stitch designs are dark-theme only; the light theme uses the same layout with different colors.
 - **Definition of done**: All items in "6. Acceptance Criteria" are satisfied.
 
 ## 2. Functional Requirements
 
-All features are already implemented. Screens must be adjusted to match section 4.
+All features except theme switching (section 5) are already implemented. Screens must be adjusted to match section 4.
 
 | ID | Feature | Requirement |
 |---|---|---|
@@ -21,7 +21,7 @@ All features are already implemented. Screens must be adjusted to match section 
 | F-04 | Filters | Tasks can be filtered by status and priority. |
 | F-05 | Sorting | Tasks can be sorted by deadline and created date. |
 | F-06 | List view | Tasks are shown as a list. An empty state is shown when there are no tasks. |
-| F-07 | Calendar view | Deadlines can be viewed in a month view and a week view. All-day tasks appear in the all-day slot; tasks with a time appear in the time grid. |
+| F-07 | Calendar view | Deadlines can be viewed in a month view and a week view. All-day tasks appear in the all-day slot in both the month and week views; tasks with a time appear in the time grid. |
 | F-08 | Priority | Three levels can be set: Low / Medium / High. |
 | F-09 | Status | Three values: To do / In progress / Done (see section 3). |
 | F-10 | Deadline | A date and time can be set. A task can also be treated as an all-day task. |
@@ -90,7 +90,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 - **Time format**: Use the "10:00 AM" format everywhere.
 - **First day of the week**: Monday.
 - **Public holidays**: Not shown in the MVP.
-- **Priority colors**: High is orange, medium is blue, low is gray. Red is reserved for overdue and is not used for anything else (for example, do not color Sunday dates red).
+- **Priority colors**: High is orange, medium is blue, low is gray. In displays of task priority, status, and deadlines, red is reserved for overdue and is not used for anything else (for example, do not color Sunday dates red). Red may be used for destructive actions and failures, such as delete buttons and error messages.
 - **Overdue display**: Shown in red. On Tasks: a red deadline and the word "Overdue". On the Calendar: a red ring on the dot and a red title. Do not add a warning icon to the day cell.
 - **Where summaries live**: Counts and other summaries belong to the Dashboard. Do not duplicate them on Tasks or the Calendar.
 
@@ -152,6 +152,15 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - On desktop and tablet, the month view fits the whole calendar in the viewport height. Divide the height below the header evenly by the number of week rows so that all cells have the same height.
 - Set a minimum cell height for short viewports. When the height falls below it, allow the whole page to scroll. In the month view, do not create a second scroll area inside the calendar.
 - The week view is tall because of its time axis, so scrolling inside the calendar is allowed. Keep the toolbar fixed.
+- In the week view, show all-day tasks in an all-day slot above the time axis.
+
+**Implemented extra features (keep them)**
+
+- An event can be dragged to change its deadline (on touch, a long press of about 0.4 seconds starts the drag).
+- Right-clicking an event opens a context menu (including delete).
+- In the week view, dragging across a time range opens the create modal with that time as the deadline.
+- Hovering an event shows a tooltip (title, deadline, priority, status). It is not shown on touch devices.
+- A task that is due soon is shown with an amber border and time badge, and a task in progress is shown with a light-blue border. Both appear in the legend. The "due soon" threshold follows the implementation.
 
 **Mobile day list**
 
@@ -185,6 +194,14 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - Do not notify for completed tasks or tasks without a deadline.
 - Notification timing is deferred (see section 8).
 
+### Theme
+
+- The app supports three modes: System (follows the OS setting), Light, and Dark. The mode is switched in the existing "Appearance" setting.
+- The default is System. The selection is saved and applied on later visits.
+- Every screen (including the Calendar, the date picker, modals, and toasts) must work in both light and dark.
+- Priority colors and the overdue red must stay distinguishable in both themes.
+- Colors are defined as design tokens for both themes in `docs/design/DESIGN.md`.
+
 ### Display language
 
 - All text shown on screen is English. This includes buttons, labels, messages, and date and time formats.
@@ -210,7 +227,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - [ ] The overdue banner shows on Tasks only when at least one task is overdue, and never on the Calendar.
 - [ ] The add button is labeled "Add task" and is in the header of every screen.
 - [ ] Times use the "10:00 AM" format and weeks start on Monday.
-- [ ] Priority colors never use red, and only overdue is shown in red.
+- [ ] In displays of priority, status, and deadlines, red is used only for overdue (delete and error UI excepted).
 
 **Calendar**
 
@@ -219,11 +236,18 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - [ ] Completed tasks are dimmed, days of the previous and next month are dimmed, and overdue tasks show a red ring on the dot.
 - [ ] On mobile, the dot-style month view and the tap-a-date day list work.
 - [ ] On mobile, the calendar does not scroll out of view when tapping dates one after another.
+- [ ] In the week view, all-day tasks appear in the all-day slot.
+- [ ] Drag-to-reschedule, the right-click menu, and drag-to-create in the week view still work.
 
 **Authentication, authorization, and notifications**
 
 - [ ] Unauthenticated users cannot access any screen, and a user cannot view, edit, or delete another user's tasks.
 - [ ] Notifications can be turned on and off, the same notification is not sent twice, and completed or no-deadline tasks are not notified.
+
+**Theme**
+
+- [ ] System, Light, and Dark can be selected, and the selection is kept on later visits.
+- [ ] In both light and dark, every screen (including the Calendar, the date picker, and modals) is readable, and priority colors and the overdue red can be told apart.
 
 **Responsive, language, and quality**
 
@@ -237,7 +261,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - Recurring tasks
 - Email notifications
 - Task sharing and team features
-- Drag-and-drop reordering
+- Drag-and-drop reordering (of the Tasks list)
 - Public-holiday display
 
 ## 8. Open Items
@@ -246,3 +270,4 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 |---|---|---|
 | Notification timing | Deferred (visual work comes first) | How long before the deadline to notify (minutes or hours), whether to notify more than once, and the reference time for all-day tasks |
 | Password reset | Being checked | Whether it is implemented, and whether email can be sent |
+| Light theme colors | Not defined | The Stitch designs are dark only. Define the light background, text, border, and Calendar colors in `docs/design/DESIGN.md` |
