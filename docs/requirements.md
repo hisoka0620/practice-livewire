@@ -1,0 +1,248 @@
+# TODO App Requirements (MVP)
+
+Version: 0.3 / Updated: 2026-11-15
+
+## 1. Overview
+
+- **Purpose**: Organize the implemented features as requirements and complete the app as an MVP.
+- **Audience**: A web app (Laravel 12 / Livewire) where logged-in users manage their own tasks.
+- **Relation to the designs**: Screen appearance follows the designs created in Stitch. Where a design conflicts with this document, this document wins.
+- **Definition of done**: All items in "6. Acceptance Criteria" are satisfied.
+
+## 2. Functional Requirements
+
+All features are already implemented. Screens must be adjusted to match section 4.
+
+| ID | Feature | Requirement |
+|---|---|---|
+| F-01 | Task CRUD | Tasks can be created, viewed, edited, and deleted. Adding and editing happen in a modal. |
+| F-02 | Complete toggle | A round icon button in the list toggles complete/incomplete in one action. Completing records the completion time and immediately shows an "Undo" toast for about 5 seconds. |
+| F-03 | Search | On the Tasks screen, tasks can be searched by keyword across title and description. |
+| F-04 | Filters | Tasks can be filtered by status and priority. |
+| F-05 | Sorting | Tasks can be sorted by deadline and created date. |
+| F-06 | List view | Tasks are shown as a list. An empty state is shown when there are no tasks. |
+| F-07 | Calendar view | Deadlines can be viewed in a month view and a week view. All-day tasks appear in the all-day slot; tasks with a time appear in the time grid. |
+| F-08 | Priority | Three levels can be set: Low / Medium / High. |
+| F-09 | Status | Three values: To do / In progress / Done (see section 3). |
+| F-10 | Deadline | A date and time can be set. A task can also be treated as an all-day task. |
+| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing is deferred (see section 8). |
+| F-12 | Dashboard | Shows summary cards and lists (see 4.6). |
+
+## 3. Data Requirements
+
+### Task fields
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| user_id | Foreign key | ✔ | Owner. Tasks are deleted when the user is deleted. |
+| title | String (255) | ✔ | |
+| description | Text | | Searchable. |
+| priority | enum | ✔ | Low / Medium / High. Default: Medium. |
+| status | enum | ✔ | To do / In progress / Done. Default: To do. |
+| deadline | Datetime | | A task without a deadline is allowed. |
+| is_all_day | Boolean | ✔ | Whether the task is an all-day task. Default: false. |
+| completed_at | Datetime | | Completion time. Empty while incomplete. |
+| deadline_notified_at | Datetime | | Prevents duplicate notifications. |
+
+### Business rules
+
+- **Completion**: Status "Done" and `completed_at` being set must always agree. Completing sets status to "Done" and `completed_at` to the current time. Un-completing sets status to "To do" and clears `completed_at`. The exception is "Undo" right after completing, which restores the exact previous state.
+- **Overdue**: Not stored as a status. A task that is incomplete and whose deadline is before the current time is displayed as overdue.
+- **All-day tasks**: Only the date is used. The task is on time until the end of that day (23:59:59).
+- **Tasks without a deadline**: Not shown on the calendar. Handled normally on Tasks and the Dashboard.
+- **Time zone**: One time zone is used across the whole app (Asia/Tokyo assumed).
+
+## 4. Screen Requirements
+
+### 4.1 Screens
+
+| Screen (display name) | Role | Main elements |
+|---|---|---|
+| Dashboard | See what to do now | Summary cards, lists of overdue / today / upcoming tasks, priority breakdown |
+| Tasks | View and operate on tasks | Search, filters, sorting, complete button, overdue banner |
+| Calendar | See deadlines over time | Month/Week switch, filters, legend, click a task to open the edit modal |
+| Notification settings | Notification preferences | Notifications on/off |
+| Add / Edit (modal) | Create and edit tasks | Title, description, priority, status, deadline, all day, delete |
+
+Tasks and Calendar are separate screens. Do not add an in-page switch between them.
+
+### 4.2 Common layout
+
+| Item | Desktop (1024px+) | Tablet (640–1023px) | Mobile (up to 639px) |
+|---|---|---|---|
+| Navigation | Fixed left sidebar | Drawer opened from a header button | Top header (menu, screen title, Add task) and a drawer |
+| Dashboard | 4 summary cards in a row, 3 lists side by side | 2 cards per row, lists stacked | 2 cards per row, lists stacked |
+| Tasks | Search, filters, and sorting at the top. Table layout | Fewer table columns | Card layout. Filters collapse behind a "Filters" button |
+| Calendar | Full width. Month/Week views | Same as desktop | Dot-style month view (top) and the selected day's task list (bottom), as a split screen |
+| Add / Edit modal | Centered dialog | Centered dialog | Full-screen |
+
+**Navigation**
+
+- Four items: Dashboard, Tasks, Calendar, Notification settings. The current screen is highlighted.
+- A user menu (user name, log out) sits at the bottom.
+- Do not keep starter-kit items (Counter, Repository, Documentation).
+- Do not add decorative elements such as a PRO badge, section labels, or count badges.
+
+### 4.3 Common display rules
+
+- **Add button**: The label is "Add task". It is in the header of every screen.
+- **Search**: Only on the Tasks screen. The Calendar is narrowed with filters instead.
+- **Time format**: Use the "10:00 AM" format everywhere.
+- **First day of the week**: Monday.
+- **Public holidays**: Not shown in the MVP.
+- **Priority colors**: High is orange, medium is blue, low is gray. Red is reserved for overdue and is not used for anything else (for example, do not color Sunday dates red).
+- **Overdue display**: Shown in red. On Tasks: a red deadline and the word "Overdue". On the Calendar: a red ring on the dot and a red title. Do not add a warning icon to the day cell.
+- **Where summaries live**: Counts and other summaries belong to the Dashboard. Do not duplicate them on Tasks or the Calendar.
+
+### 4.4 Tasks
+
+- Only when at least one task is overdue, show a thin one-line banner at the top of the screen (example: "93 overdue tasks" with a "Show overdue tasks" button). Do not show it on the Calendar.
+
+| Column | Content | Notes |
+|---|---|---|
+| Complete button | A round icon button that toggles complete/incomplete | First column |
+| Title | The title, with the description truncated to one line below it | Completed tasks use strikethrough. The description is shown on desktop only. |
+| Priority | Low / Medium / High badge | Shown with both color and text |
+| Status | To do / In progress / Done badge | |
+| Deadline | With a time: "Nov 12, 6:00 PM". All-day: "Nov 12 (All day)". No deadline: "—" (formats are examples) | Overdue is emphasized in red |
+| Actions | Delete icon | Delete asks for confirmation |
+
+- Clicking a row opens the edit modal.
+- Created date and completed time are not shown as columns.
+- On tablet, the one-line description is not shown.
+- On mobile, replace the table with cards. Line 1: complete button and title. Line 2: priority, status, and deadline.
+
+### 4.5 Complete button
+
+- A round icon button: an empty circle when incomplete, a filled color circle with a ✔ when complete.
+- Set `aria-pressed` to expose the pressed state to screen readers, and extend the tap target around the icon.
+- Right after completing, show a toast with the completed task's title and an "Undo" button for about 5 seconds. Do not dismiss it while a finger or the mouse is over it. Do not show it when a completion is reverted.
+- Pressing "Undo" restores the status and completion time from before the task was completed.
+- The toast has `role=status` so it is read aloud.
+
+### 4.6 Dashboard
+
+- **Summary cards**: The number of tasks that are overdue / due today / incomplete / completed this week.
+- **Lists**: Overdue (oldest deadline first, up to 5), due today (by time), due within the next 7 days (soonest first, up to 5).
+- **Breakdown**: The number of incomplete tasks per priority.
+- **Layout (desktop)**: 4 summary cards in a row, then 3 lists side by side, then the breakdown.
+- **Layout (tablet and mobile)**: 2 cards per row, lists stacked. The order is the same as desktop.
+- Tapping a card or a list heading opens Tasks filtered by that condition.
+- When a list is empty, say so in words, for example "No overdue tasks".
+- Highlight the overdue card in red only when at least one task is overdue.
+
+### 4.7 Calendar
+
+From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to date, Month/Week switch), filter bar (Priority, Status, and a priority legend), the calendar itself, and a day list (mobile only). Treat the toolbar and filter bar as separate from the calendar itself, and show the loading overlay over the calendar only.
+
+| Item | Desktop (1024px+) | Tablet (640–1023px) | Mobile (up to 639px) |
+|---|---|---|---|
+| Views | Month / Week | Month / Week | Month only (dot style) |
+| Events in the month view | Priority dot, time, and title | Priority dot and title (no time) | Priority dot only |
+| Days with many tasks | Collapse what does not fit into "+n more"; clicking opens a list popover | Same as desktop | Show as many dots as fit in the cell height, and show the rest as "+n more" |
+| Toolbar | One row | May wrap | Row 1: Previous / year and month / Next. Row 2: Today / Jump to date / Filters |
+| Filter bar | Always visible | Always visible | Collapsed behind a "Filters" button |
+
+**Display rules**
+
+- Completed tasks are dimmed.
+- Days of the previous and next month are dimmed to distinguish them from the current month.
+- Clicking an event opens the edit modal. Clicking a date follows the existing implemented behavior.
+- Use the existing date jump as it is (also on mobile).
+- On desktop and tablet, the month view fits the whole calendar in the viewport height. Divide the height below the header evenly by the number of week rows so that all cells have the same height.
+- Set a minimum cell height for short viewports. When the height falls below it, allow the whole page to scroll. In the month view, do not create a second scroll area inside the calendar.
+- The week view is tall because of its time axis, so scrolling inside the calendar is allowed. Keep the toolbar fixed.
+
+**Mobile day list**
+
+- Split the screen height between the calendar on top and the day list below. The page itself does not scroll; only the list area scrolls inside. When the height is too small (for example, in landscape), drop the split and let the whole page scroll.
+- Highlight the selected day's cell with a background color and a border. Select today when the screen opens.
+- When the user moves to another month, clear the selection and show "Tap a date to see its tasks."
+- Order: all-day tasks first, then by time, then by higher priority for the same time.
+- A day with no tasks shows "No tasks for this day." and an add button that creates a task due on that day.
+- The list reuses the mobile card component from Tasks. The complete button completes a task, and tapping a card opens the edit modal.
+
+## 5. Non-functional Requirements
+
+### Authentication and authorization
+
+- Registration and login use the standard Laravel Breeze flow. Whether password reset is implemented is being checked.
+- Unauthenticated users cannot access any screen.
+- Users can view, edit, and delete only their own tasks. Another user's tasks must be inaccessible both by direct URL and by Livewire update requests.
+- Notification subscriptions are tied to the user.
+
+### Responsive support
+
+- Supported widths are **320px to 1440px**.
+- Breakpoints: up to 639px (mobile), 640–1023px (tablet), 1024px and above (desktop).
+- Above 1440px, center the content so the layout does not break.
+- No horizontal scrolling. Dashboard, Tasks, and the modal are usable at every width.
+- The mobile Calendar follows 4.7 (no week view).
+
+### Notifications
+
+- Do not send the same notification more than once for the same task.
+- Do not notify for completed tasks or tasks without a deadline.
+- Notification timing is deferred (see section 8).
+
+### Display language
+
+- All text shown on screen is English. This includes buttons, labels, messages, and date and time formats.
+
+### Quality
+
+- Empty, error, and loading states are shown.
+- Main flows have tests. Authorization is covered first.
+
+## 6. Acceptance Criteria
+
+**Functionality**
+
+- [ ] Tasks can be added, edited, and deleted, and input errors are shown on screen.
+- [ ] The complete button updates status and completion time according to the rules in section 3, and "Undo" in the toast restores the previous state.
+- [ ] Search (title and description), filters, and sorting (deadline and created date) work together and Tasks is narrowed correctly.
+- [ ] All-day tasks and tasks with a time are handled correctly on Tasks, the Calendar, and in notifications.
+- [ ] The Dashboard summaries and lists match what Tasks shows.
+
+**Screens**
+
+- [ ] The navigation has only four items, and Tasks and Calendar are separate screens.
+- [ ] The overdue banner shows on Tasks only when at least one task is overdue, and never on the Calendar.
+- [ ] The add button is labeled "Add task" and is in the header of every screen.
+- [ ] Times use the "10:00 AM" format and weeks start on Monday.
+- [ ] Priority colors never use red, and only overdue is shown in red.
+
+**Calendar**
+
+- [ ] At standard desktop and tablet heights, the whole month view is visible without scrolling and all cells have the same height.
+- [ ] Tasks that do not fit are shown as "+n more" and never overlap.
+- [ ] Completed tasks are dimmed, days of the previous and next month are dimmed, and overdue tasks show a red ring on the dot.
+- [ ] On mobile, the dot-style month view and the tap-a-date day list work.
+- [ ] On mobile, the calendar does not scroll out of view when tapping dates one after another.
+
+**Authentication, authorization, and notifications**
+
+- [ ] Unauthenticated users cannot access any screen, and a user cannot view, edit, or delete another user's tasks.
+- [ ] Notifications can be turned on and off, the same notification is not sent twice, and completed or no-deadline tasks are not notified.
+
+**Responsive, language, and quality**
+
+- [ ] At 320px, 768px, and 1440px, the main screens do not break and have no horizontal scrolling.
+- [ ] All on-screen text is English, with no Japanese mixed in.
+- [ ] Empty, error, and loading states are shown, and tests for main flows and authorization pass.
+
+## 7. Out of Scope (not in the MVP)
+
+- Tags
+- Recurring tasks
+- Email notifications
+- Task sharing and team features
+- Drag-and-drop reordering
+- Public-holiday display
+
+## 8. Open Items
+
+| Item | Status | To decide |
+|---|---|---|
+| Notification timing | Deferred (visual work comes first) | How long before the deadline to notify (minutes or hours), whether to notify more than once, and the reference time for all-day tasks |
+| Password reset | Being checked | Whether it is implemented, and whether email can be sent |

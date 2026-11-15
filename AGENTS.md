@@ -10,6 +10,14 @@ Personal Todo application with calendar view & web push notifications.
 
 ---
 
+## Requirements Source of Truth
+
+- **`docs/requirements.md`** is the authoritative source for functional, screen, and non-functional requirements and the acceptance criteria (§6).
+- Screen appearance follows the Stitch designs; where a design conflicts with the requirements doc, the doc wins.
+- Do not duplicate requirement details into AGENTS.md files — reference the doc's section numbers instead (each nested `AGENTS.md` points to its relevant sections).
+
+---
+
 ## Token & Context Optimization Rules
 
 - **Do not read heavy or generated files:** Avoid reading `/vendor/`, `/node_modules/`, `/storage/`, `/public/build/`, build outputs, or SQLite database files (`*.sqlite`) to save context and tokens.

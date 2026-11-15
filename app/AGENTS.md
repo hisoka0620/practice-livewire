@@ -3,6 +3,11 @@
 Rules for all PHP code under `app/`. Cross-cutting rules (language, commits,
 safety) live in the root `AGENTS.md`.
 
+## Requirements
+
+- `docs/requirements.md` is the source of truth for task fields & business
+  rules (§3) and authorization rules (§5). Follow it when changing behavior.
+
 ## PHP Version Constraint
 
 - PHP 8.2 syntax only. Do NOT use PHP 8.3/8.4-only features, e.g.:

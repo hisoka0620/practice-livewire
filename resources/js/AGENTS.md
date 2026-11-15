@@ -3,6 +3,11 @@
 Rules for JavaScript under `resources/js/`. Cross-cutting rules (language,
 commits, safety) live in the root `AGENTS.md`.
 
+## Requirements
+
+- `docs/requirements.md` §4.7 (calendar behavior) and §5 (breakpoints) are
+  the source of truth for calendar UX.
+
 ## Structure & Registration
 
 - Plain ES modules (no TypeScript, no build-time transpilation of project

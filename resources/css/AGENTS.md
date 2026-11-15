@@ -3,6 +3,11 @@
 Rules for stylesheets under `resources/css/`. Cross-cutting rules (language,
 commits, safety) live in the root `AGENTS.md`.
 
+## Requirements
+
+- `docs/requirements.md` §4.3 (priority/overdue colors) and §5 (320–1440px
+  responsive support) are the source of truth for styling constraints.
+
 ## Structure
 
 - `app.css` — entry point. Keeps the `@import "tailwindcss";` directive

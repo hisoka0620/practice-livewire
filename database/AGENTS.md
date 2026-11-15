@@ -3,6 +3,11 @@
 Rules for schema and data under `database/`. Cross-cutting rules (language,
 commits, safety) live in the root `AGENTS.md`.
 
+## Requirements
+
+- `docs/requirements.md` §3 (task fields) is the source of truth for the
+  `tasks` schema and field semantics.
+
 ## Migrations
 
 - Schema changes are **new migration files only**. Do not edit migrations

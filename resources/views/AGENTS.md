@@ -3,6 +3,11 @@
 Rules for Blade templates under `resources/views/`. Cross-cutting rules
 (language, commits, safety) live in the root `AGENTS.md`.
 
+## Requirements
+
+- `docs/requirements.md` §4 (screens & display rules) and §5 (all on-screen
+  text in English) are the source of truth for screen structure.
+
 ## Flux UI 2
 
 - Prefer Flux components (`<flux:...>`) over hand-built markup.

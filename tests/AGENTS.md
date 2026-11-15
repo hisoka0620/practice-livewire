@@ -3,6 +3,11 @@
 Rules for tests under `tests/`. Cross-cutting rules (language, commits,
 safety) live in the root `AGENTS.md`.
 
+## Requirements
+
+- `docs/requirements.md` §6 (acceptance criteria) is the checklist for test
+  coverage of main flows and authorization.
+
 ## Layout & Naming
 
 - `tests/Feature/...` mirrors the target code layout (`Livewire/`,
