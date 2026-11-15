@@ -16,6 +16,10 @@ Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
+// Placeholder screens until the Tasks and Calendar screens are implemented.
+Route::view('tasks', 'tasks')->middleware('auth')->name('tasks');
+Route::view('calendar', 'calendar')->middleware('auth')->name('calendar');
+
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
 
