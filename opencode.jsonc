@@ -21,14 +21,23 @@
   // Laravel Boost MCP: schema/log/docs/tools for the Laravel app (composer --dev).
   "mcp": {
     "servers": {
-      "playwright": {
-        "type": "local",
-        "command": ["npx", "-y", "@playwright/mcp"],
-      },
-      "laravel-boost": {
-        "type": "local",
-        "command": ["php", "artisan", "boost:mcp"],
-      },
+        "playwright": {
+            "type": "local",
+            "command": ["npx", "-y", "@playwright/mcp"],
+        },
+        "laravel-boost": {
+            "type": "local",
+            "command": ["php", "artisan", "boost:mcp"],
+        },
+        "stitch": {
+            "type": "remote",
+            "url": "https://stitch.googleapis.com/mcp",
+            "oauth": false,
+            "headers": {
+                "X-Goog-Api-Key": "{env:STITCH_API_KEY}",
+            },
+            "disabled": false,
+        },
     },
   },
 
