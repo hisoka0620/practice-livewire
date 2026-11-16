@@ -23,6 +23,13 @@ Personal Todo application with calendar view & web push notifications.
 - Never copy Stitch HTML or its Tailwind config. Recreate the design with Flux UI components and the project's Tailwind 4 setup.
 - After implementing, compare the result with the screenshot at 320px, 768px, and 1440px.
 
+### Stitch MCP Usage
+
+- Use Stitch MCP only to reference screens already generated in Stitch projects (read-only; mutation/generation tools are disabled via permissions).
+- Enumerate screens first (`list_screens` / `get_project`) and present titles only. Never download anything until the user identifies the target screen(s).
+- To inspect a target screen, save its screenshot (from `get_screen` downloadUrl) into the session temp directory and `read` it inline. Never write any file into the repository (e.g., `docs/design/`).
+- Never echo `htmlCode`, `designTheme`, or raw tool JSON into the conversation. Do not re-list screens once IDs are known. `download_file` is denied by permissions (base64 costs tokens without enabling vision).
+
 ---
 
 ## Token & Context Optimization Rules

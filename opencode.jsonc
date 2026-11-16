@@ -77,6 +77,22 @@
     { "action": "shell", "resource": "php artisan db:wipe *", "effect": "ask" },
     { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
     { "action": "shell", "resource": "npm run test:e2e *", "effect": "ask" },
+
+    // Stitch: read-only screen reference (per AGENTS.md "Stitch MCP Usage").
+    // Allowed: list_projects, get_project, list_screens, get_screen.
+    { "action": "stitch_create_project", "resource": "*", "effect": "deny" },
+    { "action": "stitch_update_project", "resource": "*", "effect": "deny" },
+    { "action": "stitch_delete_project", "resource": "*", "effect": "deny" },
+    { "action": "stitch_update_screen", "resource": "*", "effect": "deny" },
+    { "action": "stitch_generate_screen_from_text", "resource": "*", "effect": "deny" },
+    { "action": "stitch_edit_screens", "resource": "*", "effect": "deny" },
+    { "action": "stitch_generate_variants", "resource": "*", "effect": "deny" },
+    { "action": "stitch_upload_design_md", "resource": "*", "effect": "deny" },
+    { "action": "stitch_create_design_system", "resource": "*", "effect": "deny" },
+    { "action": "stitch_create_design_system_from_design_md", "resource": "*", "effect": "deny" },
+    { "action": "stitch_update_design_system", "resource": "*", "effect": "deny" },
+    { "action": "stitch_apply_design_system", "resource": "*", "effect": "deny" },
+    { "action": "stitch_download_file", "resource": "*", "effect": "deny" },
   ],
 
   "commands": {
