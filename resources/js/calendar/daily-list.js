@@ -11,15 +11,17 @@ import { formatEventTimeParts } from "./date-utils.js";
 
 /**
  * Priority dot colors for the mobile month view and the daily list rows.
- * Mirrors the chip priority colors in calendar/options.js eventContent.
+ * The values resolve from the shared `--color-priority-*` theme tokens in
+ * resources/css/app.css (the single source of the priority palette) so chips,
+ * dots, and the legend swatches never drift apart.
  */
 export const DAILY_PRIORITY_COLORS = {
-    low: "#3b82f6",
-    medium: "#fbbf24",
-    high: "#ef4444",
+    low: "var(--color-priority-low)",
+    medium: "var(--color-priority-medium)",
+    high: "var(--color-priority-high)",
 };
 
-const FALLBACK_PRIORITY_COLOR = "#94a3b8";
+const FALLBACK_PRIORITY_COLOR = "var(--color-priority-low)";
 
 /**
  * @param {string | undefined} priority - "low" | "medium" | "high" | ""

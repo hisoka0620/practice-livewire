@@ -194,7 +194,7 @@ matching the ring tones.
 - [ ] **G1. Week view ring** — the deep-toned ring shows inside the 22px
       chip without changing its height or squeezing the time/title; the
       four hues (red / orange / blue / gray) stay apart from each other
-      and from the priority band's bright red/amber/blue on the same
+      and from the priority band's bright orange/blue/gray on the same
       chip when viewed next to one another.
 - [ ] **G2. Month view ring (≥640px)** — the ring only recolors the
       existing 1px border (no layout shift vs. the neutral slate border);

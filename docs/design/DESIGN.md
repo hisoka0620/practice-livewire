@@ -220,7 +220,7 @@ read scope).
 | --- | --- | --- |
 | Status badge | `flux:badge size="sm" variant="subtle" :color="$badge['color']"` — color values come from the presenter (**TBD**) | `resources/views/components/tasks/task.blade.php:32-40` |
 | Priority (task list) | Text-only chip: `rounded-md bg-zinc-700 px-2 py-1 text-xs font-semibold` (no per-priority color in the template) | `resources/views/components/tasks/task.blade.php:15-19` |
-| Legend swatches — priority | `h-3 w-1 rounded-full bg-[#ef4444]` / `#fbbf24` / `#3b82f6` | `resources/views/components/calendar/legend.blade.php:12-22` |
+| Legend swatches — priority | `h-3 w-1 rounded-full bg-priority-high` / `bg-priority-medium` / `bg-priority-low` (from the `--color-priority-*` tokens, §7.1) | `resources/views/components/calendar/legend.blade.php` |
 | Legend swatches — status | `h-2.5 w-2.5 rounded-[2px] border` sky-700 / red-700 / amber-600 / slate-500 on `bg-zinc-800/90` | `resources/views/components/calendar/legend.blade.php:28-42` |
 
 ### 5.4 Cards / list rows
@@ -308,29 +308,26 @@ disabled (`headerToolbar: false`) so the card renders one Flux-styled bar
 
 ## 7. Priority colors, and conflicts with `docs/requirements.md`
 
-### 7.1 Priority colors as implemented
+### 7.1 Priority colors (single source: theme tokens)
 
 Priority is expressed as a **left color band** on month/week chips, an **8px
-dot** on mobile, and legend swatches. One map, mirrored in three places:
+dot** on mobile, and legend swatches. The palette is defined once as theme
+tokens in `resources/css/app.css` (`--color-priority-*`, §4.3 compliant):
+JS resolves the tokens as `var(--color-priority-*)` inline styles, Blade uses
+the generated `bg-priority-*` utilities:
 
-| Priority | Hex | Tailwind name | Source |
-| --- | --- | --- | --- |
-| High | `#ef4444` | red-500 | `resources/js/calendar/options.js:402`, `resources/js/calendar/daily-list.js:19`, `resources/views/components/calendar/legend.blade.php:12` |
-| Medium | `#fbbf24` | amber-400 | `resources/js/calendar/options.js:401`, `resources/js/calendar/daily-list.js:18`, `resources/views/components/calendar/legend.blade.php:16` |
-| Low | `#3b82f6` | blue-500 | `resources/js/calendar/options.js:400`, `resources/js/calendar/daily-list.js:17`, `resources/views/components/calendar/legend.blade.php:20` |
-| Fallback (none/unknown) | `#94a3b8` | slate-400 | `resources/js/calendar/options.js:405`, `resources/js/calendar/daily-list.js:22` |
+| Priority | Token | Hex | Tailwind name | Consumed by |
+| --- | --- | --- | --- | --- |
+| High | `--color-priority-high` | `#f97316` | orange-500 | `options.js` chip band, `daily-list.js` dot, `legend.blade.php` swatch |
+| Medium | `--color-priority-medium` | `#3b82f6` | blue-500 | same three surfaces |
+| Low | `--color-priority-low` | `#94a3b8` | slate-400 | same three surfaces + fallback (none/unknown) |
 
-### 7.2 Known conflicts with `docs/requirements.md` §4.3 (pending, not resolved)
+Red is reserved for overdue (§4.3) and never appears in the priority palette.
 
-Per §4.3, priority should be **high = orange, medium = blue, low = gray**, and
-**red is reserved for overdue and must not be used for anything else**.
-Implementation vs requirement:
+### 7.2 Known conflicts with `docs/requirements.md` (pending, not resolved)
 
-| Level | Implemented | §4.3 requires | Conflict |
-| --- | --- | --- | --- |
-| High | `#ef4444` (red) | orange | Yes — and it consumes the red reserved for overdue |
-| Medium | `#fbbf24` (amber) | blue | Yes |
-| Low | `#3b82f6` (blue) | gray | Yes |
+The former priority-palette conflict (red/amber/blue vs the §4.3
+orange/blue/gray) was resolved by adopting the token table above.
 
 Other pending display-rule discrepancies noted during this audit (recorded
 as-is, not fixed):

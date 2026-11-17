@@ -138,8 +138,8 @@ test("keeps unknown and missing priorities classless with the fallback color", (
     assert.equal(dailyPriorityColor("high"), DAILY_PRIORITY_COLORS.high);
     assert.equal(dailyPriorityColor("medium"), DAILY_PRIORITY_COLORS.medium);
     assert.equal(dailyPriorityColor("low"), DAILY_PRIORITY_COLORS.low);
-    assert.equal(dailyPriorityColor("meh"), "#94a3b8");
-    assert.equal(dailyPriorityColor(undefined), "#94a3b8");
+    assert.equal(dailyPriorityColor("meh"), "var(--color-priority-low)");
+    assert.equal(dailyPriorityColor(undefined), "var(--color-priority-low)");
     assert.equal(
         buildDayTasks(
             [
@@ -153,7 +153,7 @@ test("keeps unknown and missing priorities classless with the fallback color", (
             "2026-10-03",
             "America/Los_Angeles",
         )[0].color,
-        "#94a3b8",
+        "var(--color-priority-low)",
     );
 });
 

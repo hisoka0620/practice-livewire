@@ -432,7 +432,7 @@ test("preserves event ordering and escaped event markup", () => {
         /<div class="fc-event-time"><span class="fc-event-time-value">8:30<\/span><span class="fc-event-time-meridiem"> am<\/span><\/div>/,
     );
     assert.match(content.html, /&lt;Task&gt;/);
-    assert.match(content.html, /background:#ef4444/);
+    assert.match(content.html, /background:var\(--color-priority-high\)/);
 
     // A missing deadline renders an empty time node instead of "Invalid Date"
     const noDeadlineContent = invoke(options.eventContent, {
@@ -667,7 +667,7 @@ test("renders the mobile month view as priority dots", () => {
     assert.match(content.html, /class="fc-dot-event"/);
     assert.match(
         content.html,
-        /<span\s+class="fc-priority-dot"\s+style="background:#ef4444;"\s+><\/span>/,
+        /<span\s+class="fc-priority-dot"\s+style="background:var\(--color-priority-high\);"\s+><\/span>/,
     );
     // The popover-visible nodes keep the chip's class contract
     assert.match(content.html, /class="fc-event-title">&lt;Task&gt;<\/span\s*>/);

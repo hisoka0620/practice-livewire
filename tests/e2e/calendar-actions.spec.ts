@@ -311,24 +311,26 @@ test("preserves selected priorities, event bands, and full legend labels", async
             title: "High priority task",
             value: "high",
             label: "High",
-            hex: "ef4444",
-            color: "rgb(239, 68, 68)",
+            // The legend swatch resolves from the shared --color-priority-*
+            // theme tokens (resources/css/app.css), same as the chip bands
+            cls: "bg-priority-high",
+            color: "rgb(249, 115, 22)", // orange-500
             day: "12",
         },
         {
             title: "Medium priority task",
             value: "medium",
             label: "Medium",
-            hex: "fbbf24",
-            color: "rgb(251, 191, 36)",
+            cls: "bg-priority-medium",
+            color: "rgb(59, 130, 246)", // blue-500
             day: "13",
         },
         {
             title: "Low priority task",
             value: "low",
             label: "Low",
-            hex: "3b82f6",
-            color: "rgb(59, 130, 246)",
+            cls: "bg-priority-low",
+            color: "rgb(148, 163, 184)", // slate-400
             day: "14",
         },
     ];
@@ -364,7 +366,7 @@ test("preserves selected priorities, event bands, and full legend labels", async
         const legendItem = legendLabel.locator("..");
         await expect(legendItem).toHaveText(priority.label);
         await expect(legendItem.locator("span.rounded-full")).toHaveClass(
-            new RegExp(`bg-\\[#${priority.hex}\\]`),
+            new RegExp(`${priority.cls}`),
         );
     }
 

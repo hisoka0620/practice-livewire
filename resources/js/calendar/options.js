@@ -3,6 +3,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import tippy from "tippy.js";
 import { formatEventTimeParts, formatTooltipDeadline } from "./date-utils.js";
+import { DAILY_PRIORITY_COLORS } from "./daily-list.js";
 import { positionMoreOverlayBadge } from "./event-utils.js";
 
 export const MOBILE_CALENDAR_MAX_WIDTH = 639;
@@ -396,13 +397,10 @@ export function createCalendarOptions({
             const rawPriority = String(props.priority ?? "").toLowerCase();
             const rawStatus = String(props.status ?? "").toLowerCase();
             const title = escapeHtml(arg.event.title || "");
-            const priorityMap = {
-                low: { color: "#3b82f6" },
-                medium: { color: "#fbbf24" },
-                high: { color: "#ef4444" },
+            const priority = {
+                color: DAILY_PRIORITY_COLORS[rawPriority] ||
+                    DAILY_PRIORITY_COLORS.low,
             };
-
-            const priority = priorityMap[rawPriority] || { color: "#94a3b8" };
             // The chip carries its information in three channels: the priority
             // lives on the left color band, the deadline status surfaces as a
             // tinted RING around the neutral chip fill (calendar.css keys a

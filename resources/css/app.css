@@ -32,6 +32,14 @@
     --color-accent: var(--color-neutral-800);
     --color-accent-content: var(--color-neutral-800);
     --color-accent-foreground: var(--color-white);
+
+    /* Priority colors (requirements.md §4.3): High is orange, medium is blue,
+       low is gray. Red stays reserved for overdue, so it must not appear here.
+       Single source: JS calendar chips/dots (options.js, daily-list.js) and the
+       legend swatches (calendar/legend.blade.php) all resolve from these tokens. */
+    --color-priority-high: #f97316;   /* orange-500 */
+    --color-priority-medium: #3b82f6; /* blue-500 */
+    --color-priority-low: #94a3b8;    /* slate-400 */
 }
 
 @layer theme {

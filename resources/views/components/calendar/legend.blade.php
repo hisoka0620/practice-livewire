@@ -4,20 +4,22 @@
      with a flat 1px deep-tone border (deep red / deep orange / deep blue /
      neutral gray, harmonized with the dark theme and kept distinct from the
      bright priority-band hues). The outlined swatches below use the exact
-     ring tones. --}}
+     ring tones. The priority swatches resolve from the shared
+     `--color-priority-*` theme tokens (resources/css/app.css), matching the
+     chip bands and daily-list dots. --}}
 <div class="space-y-2.5 text-xs text-zinc-300">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span class="font-medium text-zinc-100">Priority:</span>
         <div class="flex items-center gap-1.5">
-            <span class="h-3 w-1 rounded-full bg-[#ef4444]"></span>
+            <span class="h-3 w-1 rounded-full bg-priority-high"></span>
             <span class="text-zinc-100">High</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-3 w-1 rounded-full bg-[#fbbf24]"></span>
+            <span class="h-3 w-1 rounded-full bg-priority-medium"></span>
             <span class="text-zinc-100">Medium</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-3 w-1 rounded-full bg-[#3b82f6]"></span>
+            <span class="h-3 w-1 rounded-full bg-priority-low"></span>
             <span class="text-zinc-100">Low</span>
         </div>
     </div>
