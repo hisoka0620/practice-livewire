@@ -63,6 +63,11 @@ class Calendar extends Component
         $this->filters['taskStatus'] = $this->taskStatus;
     }
 
+    public function openCreateTaskModal(): void
+    {
+        $this->dispatch('open-task-modal')->to(TaskModal::class);
+    }
+
     public function render()
     {
         return view('livewire.calendar');

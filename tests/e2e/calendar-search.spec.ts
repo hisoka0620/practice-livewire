@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
 
-test("shows loading and refreshes matching calendar events during search", async ({
+// Search lives on the Tasks screen only (requirements 4.3). The Calendar is
+// narrowed with the toolbar filters instead, so this spec pins the loading
+// mechanism with the priority filter: while a filter update is in flight,
+// the loading overlay is shown, the update reaches the calendar-view
+// component, and events refresh once the response lands.
+test("shows loading and refreshes matching calendar events during priority filtering", async ({
     page,
 }) => {
     await page.clock.install({
@@ -24,21 +29,21 @@ test("shows loading and refreshes matching calendar events during search", async
         });
     });
 
-    let releaseSearchResponse: (() => void) | undefined;
-    let markSearchRequestStarted: (() => void) | undefined;
-    const searchRequestStarted = new Promise<void>((resolve) => {
-        markSearchRequestStarted = resolve;
+    let releaseFilterResponse: (() => void) | undefined;
+    let markFilterRequestStarted: (() => void) | undefined;
+    const filterRequestStarted = new Promise<void>((resolve) => {
+        markFilterRequestStarted = resolve;
     });
-    let shouldHoldSearchResponse = true;
+    let shouldHoldFilterResponse = true;
 
     await page.route("**/livewire/update", async (route) => {
         const postData = route.request().postData() ?? "";
 
-        if (shouldHoldSearchResponse && postData.includes('"filters.search"')) {
-            shouldHoldSearchResponse = false;
-            markSearchRequestStarted?.();
+        if (shouldHoldFilterResponse && postData.includes('"filters.priority"')) {
+            shouldHoldFilterResponse = false;
+            markFilterRequestStarted?.();
             await new Promise<void>((resolve) => {
-                releaseSearchResponse = resolve;
+                releaseFilterResponse = resolve;
             });
         }
 
@@ -55,12 +60,18 @@ test("shows loading and refreshes matching calendar events during search", async
             .filter({ hasText: "Timezone boundary task" }),
     ).toBeVisible();
 
-    const searchInput = page.getByPlaceholder("Search tasks...");
+    await page.getByRole("button", { name: "Filters" }).click();
+    const prioritySelect = page
+        .getByRole("combobox")
+        .filter({ hasText: "All Priorities" });
+
     const loadingOverlay = page.locator(
         '#calendar-container [x-ref="tableOverlay"]',
     );
-    await searchInput.fill("no matching task");
-    await searchRequestStarted;
+    // The seeded task is high priority, so narrowing to medium empties the
+    // calendar and restoring All Priorities brings it back.
+    await prioritySelect.selectOption("medium");
+    await filterRequestStarted;
 
     try {
         const calendarId = await page
@@ -73,18 +84,18 @@ test("shows loading and refreshes matching calendar events during search", async
         await expect
             .poll(() =>
                 page.evaluate(
-                    ({ componentId, searchValue }) => {
+                    ({ componentId, filterValue }) => {
                         return window.__calendarCommits?.some(
                             (commit) =>
                                 commit.componentId === componentId &&
                                 commit.componentName === "calendar-view" &&
-                                commit.updates?.["filters.search"] ===
-                                    searchValue,
+                                commit.updates?.["filters.priority"] ===
+                                    filterValue,
                         ) ?? false;
                     },
                     {
                         componentId: calendarId,
-                        searchValue: "no matching task",
+                        filterValue: "medium",
                     },
                 ),
             )
@@ -92,13 +103,13 @@ test("shows loading and refreshes matching calendar events during search", async
 
         await expect(loadingOverlay).toBeVisible();
     } finally {
-        releaseSearchResponse?.();
+        releaseFilterResponse?.();
     }
 
     await expect(loadingOverlay).toBeHidden();
     await expect(page.locator("#task-calendar .fc-event")).toHaveCount(0);
 
-    await searchInput.fill("Timezone boundary task");
+    await prioritySelect.selectOption("");
     await expect(
         page
             .locator("#task-calendar .fc-event")
