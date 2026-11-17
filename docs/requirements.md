@@ -7,25 +7,25 @@ Version: 0.4 / Updated: 2026-11-15
 - **Purpose**: Organize the implemented features as requirements and complete the app as an MVP.
 - **Audience**: A web app (Laravel 12 / Livewire) where logged-in users manage their own tasks.
 - **Relation to the designs**: Screen appearance follows the designs created in Stitch. Where a design conflicts with this document, this document wins. The Stitch designs are dark-theme only; the light theme uses the same layout with different colors.
-- **Definition of done**: All items in "6. Acceptance Criteria" are satisfied.
+- **Definition of done**: All items in "8. Acceptance Criteria" are satisfied.
 
 ## 2. Functional Requirements
 
-All features except theme switching (section 5) are already implemented. Screens must be adjusted to match section 4.
+All features except theme switching (section 7) are already implemented. Screens must be adjusted to match section 4.
 
 | ID | Feature | Requirement |
 |---|---|---|
 | F-01 | Task CRUD | Tasks can be created, viewed, edited, and deleted. Adding and editing happen in a modal. |
 | F-02 | Complete toggle | A round icon button in the list toggles complete/incomplete in one action. Completing records the completion time and immediately shows an "Undo" toast for about 5 seconds. |
 | F-03 | Search | On the Tasks screen, tasks can be searched by keyword across title and description. |
-| F-04 | Filters | Tasks can be filtered by status and priority. |
+| F-04 | Filters | Tasks can be filtered by status and priority. Links from the Dashboard can also narrow Tasks by due date and completion date through URL-only conditions (see 5.3 and 5.4). |
 | F-05 | Sorting | Tasks can be sorted by deadline and created date. |
 | F-06 | List view | Tasks are shown as a list. An empty state is shown when there are no tasks. |
 | F-07 | Calendar view | Deadlines can be viewed in a month view and a week view. All-day tasks appear in the all-day slot in both the month and week views; tasks with a time appear in the time grid. |
 | F-08 | Priority | Three levels can be set: Low / Medium / High. |
 | F-09 | Status | Three values: To do / In progress / Done (see section 3). |
 | F-10 | Deadline | A date and time can be set. A task can also be treated as an all-day task. |
-| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing is deferred (see section 8). |
+| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing is deferred (see section 10). |
 | F-12 | Dashboard | Shows summary cards and lists (see 4.6). |
 
 ## 3. Data Requirements
@@ -88,7 +88,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 - **Add button**: The label is "Add task". It is in the header of every screen.
 - **Search**: Only on the Tasks screen. The Calendar is narrowed with filters instead.
 - **Time format**: Use the "10:00 AM" format everywhere.
-- **First day of the week**: Monday.
+- **First day of the week**: Sunday.
 - **Public holidays**: Not shown in the MVP.
 - **Priority colors**: High is orange, medium is blue, low is gray. In displays of task priority, status, and deadlines, red is reserved for overdue and is not used for anything else (for example, do not color Sunday dates red). Red may be used for destructive actions and failures, such as delete buttons and error messages.
 - **Overdue display**: Shown in red. On Tasks: a red deadline and the word "Overdue". On the Calendar: a red ring on the dot and a red title. Do not add a warning icon to the day cell.
@@ -127,7 +127,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 - **Breakdown**: The number of incomplete tasks per priority.
 - **Layout (desktop)**: 4 summary cards in a row, then 3 lists side by side, then the breakdown.
 - **Layout (tablet and mobile)**: 2 cards per row, lists stacked. The order is the same as desktop.
-- Tapping a card or a list heading opens Tasks filtered by that condition.
+- Tapping a card or a list heading opens Tasks filtered by that condition (see 5.4).
 - When a list is empty, say so in words, for example "No overdue tasks".
 - Highlight the overdue card in red only when at least one task is overdue.
 
@@ -171,7 +171,152 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - A day with no tasks shows "No tasks for this day." and an add button that creates a task due on that day.
 - The list reuses the mobile card component from Tasks. The complete button completes a task, and tapping a card opens the edit modal.
 
-## 5. Non-functional Requirements
+## 5. Screen Transitions and URLs
+
+### 5.1 Routes
+
+| Screen | URL | Access | Notes |
+|---|---|---|---|
+| Login / Register / Forgot password | `/login`, `/register`, `/forgot-password` | Guests only | Standard Laravel Breeze. Whether password reset exists is being checked (see section 10). |
+| Root | `/` | Everyone | Redirects to `/dashboard` when logged in, and to `/login` otherwise. |
+| Dashboard | `/dashboard` | Logged in | |
+| Tasks | `/tasks` | Logged in | |
+| Calendar | `/calendar` | Logged in | |
+| Notification settings | `/settings/notifications` | Logged in | |
+| Appearance | `/settings/appearance` | Logged in | Existing settings page. Hosts the theme switch (section 7). |
+| Old URLs | `/todo-list` → `/tasks`, and `/todo-list?view=calendar` → `/calendar` | Everyone | Permanent redirect (301). Other query parameters are kept; `view=calendar` is dropped. |
+
+Other existing settings pages (for example Profile and Password) are not covered by this document.
+
+### 5.2 Transitions
+
+Modals (create, edit, delete confirmation, error) have no URL of their own. They open on the current screen through Livewire events.
+
+| Action | Result |
+|---|---|
+| Login succeeds | Go to the URL the user tried to open before logging in. If there was none, go to Dashboard. |
+| Log out | Go to Login. |
+| Click a sidebar item | Go to that screen. |
+| Click "Add task" (header of every screen) | Stay on the current screen and open the create modal. |
+| Click a task row, or a calendar event | Stay on the current screen and open the edit modal. |
+| Click a date on the Calendar | Open the create modal with that date as the deadline (already implemented). |
+| Save, delete, or complete a task | Stay on the screen. Refresh the list, the calendar, and the summaries. |
+| Click a Dashboard card or list heading | Open Tasks with the matching filter (see 5.4). |
+| Click "Show overdue tasks" in the banner | Open `/tasks?status=overdue`. |
+
+### 5.3 Screen state in the URL
+
+The state of a screen is kept in the URL, so a reload or a bookmark restores it.
+
+| Screen | Query parameters |
+|---|---|
+| Tasks | `q` (search text), `status`, `priority`, `sort`, `page` |
+| Calendar | `view` (`month` or `week`), `date` (`YYYY-MM-DD`), `priority`, `status` |
+
+- Parameter values follow the existing enums (`TaskStatusFilter`, `TaskPriority`) where they exist. For `sort`, the values are `deadline` and `created`, and a leading `-` means descending.
+- Changing the state (search, filters, sorting, paging, moving through the calendar) replaces the current history entry. It does not add a new one, so the browser back button returns to the previous screen.
+- Moving to another screen adds a history entry as usual.
+- An invalid value is ignored and replaced by the default. It never causes an error.
+- Tasks also accepts two URL-only conditions, used by Dashboard links:
+  - `due`: `today` or `next7`
+  - `completed`: `week`
+- While one of these is active, Tasks shows a removable chip above the list (for example "Due today ×"). Removing the chip drops the parameter. The filter reset also clears them.
+
+### 5.4 Dashboard links
+
+| Dashboard item | Link |
+|---|---|
+| Overdue (card and list heading) | `/tasks?status=overdue` |
+| Due today (card and list heading) | `/tasks?due=today` |
+| Incomplete (card) | `/tasks?status=incomplete` |
+| Completed this week (card) | `/tasks?status=done&completed=week` |
+| Next 7 days (list heading) | `/tasks?due=next7` |
+
+### 5.5 Access and errors
+
+| Situation | Behavior |
+|---|---|
+| A guest opens a protected screen | Redirect to `/login`, then return to the requested URL after logging in. |
+| A user acts on another user's task | 403. |
+| A task ID does not exist | 404. |
+| The session has expired (419) | Redirect to `/login` and show "Your session has expired. Please log in again." |
+| A Livewire action fails on the server | Show the existing error modal. Do not lose the user's input. |
+
+## 6. API and Internal Interfaces
+
+### 6.1 Scope
+
+This is a server-rendered Livewire app. The MVP has **no public JSON API for tasks**. The interfaces are: HTTP endpoints other than pages, Livewire actions, and Livewire events. The names in this section are proposals; where the existing implementation uses different names, keep the existing names and update this document.
+
+### 6.2 HTTP endpoints (not pages)
+
+| Method | Path | Purpose | Notes |
+|---|---|---|---|
+| POST | `/push/subscriptions` | Save a push subscription | Already implemented. Body: `endpoint`, `keys.p256dh`, `keys.auth`. Requires login and a CSRF token. |
+| DELETE | `/push/subscriptions` | Remove a push subscription | Same as above. Check the existing implementation for the exact verb and body. |
+
+### 6.3 Livewire actions
+
+| Action | Input | Behavior and rules |
+|---|---|---|
+| Create / update task | `title`, `description`, `priority`, `status`, `deadline`, `is_all_day` | Validated as in the table below. `completed_at` is never accepted from the client. |
+| Delete task | `id` | Runs after the confirmation dialog. |
+| Toggle complete | `id` | When completing, return the previous `status` and `completed_at` so that Undo can restore them. |
+| Undo | `id`, previous `status`, previous `completed_at` | Validate the values first (`status` must be a valid enum value; `completed_at` must be empty or a past datetime), then restore them. |
+| Load calendar events | `start`, `end`, `priority`, `status` | Returns tasks with `deadline >= start` and `deadline < end` (`end` is exclusive). Only the logged-in user's tasks. |
+| Reschedule by drag (Calendar) | `id`, new `start`, `allDay` | Updates the deadline. On failure, revert the event and show the error modal. |
+| Toggle notifications | boolean | Saves the setting. Registering and removing the push subscription happens in the browser. |
+
+Validation for create and update:
+
+| Field | Rule |
+|---|---|
+| `title` | Required, up to 255 characters. |
+| `description` | Optional. The maximum length follows the existing implementation. |
+| `priority` | Required, a valid enum value. |
+| `status` | Required, a valid enum value. |
+| `deadline` | Optional datetime. |
+| `is_all_day` | Boolean. When true, the deadline is a date only and is required. |
+
+### 6.4 Time format
+
+- A deadline with a time is an ISO 8601 string in the app time zone, with its offset.
+- An all-day deadline is a date only (`YYYY-MM-DD`).
+- Every calendar event also carries the full ISO deadline as `deadlineIso` in its extended properties, even when it is all-day (already implemented).
+
+### 6.5 Dashboard definitions
+
+The summaries are mutually exclusive, so a task is counted in only one of Overdue, Due today, and Next 7 days.
+
+| Item | Condition |
+|---|---|
+| Overdue | Incomplete, and the deadline is before now. |
+| Due today | Incomplete, and the deadline is from now until the end of today. |
+| Next 7 days | Incomplete, and the deadline is from the start of tomorrow until the end of the day 7 days from today. |
+| Completed this week | Completed from Sunday 00:00 of this week until now. |
+| Incomplete | All incomplete tasks, including those without a deadline. |
+
+An all-day task is on time until the end of its day, so an all-day task due today counts as Due today.
+
+### 6.6 Events
+
+Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as the project convention requires.
+
+| Event | Dispatched by | Received by | Content |
+|---|---|---|---|
+| `task-saved` | Add / Edit modal | Tasks, Calendar, Dashboard | Refresh the list, the calendar, and the summaries. |
+| `task-deleted` | Delete | Same as above | Same as above. |
+| `task-completed` | Complete button | Toast | The previous state, for Undo. |
+| `open-task-modal` | Add task, a row, a date click | Task modal | An `id` (edit) or a default date (create). |
+
+### 6.7 Security and errors
+
+- Every action is authorized with `TaskPolicy` and the `$user->tasks()` scope.
+- Endpoints that change data require login and a CSRF token.
+- Concurrent edits follow "last write wins". Optimistic locking is out of scope.
+- Errors follow 5.5.
+
+## 7. Non-functional Requirements
 
 ### Authentication and authorization
 
@@ -192,7 +337,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 
 - Do not send the same notification more than once for the same task.
 - Do not notify for completed tasks or tasks without a deadline.
-- Notification timing is deferred (see section 8).
+- Notification timing is deferred (see section 10).
 
 ### Theme
 
@@ -211,7 +356,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - Empty, error, and loading states are shown.
 - Main flows have tests. Authorization is covered first.
 
-## 6. Acceptance Criteria
+## 8. Acceptance Criteria
 
 **Functionality**
 
@@ -226,7 +371,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - [ ] The navigation has only four items, and Tasks and Calendar are separate screens.
 - [ ] The overdue banner shows on Tasks only when at least one task is overdue, and never on the Calendar.
 - [ ] The add button is labeled "Add task" and is in the header of every screen.
-- [ ] Times use the "10:00 AM" format and weeks start on Monday.
+- [ ] Times use the "10:00 AM" format and weeks start on Sunday.
 - [ ] In displays of priority, status, and deadlines, red is used only for overdue (delete and error UI excepted).
 
 **Calendar**
@@ -244,6 +389,16 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - [ ] Unauthenticated users cannot access any screen, and a user cannot view, edit, or delete another user's tasks.
 - [ ] Notifications can be turned on and off, the same notification is not sent twice, and completed or no-deadline tasks are not notified.
 
+**Navigation and API**
+
+- [ ] The old URLs (`/todo-list` and `/todo-list?view=calendar`) redirect to `/tasks` and `/calendar`, and other query parameters are kept.
+- [ ] Reloading Tasks or the Calendar restores the search, filters, sorting, and calendar position from the URL, and changing them does not add history entries.
+- [ ] Each Dashboard card and list heading opens Tasks with the matching filter, shows a removable chip for `due` and `completed`, and the list matches the Dashboard count.
+- [ ] Acting on another user's task returns 403, an unknown task ID returns 404, and an expired session sends the user to Login with a message.
+- [ ] "Undo" restores the exact previous status and completion time, and invalid previous values are rejected.
+- [ ] Calendar loading treats the end of the range as exclusive, so a task is never shown in two ranges.
+- [ ] The Dashboard counts follow the definitions in 6.5, and no task is counted in more than one of Overdue, Due today, and Next 7 days.
+
 **Theme**
 
 - [ ] System, Light, and Dark can be selected, and the selection is kept on later visits.
@@ -255,7 +410,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - [ ] All on-screen text is English, with no Japanese mixed in.
 - [ ] Empty, error, and loading states are shown, and tests for main flows and authorization pass.
 
-## 7. Out of Scope (not in the MVP)
+## 9. Out of Scope (not in the MVP)
 
 - Tags
 - Recurring tasks
@@ -264,7 +419,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 - Drag-and-drop reordering (of the Tasks list)
 - Public-holiday display
 
-## 8. Open Items
+## 10. Open Items
 
 | Item | Status | To decide |
 |---|---|---|
