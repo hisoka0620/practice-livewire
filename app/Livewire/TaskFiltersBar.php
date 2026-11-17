@@ -9,8 +9,6 @@ use Livewire\Component;
 
 class TaskFiltersBar extends Component
 {
-    public bool $showFilters = true;
-
     #[Modelable]
     public array $filters = [
         'search' => '',

@@ -1,8 +1,0 @@
-<x-layouts.app :title="__('Tasks')">
-    <flux:heading size="xl" level="1">{{ __('Tasks') }}</flux:heading>
-
-    <flux:callout variant="secondary" class="mt-4">
-        <flux:callout.heading>{{ __('Coming soon') }}</flux:callout.heading>
-        <flux:callout.text>{{ __('This screen is a placeholder. The Tasks screen will be implemented here.') }}</flux:callout.text>
-    </flux:callout>
-</x-layouts.app>

@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\PushSubscriptionController;
-use App\Livewire\TodoList;
+use App\Livewire\Calendar;
+use App\Livewire\Tasks;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -9,16 +11,26 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
-Route::get('/todo-list', TodoList::class)
-    ->name('todos.index')->middleware('auth');
+Route::get('/tasks', Tasks::class)
+    ->name('tasks')->middleware('auth');
+
+Route::get('/calendar', Calendar::class)
+    ->name('calendar')->middleware('auth');
+
+// Legacy /todo-list URLs redirect to the split screens. `?view=calendar`
+// maps to /calendar, everything else to /tasks. Filter query parameters are
+// preserved; only the `view` parameter is dropped.
+Route::get('/todo-list', function (Request $request) {
+    $query = $request->query();
+    $view = $query['view'] ?? 'list';
+    unset($query['view']);
+
+    return redirect()->route($view === 'calendar' ? 'calendar' : 'tasks', $query);
+})->middleware('auth');
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
-
-// Placeholder screens until the Tasks and Calendar screens are implemented.
-Route::view('tasks', 'tasks')->middleware('auth')->name('tasks');
-Route::view('calendar', 'calendar')->middleware('auth')->name('calendar');
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');

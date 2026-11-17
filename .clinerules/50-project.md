@@ -10,7 +10,7 @@ A TODO / task management application on Laravel 12. Livewire 3.7 + Volt, Flux UI
 | `app/Livewire` | Request state, event handling, and rendering (e.g., `TaskList`, `TaskModal`) |
 | `app/Livewire/Forms` | Validation and persistence for task operations (Form Objects) |
 | `app/Presenters` | Transform models into UI-ready shapes (e.g., calendar events) |
-| `app/Enums` | Finite states (`TaskPriority`, `TaskStatusFilter`, `TaskView`) |
+| `app/Enums` | Finite states (`TaskPriority`, `TaskStatusFilter`) |
 | `app/Policies` | Authorization (`TaskPolicy`) |
 | `resources/views` | Blade views using Flux |
 | `resources/js` | Custom Alpine components and initialization |

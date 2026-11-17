@@ -1,9 +1,5 @@
 <div
-    @class([
-        'mx-auto',
-        'w-full px-1 sm:px-4' => $view === 'calendar',
-        'max-w-6xl px-4' => $view !== 'calendar',
-    ])
+    class="mx-auto max-w-6xl px-4"
     x-data="{ headerHeight: 0 }"
     x-init="const updateHeaderHeight = () => {
         headerHeight = $refs.todoHeader.offsetHeight
@@ -23,24 +19,16 @@
     {{-- ================= Header ================= --}}
     <div
         x-ref="todoHeader"
-        @class([
-            'border-b border-zinc-700 bg-zinc-800/90 backdrop-blur',
-            'sticky top-0 z-10' => $view === 'list',
-        ])
+        class="sticky top-0 z-10 border-b border-zinc-700 bg-zinc-800/90 backdrop-blur"
     >
         <div class="space-y-2 py-2">
 
-            {{-- Give the title row breathing room: the calendar-view wrapper only
-                 carries px-1, which leaves the heading flush against the panel edge --}}
-            <div @class([
-                'flex items-center justify-between',
-                'px-2 sm:px-0' => $view === 'calendar',
-            ])>
+            <div class="flex items-center justify-between">
                 <flux:heading
                     size="xl"
                     level="1"
                 >
-                    Todo List
+                    Tasks
                 </flux:heading>
 
                 <x-tasks.create-button />
@@ -48,29 +36,8 @@
 
             <livewire:task-filters-bar
                 wire:model.live="filters"
-                wire:key="task-filters-bar-{{ $view }}"
-                :showFilters="$view === 'list'"
+                wire:key="task-filters-bar"
             />
-
-            {{-- View switcher is available in both modes --}}
-            <div class="flex justify-end">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        wire:click="changeView('list')"
-                        :variant="$view === 'list' ? 'filled' : 'ghost'"
-                    >
-                        List
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        wire:click="changeView('calendar')"
-                        :variant="$view === 'calendar' ? 'filled' : 'ghost'"
-                    >
-                        Calendar
-                    </flux:button>
-                </flux:button.group>
-            </div>
 
             <!-- Overdue Tasks Notification -->
             @if ($overdueTasksCount > 0 && $filters['taskStatus'] !== 'expired')
@@ -94,19 +61,9 @@
     </div>
 
     {{-- ================= Task List ================= --}}
-    @if ($view === 'list')
-        <livewire:task-list
-            wire:key="task-list"
-            wire:model.live="filters"
-            :sort="$sort"
-        />
-    @endif
-
-    {{-- ================= Calendar ================= --}}
-    @if ($view === 'calendar')
-        <livewire:calendar-view
-            wire:key="calendar-view"
-            wire:model.live="filters"
-        />
-    @endif
+    <livewire:task-list
+        wire:key="task-list"
+        wire:model.live="filters"
+        :sort="$sort"
+    />
 </div>

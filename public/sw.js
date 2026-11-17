@@ -32,7 +32,7 @@ self.addEventListener("notificationclick", function (event) {
     // dismiss アクションは何もしない
     if (event.action === "dismiss") return;
 
-    const notificationUrl = event.notification.data?.url || "/todo-list";
+    const notificationUrl = event.notification.data?.url || "/tasks";
     const urlToOpen = new URL(notificationUrl, self.location.origin).href;
 
     event.waitUntil(

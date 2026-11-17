@@ -3,18 +3,14 @@
 namespace App\Livewire;
 
 use App\Application\Tasks\TaskQuery;
-use App\Enums\TaskView;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-class TodoList extends Component
+class Tasks extends Component
 {
     public int $overdueTasksCount = 0;
-
-    #[Url(except: 'list')]
-    public string $view = 'list';
 
     #[Url(except: '')]
     public string $search = '';
@@ -40,7 +36,6 @@ class TodoList extends Component
     public function mount(): void
     {
         $this->syncFiltersFromURL();
-        $this->view = $this->normalizeView($this->view);
         $this->loadOverdueTasksCount();
     }
 
@@ -58,7 +53,6 @@ class TodoList extends Component
         $this->search = $this->filters['search'] ?? '';
         $this->priority = $this->filters['priority'] ?? '';
         $this->taskStatus = $this->filters['taskStatus'] ?? '';
-
     }
 
     private function loadOverdueTasksCount(): void
@@ -111,18 +105,6 @@ class TodoList extends Component
         $this->dispatch('open-task-modal')->to(TaskModal::class);
     }
 
-    private function normalizeView(string $view): string
-    {
-        return TaskView::tryFrom($view)?->value
-            ?? TaskView::List->value;
-    }
-
-    public function changeView(string $view): void
-    {
-        $view = $this->normalizeView($view);
-        $this->view = $view;
-    }
-
     /**
      * Refresh after a task is saved
      */
@@ -134,6 +116,6 @@ class TodoList extends Component
 
     public function render()
     {
-        return view('livewire.todo-list');
+        return view('livewire.tasks');
     }
 }

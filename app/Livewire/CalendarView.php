@@ -74,7 +74,6 @@ class CalendarView extends Component
 
     private function refreshAfterTaskMutation(): void
     {
-        $this->dispatch('task-list-updated')->to(TodoList::class);
         $this->reloadCurrentRange();
     }
 

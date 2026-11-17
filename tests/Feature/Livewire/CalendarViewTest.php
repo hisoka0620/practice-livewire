@@ -1,7 +1,6 @@
 <?php
 
 use App\Livewire\CalendarView;
-use App\Livewire\TodoList;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,7 +161,6 @@ it('rejects invalid task deadlines without changing the task or dispatching even
     Livewire::test(CalendarView::class)
         ->call('updateTaskDeadline', $task->id, $newDeadline)
         ->assertHasErrors('newDeadline')
-        ->assertNotDispatched('task-list-updated')
         ->assertNotDispatched('calendarEventsUpdated');
 
     expect($task->refresh()->deadline->equalTo($originalDeadline))->toBeTrue();
@@ -214,21 +212,18 @@ it('does not reload events for filters or task changes before a calendar range i
         ->assertNotDispatched('calendarEventsUpdated')
         ->call('updateTaskDeadline', $task->id, '2026-09-24T15:45:00.000Z')
         ->assertReturned(true)
-        ->assertDispatched('task-list-updated')
         ->assertNotDispatched('calendarEventsUpdated');
 
     expect($task->refresh()->deadline->equalTo(Carbon::parse('2026-09-24T15:45:00.000Z')))->toBeTrue();
 
     $component->call('toggleTaskCompletion', $task->id)
         ->assertReturned(true)
-        ->assertDispatched('task-list-updated')
         ->assertNotDispatched('calendarEventsUpdated');
 
     expect($task->refresh()->is_completed)->toBeTrue();
 
     $component->call('deleteTask', $task->id)
         ->assertReturned(true)
-        ->assertDispatched('task-list-updated')
         ->assertNotDispatched('calendarEventsUpdated');
 
     expect(Task::find($task->id))->toBeNull();
@@ -278,25 +273,22 @@ it('refreshes the current range after filters and task changes', function () {
         ->assertSet('calendarEvents', fn (array $events) => count($events) === 1 && $events[0]['id'] === (string) $savedTask->id);
 });
 
-it('refreshes the overdue task count after calendar completion', function () {
-    Carbon::setTestNow(Carbon::parse('2026-09-29 12:00:00', config('app.timezone')));
-
+it('syncs the calendar filters with the URL parameters', function () {
     $user = User::factory()->create();
-    $task = Task::factory()->for($user)->create([
-        'deadline' => now()->subDay(),
-        'is_completed' => false,
-    ]);
     $this->actingAs($user);
 
-    $todoList = Livewire::test(TodoList::class)
-        ->assertSet('overdueTasksCount', 1);
-
-    Livewire::test(CalendarView::class)
-        ->call('toggleTaskCompletion', $task->id)
-        ->assertDispatched('task-list-updated');
-
-    expect($task->refresh()->is_completed)->toBeTrue();
-    expect(app(\App\Application\Tasks\TaskQuery::class)->overdueCount($user))->toBe(0);
-
-    $todoList->dispatch('task-list-updated')->assertSet('overdueTasksCount', 0);
+    Livewire::withQueryParams([
+        'priority' => 'high',
+        'status' => 'expired',
+    ])
+        ->test(\App\Livewire\Calendar::class)
+        ->assertSet('filters', [
+            'search' => '',
+            'priority' => 'high',
+            'taskStatus' => 'expired',
+        ])
+        ->set('filters.priority', 'low')
+        ->assertSet('priority', 'low')
+        ->set('filters.taskStatus', 'completed')
+        ->assertSet('taskStatus', 'completed');
 });

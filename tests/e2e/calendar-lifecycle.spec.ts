@@ -82,7 +82,7 @@ test("syncs event tooltips with input changes and releases the listener", async 
         )
         .toBe(true);
 
-    await page.getByRole("button", { name: "List", exact: true }).click();
+    await page.getByRole("link", { name: "Tasks" }).click();
     await expect(page.locator("#task-calendar")).toHaveCount(0);
     await expect
         .poll(() =>
@@ -158,7 +158,10 @@ test("releases calendar listeners when its view is destroyed and recreated", asy
         )
         .toBe(1);
 
-    await page.getByRole("button", { name: "List", exact: true }).click();
+    // The calendar screen now owns its own route: leaving to the Tasks
+    // screen (wire:navigate) unmounts the calendar, navigating back
+    // recreates it.
+    await page.getByRole("link", { name: "Tasks" }).click();
     await expect(page.locator("#task-calendar")).toHaveCount(0);
     await expect
         .poll(() =>
@@ -168,7 +171,7 @@ test("releases calendar listeners when its view is destroyed and recreated", asy
         )
         .toBe(0);
 
-    await page.getByRole("button", { name: "Calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar" }).click();
     await expect(
         page.locator('#task-calendar .fc-daygrid-day[data-date="2026-10-01"]'),
     ).toBeVisible();

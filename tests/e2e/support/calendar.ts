@@ -30,19 +30,16 @@ export async function signInAndOpenCalendar(page: Page, email?: string) {
         );
     }
 
-    await page.goto("/todo-list");
+    await page.goto("/calendar");
     await page.getByLabel("Email address").fill(target);
     await page.getByRole("textbox", { name: "Password" }).fill("password");
     await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page).toHaveURL(/\/todo-list$/);
-    await page.getByRole("button", { name: "Calendar", exact: true }).click();
+    await expect(page).toHaveURL(/\/calendar$/);
 }
 
 /**
- * A reload reboots the Livewire page ($view resets to the task list), so the
- * calendar is re-opened via the Calendar button.
+ * The calendar is a screen with its own route, so a reload keeps it open.
  */
 export async function reloadAndOpenCalendar(page: Page) {
     await page.reload();
-    await page.getByRole("button", { name: "Calendar", exact: true }).click();
 }

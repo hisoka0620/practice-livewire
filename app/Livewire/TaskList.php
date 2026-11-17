@@ -61,7 +61,7 @@ class TaskList extends Component
 
         $this->loadTasks();
 
-        $this->dispatch('sort-changed', sort: $this->sort)->to(TodoList::class);
+        $this->dispatch('sort-changed', sort: $this->sort)->to(Tasks::class);
     }
 
     public function toggleComplete(int $taskId): void
@@ -69,7 +69,7 @@ class TaskList extends Component
         app(TaskActions::class)->toggleCompletion(Auth::user(), $taskId);
 
         $this->loadTasks();
-        $this->dispatch('task-list-updated')->to(TodoList::class);
+        $this->dispatch('task-list-updated')->to(Tasks::class);
     }
 
     public function delete(int $taskId): void
@@ -77,7 +77,7 @@ class TaskList extends Component
         app(TaskActions::class)->delete(Auth::user(), $taskId);
 
         $this->loadTasks();
-        $this->dispatch('task-list-updated')->to(TodoList::class);
+        $this->dispatch('task-list-updated')->to(Tasks::class);
     }
 
     #[On('task-saved')]
