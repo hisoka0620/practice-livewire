@@ -117,7 +117,7 @@ class Task extends Model
         }
 
         $query->whereAny(
-            ['title', 'description', 'priority'],
+            ['title', 'description'],
             'like',
             '%'.trim(mb_convert_kana($search, 's')).'%'
         );

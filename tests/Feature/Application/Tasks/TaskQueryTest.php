@@ -41,3 +41,21 @@ it('filters tasks by priority', function () {
     expect($tasks)->toHaveCount(1)
         ->and($tasks->first()->priority)->toBe('high');
 });
+
+it('searches only the title and description, not the priority', function () {
+    $user = User::factory()->create();
+
+    Task::factory()->for($user)->create([
+        'title' => 'Monthly report',
+        'description' => null,
+        'priority' => 'high',
+    ]);
+
+    $filters = new TaskFilters(search: 'high');
+
+    $tasks = app(TaskQuery::class)
+        ->forUser($user, $filters)
+        ->get();
+
+    expect($tasks)->toHaveCount(0);
+});
