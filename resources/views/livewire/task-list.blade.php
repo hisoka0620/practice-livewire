@@ -8,23 +8,23 @@
             <button
                 type="button"
                 wire:click="nextSort"
-                aria-label="Sort by deadline, currently {{ $sort === '' ? 'unsorted' : ($sort === 'asc' ? 'ascending' : 'descending') }}"
+                aria-label="Sort by deadline, currently {{ $sort === '' ? 'unsorted' : ($sort === 'deadline' ? 'ascending' : ($sort === '-deadline' ? 'descending' : 'unsorted')) }}"
                 class="font-inherit inline-flex cursor-pointer select-none items-center gap-1 border-0 bg-transparent p-0 text-inherit transition hover:text-white"
             >
                 <span>Deadline</span>
-                @if ($sort === '')
-                    <flux:icon
-                        name="arrows-up-down"
-                        variant="micro"
-                    />
-                @elseif($sort === 'asc')
+                @if ($sort === 'deadline')
                     <flux:icon
                         name="arrow-up"
                         variant="micro"
                     />
-                @elseif($sort === 'desc')
+                @elseif($sort === '-deadline')
                     <flux:icon
                         name="arrow-down"
+                        variant="micro"
+                    />
+                @else
+                    <flux:icon
+                        name="arrows-up-down"
                         variant="micro"
                     />
                 @endif

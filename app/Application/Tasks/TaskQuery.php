@@ -16,7 +16,7 @@ final class TaskQuery
             ->filterBySearch($filters->search)
             ->filterByPriority($filters->priority->value)
             ->filterByStatus($filters->status->value)
-            ->sortByDeadline($filters->sort->value)
+            ->sortByTaskSort($filters->sort)
             ->latest();
     }
 

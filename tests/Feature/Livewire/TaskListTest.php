@@ -12,11 +12,11 @@ it('advances from the restored sort on the first interaction', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test(TaskList::class, ['sort' => 'asc'])
+    Livewire::test(TaskList::class, ['sort' => 'deadline'])
         ->assertSee('type="button"', false)
         ->assertSee('aria-label="Sort by deadline, currently ascending"', false)
         ->call('nextSort')
-        ->assertSet('sort', 'desc')
+        ->assertSet('sort', '-deadline')
         ->assertSee('aria-label="Sort by deadline, currently descending"', false);
 });
 

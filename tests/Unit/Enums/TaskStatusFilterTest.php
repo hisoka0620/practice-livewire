@@ -5,8 +5,8 @@ use App\Enums\TaskStatusFilter;
 it('provides status filter options', function () {
     expect(TaskStatusFilter::options())->toBe([
         '' => 'All',
-        'completed' => 'Completed',
+        'done' => 'Done',
         'incomplete' => 'Incomplete',
-        'expired' => 'Expired',
+        'overdue' => 'Overdue',
     ]);
 });

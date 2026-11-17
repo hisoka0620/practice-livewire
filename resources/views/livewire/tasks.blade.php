@@ -40,7 +40,7 @@
             />
 
             <!-- Overdue Tasks Notification -->
-            @if ($overdueTasksCount > 0 && $filters['taskStatus'] !== 'expired')
+            @if ($overdueTasksCount > 0 && $filters['taskStatus'] !== 'overdue')
                 <div class="rounded-md border border-red-500/30 bg-red-950/70 px-4 py-3 text-sm text-red-100">
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <p>
@@ -50,9 +50,9 @@
                         <flux:button
                             size="sm"
                             color="red"
-                            wire:click="$set('filters.taskStatus', 'expired')"
+                            wire:click="$set('filters.taskStatus', 'overdue')"
                         >
-                            Show Expired Tasks
+                            Show Overdue Tasks
                         </flux:button>
                     </div>
                 </div>

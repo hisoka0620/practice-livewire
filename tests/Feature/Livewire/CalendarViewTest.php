@@ -279,16 +279,16 @@ it('syncs the calendar filters with the URL parameters', function () {
 
     Livewire::withQueryParams([
         'priority' => 'high',
-        'status' => 'expired',
+        'status' => 'overdue',
     ])
         ->test(\App\Livewire\Calendar::class)
         ->assertSet('filters', [
             'search' => '',
             'priority' => 'high',
-            'taskStatus' => 'expired',
+            'taskStatus' => 'overdue',
         ])
         ->set('filters.priority', 'low')
         ->assertSet('priority', 'low')
-        ->set('filters.taskStatus', 'completed')
-        ->assertSet('taskStatus', 'completed');
+        ->set('filters.taskStatus', 'done')
+        ->assertSet('taskStatus', 'done');
 });

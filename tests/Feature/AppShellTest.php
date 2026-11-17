@@ -61,8 +61,8 @@ class AppShellTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user);
 
-        $this->get('/todo-list?search=foo&priority=high&status=expired&sort=asc')
-            ->assertRedirect('/tasks?search=foo&priority=high&status=expired&sort=asc');
+        $this->get('/todo-list?search=foo&priority=high&status=overdue&sort=deadline')
+            ->assertRedirect('/tasks?search=foo&priority=high&status=overdue&sort=deadline');
     }
 
     public function test_the_todo_list_url_with_the_calendar_view_redirects_to_the_calendar_screen_preserving_filters(): void

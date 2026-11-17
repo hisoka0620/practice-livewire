@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TaskSort;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -132,18 +133,22 @@ class Task extends Model
     protected function filterByStatus(Builder $query, string $taskStatus = ''): void
     {
         match ($taskStatus) {
-            'completed' => $query->where('is_completed', true),
+            'done' => $query->where('is_completed', true),
             'incomplete' => $query->where('is_completed', false)
                 ->where(fn (Builder $q) => $q->whereNull('deadline')
                     ->orWhere('deadline', '>=', Carbon::now())),
-            'expired' => $query->where('is_completed', false)->where('deadline', '<', Carbon::now()),
+            'overdue' => $query->where('is_completed', false)->where('deadline', '<', Carbon::now()),
             default => $query,
         };
     }
 
     #[Scope]
-    protected function sortByDeadline(Builder $query, string $value = ''): void
+    protected function sortByTaskSort(Builder $query, TaskSort $sort): void
     {
-        $value ? $query->orderBy('deadline', $value) : $query;
+        if ($sort === TaskSort::None) {
+            return;
+        }
+
+        $query->orderBy($sort->column(), $sort->direction());
     }
 }

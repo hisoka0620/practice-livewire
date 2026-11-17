@@ -10,7 +10,7 @@
     >
         <flux:select.option value="">All Statuses</flux:select.option>
         <flux:select.option value="incomplete">Incomplete</flux:select.option>
-        <flux:select.option value="expired">Expired</flux:select.option>
-        <flux:select.option value="completed">Completed</flux:select.option>
+        <flux:select.option value="overdue">Overdue</flux:select.option>
+        <flux:select.option value="done">Done</flux:select.option>
     </flux:select>
 </div>

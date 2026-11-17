@@ -23,9 +23,9 @@ it('restores the deadline sort from the URL', function () {
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(['sort' => 'asc'])
+    Livewire::withQueryParams(['sort' => 'deadline'])
         ->test(Tasks::class)
-        ->assertSet('sort', 'asc')
+        ->assertSet('sort', 'deadline')
         ->assertSeeInOrder(['Earlier deadline', 'Later deadline']);
 });
 
@@ -36,16 +36,16 @@ it('restores the filters from the URL', function () {
     Livewire::withQueryParams([
         'search' => 'report',
         'priority' => 'high',
-        'status' => 'expired',
+        'status' => 'overdue',
     ])
         ->test(Tasks::class)
         ->assertSet('search', 'report')
         ->assertSet('priority', 'high')
-        ->assertSet('taskStatus', 'expired')
+        ->assertSet('taskStatus', 'overdue')
         ->assertSet('filters', [
             'search' => 'report',
             'priority' => 'high',
-            'taskStatus' => 'expired',
+            'taskStatus' => 'overdue',
         ]);
 });
 
@@ -58,11 +58,11 @@ it('syncs filter changes back to the URL parameters', function () {
         ->assertSet('search', 'report')
         ->set('filters.priority', 'high')
         ->assertSet('priority', 'high')
-        ->set('filters.taskStatus', 'expired')
-        ->assertSet('taskStatus', 'expired');
+        ->set('filters.taskStatus', 'overdue')
+        ->assertSet('taskStatus', 'overdue');
 });
 
-it('shows the overdue banner only while overdue tasks exist and the status filter is not expired', function () {
+it('shows the overdue banner only while overdue tasks exist and the status filter is not overdue', function () {
     $user = User::factory()->create();
     Task::factory()->for($user)->create([
         'deadline' => now()->subDay(),
@@ -74,7 +74,7 @@ it('shows the overdue banner only while overdue tasks exist and the status filte
         ->assertSet('overdueTasksCount', 1)
         ->assertSee('You have 1 overdue task.');
 
-    $component->set('filters.taskStatus', 'expired')
+    $component->set('filters.taskStatus', 'overdue')
         ->assertDontSee('You have 1 overdue task.');
 
     Task::factory()->for($user)->create([
