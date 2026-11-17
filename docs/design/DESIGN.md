@@ -9,6 +9,9 @@ Known conflicts with `docs/requirements.md` (§4.3 and related display rules)
 are listed in section 7 and remain **pending** — the implementation was not
 changed for this document.
 
+The light theme is **defined** (not yet implemented) in section 9, per
+`docs/requirements.md` §7 and §10 (v0.5).
+
 Sources read (read-only scope):
 
 - `resources/css/` (`app.css`, `calendar.css`, `flatpickr-theme.css`)
@@ -365,13 +368,12 @@ as-is, not fixed):
 3. **Font loading** — where "Instrument Sans" files are loaded from
    (`resources/views/partials/head` and Vite config are outside the scope) is
    **TBD**.
-4. **Light theme** — `<html class="dark">` is hardcoded, but body/markup keep
-   light-mode classes (`bg-white`, `bg-zinc-50`, …). What the app (especially
-   the calendar, which only has a dark skin) would look like without `.dark`
-   is **undefined/TBD**.
+4. **Light theme** — defined in section 9; implementation pending (tracked by
+   `docs/requirements.md` §7 / §8 Theme criteria).
 5. **Theme switching** — the settings nav lists an "Appearance" item
-   (`resources/views/components/settings/layout.blade.php:6`); whether a
-   dark/light switch exists or is planned is **TBD**.
+   (`resources/views/components/settings/layout.blade.php:6`); the
+   System/Light/Dark switch is required by `docs/requirements.md` §7 and is
+   pending implementation.
 6. **First day of week** — no `firstDay` option was found in the FullCalendar
    options read; whether Monday is enforced anywhere (§4.3) is **TBD**.
 7. **Modal responsive behavior** — §4.2 requires the add/edit modal to be
@@ -380,3 +382,74 @@ as-is, not fixed):
 8. **Auth screen design values** — the auth layouts
    (`layouts/auth/split|simple|card`) were not read for concrete values; their
    palette/spacing is **TBD**.
+
+---
+
+## 9. Light theme (defined spec, to be implemented)
+
+`<html class="dark">` is currently hardcoded (§1). This section **defines** the
+light theme so that `docs/requirements.md` §7 (Theme) can be implemented. Light
+uses the same layout and the same layout-class names as dark; only the color
+values change. The dark column records the current implemented value (§2) and
+stays unchanged.
+
+### 9.1 App chrome
+
+| Role | Light | Dark (current) |
+| --- | --- | --- |
+| Page background | `bg-white` | `dark:bg-zinc-800` |
+| Sidebar / header surface | `bg-zinc-50 border-zinc-200` | `dark:bg-zinc-900 dark:border-zinc-700` |
+| Panel / card surface | `bg-white border-zinc-200 text-zinc-900` | `bg-zinc-800/90 border-zinc-700 text-zinc-100` |
+| Inset surface (toggle, picker, filter button) | `bg-zinc-100 border-zinc-300` | `bg-zinc-900/90 border-zinc-700/70` |
+| Active toggle surface | `bg-zinc-200 text-zinc-900` | `bg-zinc-700 text-zinc-100` |
+| Popover / menu surface | `bg-white border-zinc-200` | `bg-zinc-800 border-zinc-700` |
+| Text (primary) | `text-zinc-900` | `text-zinc-100` |
+| Text (secondary/muted) | `text-zinc-500` / `text-zinc-400` | `text-zinc-300` / `text-zinc-400` |
+| Accent (logo tile, Flux focus ring) | `bg-neutral-800 text-white` (same as current light accent, §1) | unchanged |
+| Hover — calendar controls | `hover:bg-zinc-200/70 hover:text-zinc-900` | `hover:bg-zinc-700/70 hover:text-zinc-100` |
+| Overlay (loading, no-events) | `bg-white/60` / `bg-white/60` | `bg-zinc-900/60` |
+| Empty state | `border-dashed border-zinc-300 text-zinc-400` | `border-zinc-700 text-zinc-400` |
+| Danger | `text-red-600`, icon circle `bg-red-50 text-red-600` (classes already exist) | `text-red-400`, `bg-red-950/30` |
+
+### 9.2 FullCalendar light skin (`#task-calendar`)
+
+| Role | Light | Dark (current) |
+| --- | --- | --- |
+| Calendar panel background | `#ffffff` (white, opaque) | `rgba(38, 38, 38, 0.9)` |
+| Event chip fill | `#ffffff` | `rgba(39, 39, 42, 0.92)` |
+| Event chip border | `rgba(148, 163, 184, 0.35)` | `rgba(148, 163, 184, 0.22)` |
+| Week-grid border | `rgba(148, 163, 184, 0.30)` | `rgba(148, 163, 184, 0.16)` |
+| Grid text | `#1e293b` (slate-800) dates/chip titles; `#475569` (slate-600) weekday header, "+N more", popover; `#94a3b8` (slate-400) hour slot labels | `#e2e8f0` / `#cbd5e1` / `#94a3b8` |
+| Today wash | `rgba(56, 189, 248, 0.08)` (same as dark) | same |
+| Today date number | `#0284c7` (sky-600), weight 700 | `#7dd3fc` (sky-300) |
+| Selected day (mobile) | `rgba(56, 189, 248, 0.12)` fill + inset ring `rgba(2, 132, 199, 0.75)` | `rgba(56, 189, 248, 0.16)` + `rgba(56, 189, 248, 0.75)` |
+| Weekend tint | `rgba(148, 163, 184, 0.05)` (same as dark) | same |
+| "+N more" popover | white background, border `rgba(148, 163, 184, 0.35)` | `rgba(38, 38, 38, 0.9)` |
+| Completed chip text | `#94a3b8` + line-through (same as dark) | same |
+
+Status rings and the time badges keep the dark values in both themes
+(`#0369a1` / `#d97706` / `#b91c1c` / `#64748b`): they already pass contrast on
+white, and red stays reserved for overdue (§7.1).
+
+### 9.3 flatpickr light skin
+
+| Role | Light | Dark (current) |
+| --- | --- | --- |
+| Panel | `#ffffff`, border `var(--color-zinc-200)` | `rgba(38, 38, 38, 0.9)`, border `var(--color-zinc-700)` |
+| Month/nav text | `var(--color-zinc-800)`, hover `var(--color-zinc-600)` | `var(--color-zinc-100)` / `var(--color-zinc-300)` |
+| Day text | `rgba(23, 23, 23, 0.9)`; weekday header `rgba(23, 23, 23, 0.6)`; disabled/out-of-month `rgba(23, 23, 23, 0.3)` | `rgba(245, 245, 245, …)` variants |
+| Hover | `var(--color-zinc-100)` background/border | `var(--color-zinc-700)` |
+| Selected | `rgb(2, 132, 199)` background, `#ffffff` text (same hue as dark) | `rgb(2, 132, 199)` + `var(--color-zinc-100)` |
+| Today | border `var(--color-zinc-400)` | border `var(--color-zinc-500)` |
+
+### 9.4 Notes
+
+- Priority colors (`--color-priority-*`, §7.1) are shared by both themes;
+  `#f97316` / `#3b82f6` / `#94a3b8` remain distinguishable on white.
+- The overdue red stays `#b91c1c` (ring/badge) and `text-red-600` (text roles)
+  in light; distinguishable from the priority palette in both themes.
+- Implementation notes: switch `calendar.css` and `flatpickr-theme.css` to
+  token-driven light/dark values (e.g. CSS custom properties flipped by
+  `.dark`), remove the hardcoded `class="dark"` from the layouts, and add the
+  System/Light/Dark switch in the existing Appearance page. This is tracked by
+  `docs/requirements.md` §7 (Theme) and §8 (Theme criteria).

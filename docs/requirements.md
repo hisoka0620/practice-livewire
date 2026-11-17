@@ -1,17 +1,26 @@
 # TODO App Requirements (MVP)
 
-Version: 0.4 / Updated: 2026-11-15
+Version: 0.5 / Updated: 2026-11-18
 
 ## 1. Overview
 
-- **Purpose**: Organize the implemented features as requirements and complete the app as an MVP.
+- **Purpose**: Define the requirements for the MVP and close the gap between this document and the implementation.
 - **Audience**: A web app (Laravel 12 / Livewire) where logged-in users manage their own tasks.
 - **Relation to the designs**: Screen appearance follows the designs created in Stitch. Where a design conflicts with this document, this document wins. The Stitch designs are dark-theme only; the light theme uses the same layout with different colors.
 - **Definition of done**: All items in "8. Acceptance Criteria" are satisfied.
 
 ## 2. Functional Requirements
 
-All features except theme switching (section 7) are already implemented. Screens must be adjusted to match section 4.
+## 2. Functional Requirements
+
+Most features are implemented. The following are **not yet implemented** and are part of the MVP:
+
+- The `status`, `completed_at`, and `is_all_day` task fields (section 3) and the behavior that depends on them: recording the completion time, restoring it with Undo, the all-day display, and the "Completed this week" card.
+- The Dashboard summary cards and lists (section 4.6) and the `due` / `completed` URL-only conditions (5.3).
+- Sorting by created date (`sort=created`, 5.3).
+- Theme switching (section 7).
+
+Implemented behavior must be kept unless this document says otherwise. Screens must be adjusted to match section 4.
 
 | ID | Feature | Requirement |
 |---|---|---|
@@ -25,7 +34,7 @@ All features except theme switching (section 7) are already implemented. Screens
 | F-08 | Priority | Three levels can be set: Low / Medium / High. |
 | F-09 | Status | Three values: To do / In progress / Done (see section 3). |
 | F-10 | Deadline | A date and time can be set. A task can also be treated as an all-day task. |
-| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing is deferred (see section 10). |
+| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing follows section 7. |
 | F-12 | Dashboard | Shows summary cards and lists (see 4.6). |
 
 ## 3. Data Requirements
@@ -48,9 +57,10 @@ All features except theme switching (section 7) are already implemented. Screens
 
 - **Completion**: Status "Done" and `completed_at` being set must always agree. Completing sets status to "Done" and `completed_at` to the current time. Un-completing sets status to "To do" and clears `completed_at`. The exception is "Undo" right after completing, which restores the exact previous state.
 - **Overdue**: Not stored as a status. A task that is incomplete and whose deadline is before the current time is displayed as overdue.
-- **All-day tasks**: Only the date is used. The task is on time until the end of that day (23:59:59).
+- **All-day tasks**: `is_all_day` is `true` and the deadline is stored as that day's 00:00. The task is on time until the end of that day (23:59:59).
 - **Tasks without a deadline**: Not shown on the calendar. Handled normally on Tasks and the Dashboard.
 - **Time zone**: One time zone is used across the whole app (Asia/Tokyo assumed).
+- **Notification stamp**: Changing a task's deadline resets `deadline_notified_at` to empty so the reminder is neither missed nor duplicated.
 
 ## 4. Screen Requirements
 
@@ -177,7 +187,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 
 | Screen | URL | Access | Notes |
 |---|---|---|---|
-| Login / Register / Forgot password | `/login`, `/register`, `/forgot-password` | Guests only | Standard Laravel Breeze. Whether password reset exists is being checked (see section 10). |
+| Login / Register / Forgot password | `/login`, `/register`, `/forgot-password`, `/reset-password/{token}` | Guests only | Standard Laravel Breeze. Password reset is implemented and sends an email (whether email delivery works depends on the mail configuration, which is an operations matter). |
 | Root | `/` | Everyone | Redirects to `/dashboard` when logged in, and to `/login` otherwise. |
 | Dashboard | `/dashboard` | Logged in | |
 | Tasks | `/tasks` | Logged in | |
@@ -213,7 +223,7 @@ The state of a screen is kept in the URL, so a reload or a bookmark restores it.
 | Tasks | `q` (search text), `status`, `priority`, `sort`, `page` |
 | Calendar | `view` (`month` or `week`), `date` (`YYYY-MM-DD`), `priority`, `status` |
 
-- Parameter values follow the existing enums (`TaskStatusFilter`, `TaskPriority`) where they exist. For `sort`, the values are `deadline` and `created`, and a leading `-` means descending.
+- Parameter values are part of this specification: `status` is `done`, `incomplete`, or `overdue`; `priority` follows the priority enum values; and `sort` is `deadline` or `created`, where a leading `-` means descending. An empty or missing parameter means "no filter" / default sorting. The implementation is aligned to these values (the filter enum values are being renamed from `completed`/`expired` to `done`/`overdue`).
 - Changing the state (search, filters, sorting, paging, moving through the calendar) replaces the current history entry. It does not add a new one, so the browser back button returns to the previous screen.
 - Moving to another screen adds a history entry as usual.
 - An invalid value is ignored and replaced by the default. It never causes an error.
@@ -280,7 +290,7 @@ Validation for create and update:
 
 ### 6.4 Time format
 
-- A deadline with a time is an ISO 8601 string in the app time zone, with its offset.
+- A deadline with a time is an ISO 8601 string in UTC (for example `2026-01-01T00:00:00.000Z`); the browser converts it to the app time zone for display.
 - An all-day deadline is a date only (`YYYY-MM-DD`).
 - Every calendar event also carries the full ISO deadline as `deadlineIso` in its extended properties, even when it is all-day (already implemented).
 
@@ -320,7 +330,7 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 
 ### Authentication and authorization
 
-- Registration and login use the standard Laravel Breeze flow. Whether password reset is implemented is being checked.
+- Registration and login use the standard Laravel Breeze flow, including email-based password reset.
 - Unauthenticated users cannot access any screen.
 - Users can view, edit, and delete only their own tasks. Another user's tasks must be inaccessible both by direct URL and by Livewire update requests.
 - Notification subscriptions are tied to the user.
@@ -335,9 +345,12 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 
 ### Notifications
 
-- Do not send the same notification more than once for the same task.
+- The reminder runs once a day at a fixed time (09:00 Asia/Tokyo). It notifies about incomplete tasks whose deadline is between that moment and 24 hours later.
+- One notification is sent per user per run, summarizing the number of due tasks.
+- Do not send the same notification more than once for the same task (`deadline_notified_at` prevents duplicates; changing the deadline resets it).
 - Do not notify for completed tasks or tasks without a deadline.
-- Notification timing is deferred (see section 10).
+- For all-day tasks, the deadline is treated as the end of that day (23:59:59).
+- If sending fails, the stamp is reset so the task is retried on the next run.
 
 ### Theme
 
@@ -363,6 +376,7 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 - [ ] Tasks can be added, edited, and deleted, and input errors are shown on screen.
 - [ ] The complete button updates status and completion time according to the rules in section 3, and "Undo" in the toast restores the previous state.
 - [ ] Search (title and description), filters, and sorting (deadline and created date) work together and Tasks is narrowed correctly.
+- [ ] The `status`, `completed_at`, and `is_all_day` fields follow the rules in section 3: completing sets status to Done and the completion time, and an all-day task is stored as its day's 00:00.
 - [ ] All-day tasks and tasks with a time are handled correctly on Tasks, the Calendar, and in notifications.
 - [ ] The Dashboard summaries and lists match what Tasks shows.
 
@@ -421,8 +435,8 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 
 ## 10. Open Items
 
-| Item | Status | To decide |
-|---|---|---|
-| Notification timing | Deferred (visual work comes first) | How long before the deadline to notify (minutes or hours), whether to notify more than once, and the reference time for all-day tasks |
-| Password reset | Being checked | Whether it is implemented, and whether email can be sent |
-| Light theme colors | Not defined | The Stitch designs are dark only. Define the light background, text, border, and Calendar colors in `docs/design/DESIGN.md` |
+None. The items from v0.4 were resolved as follows:
+
+- **Notification timing** — Defined in section 7 (daily run at a fixed time, due-within-24-hours window, one summary per user, once per task).
+- **Password reset** — Confirmed as implemented and in scope (see 5.1 and section 7).
+- **Light theme colors** — In scope for the MVP; the light theme tokens are defined in `docs/design/DESIGN.md`.
