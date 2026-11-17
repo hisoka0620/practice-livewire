@@ -66,7 +66,7 @@
                     class="flex h-8 items-center gap-1.5 rounded-md border border-sky-500/60 bg-sky-500/10 px-3 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-sky-500"
                 >
                     <flux:icon name="plus-circle" class="size-3.5" />
-                    Add task
+                    {{ __('app.add_task') }}
                 </button>
             </div>
         </div>

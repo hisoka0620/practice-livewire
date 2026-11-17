@@ -67,7 +67,7 @@
                 x-data
                 x-on:click="Livewire.dispatch('open-task-modal')"
             >
-                {{ __('Add task') }}
+                {{ __('app.add_task') }}
             </flux:button>
         </flux:header>
 
