@@ -22,7 +22,7 @@ test("shows and drags a Tokyo deadline in Los Angeles local time", async ({
         .filter({ hasText: "Timezone boundary task" });
 
     await expect(sourceEvent).toBeVisible();
-    await expect(sourceEvent.locator(".fc-event-time")).toHaveText("8:30 am");
+    await expect(sourceEvent.locator(".fc-event-time")).toHaveText("8:30 AM");
 
     await sourceEvent.click();
     const deadlineInput = page.getByLabel("Deadline");
@@ -111,7 +111,7 @@ test("shows and drags a Tokyo deadline in Los Angeles local time", async ({
     }
 
     await expect(movedEvent).toBeVisible();
-    await expect(movedEvent.locator(".fc-event-time")).toHaveText("11:30 pm");
+    await expect(movedEvent.locator(".fc-event-time")).toHaveText("11:30 PM");
 
     await page.reload();
 
@@ -121,7 +121,7 @@ test("shows and drags a Tokyo deadline in Los Angeles local time", async ({
 
     await expect(persistedEvent).toBeVisible();
     await expect(persistedEvent.locator(".fc-event-time")).toHaveText(
-        "11:30 pm",
+        "11:30 PM",
     );
 });
 
@@ -160,7 +160,7 @@ test("applies deterministic daylight-saving rules to local modal times", async (
         .locator('.fc-daygrid-day[data-date="2026-03-08"] .fc-event')
         .filter({ hasText: "Timezone boundary task" });
     await expect(springEvent).toBeVisible();
-    await expect(springEvent.locator(".fc-event-time")).toHaveText("3:30 am");
+    await expect(springEvent.locator(".fc-event-time")).toHaveText("3:30 AM");
 
     await springEvent.click();
     const fallOverlapIso = "2026-11-01T08:30:00.000Z";
@@ -182,5 +182,5 @@ test("applies deterministic daylight-saving rules to local modal times", async (
         .locator('.fc-daygrid-day[data-date="2026-11-01"] .fc-event')
         .filter({ hasText: "Timezone boundary task" });
     await expect(fallEvent).toBeVisible();
-    await expect(fallEvent.locator(".fc-event-time")).toHaveText("1:30 am");
+    await expect(fallEvent.locator(".fc-event-time")).toHaveText("1:30 AM");
 });

@@ -68,7 +68,7 @@ test("keeps week deadline chips compact and self-contained", async ({
     expect(geometry.childrenWithinChip).toBe(true);
 
     // At the default 1440px viewport the full-width lane fits the complete
-    // "1:30 pm" notation next to the dot, the title, and the trigger — the
+    // "1:30 PM" notation next to the dot, the title, and the trigger — the
     // time is never partially shrunk into "1:3…" fragments (narrower lanes
     // drop the meridiem, then the whole time, via the container queries).
     const notation = await chip.evaluate((chipEl) => {
