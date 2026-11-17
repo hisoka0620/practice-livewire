@@ -19,7 +19,7 @@ export function formatEventTimeParts(isoString, timeZone) {
 
     return {
         value: `${part("hour")}:${part("minute")}`,
-        meridiem: part("dayPeriod").toLowerCase(),
+        meridiem: part("dayPeriod"),
     };
 }
 

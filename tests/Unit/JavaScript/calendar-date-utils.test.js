@@ -24,7 +24,7 @@ test("formats a UTC ISO instant in the supplied timezone", () => {
 
     assert.deepEqual(formatEventTimeParts(instant, "America/Los_Angeles"), {
         value: "8:30",
-        meridiem: "am",
+        meridiem: "AM",
     });
     assert.equal(
         formatTooltipDeadline(instant, "America/Los_Angeles"),

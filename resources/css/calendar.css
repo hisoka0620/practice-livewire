@@ -585,7 +585,8 @@
    already disambiguates am/pm — then the whole time. The priority band is out
    of the flex flow (only its reserved 4px padding costs lane space), so the
    fixed row overhead (padding, 0.125rem gaps, 1rem desktop trigger) is ~24px.
-   Measured at the 12px chip font: "10:00 am" is ~51px and "10:00" ~31px, so
+   Measured at the 12px chip font: "10:00 am" is ~51px and "10:00" ~31px — the
+   uppercase "10:00 AM" meridiem (§4.3) is within ~1px of that, so
    the thresholds keep ~24px (2-3 glyphs) of title: the full notation fits
    above ~99px of row content and the compact one above ~79px. (An
    overdue/due-soon badge adds ~8px of padding around the time, so those

@@ -28,7 +28,7 @@ it('prepares highlighted task content and visual state', function () {
         ->and($presenter->description())->toContain('<mark')
         ->and($presenter->priorityLabel())->toBe('High')
         ->and($presenter->visualStatus())->toBe('due_soon')
-        ->and($presenter->deadlineLabel())->toBe('2026-09-23 18:30')
+        ->and($presenter->deadlineLabel())->toBe('Sep 23, 6:30 PM')
         ->and($presenter->deadlineHumanDiff())->not->toBeNull()
         ->and($presenter->badge())->toBe(['label' => 'Due soon', 'color' => 'yellow']);
 });

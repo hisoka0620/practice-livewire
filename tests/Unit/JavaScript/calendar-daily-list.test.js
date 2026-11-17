@@ -73,7 +73,7 @@ test("maps daily list rows with time labels and priority colors", () => {
         {
             id: "9",
             title: "Mapped task",
-            start: "2026-10-03T17:30:00.000Z", // 10:30 am PDT
+            start: "2026-10-03T17:30:00.000Z", // 10:30 AM PDT
             extendedProps: {
                 priority: "high",
                 completed: true,
@@ -85,7 +85,7 @@ test("maps daily list rows with time labels and priority colors", () => {
     assert.deepEqual(task, {
         id: 9,
         title: "Mapped task",
-        timeLabel: "10:30 am",
+        timeLabel: "10:30 AM",
         priority: "high",
         completed: true,
         deadlineMs: new Date("2026-10-03T17:30:00.000Z").getTime(),
@@ -95,7 +95,7 @@ test("maps daily list rows with time labels and priority colors", () => {
 
 test("sorts the daily list by time, then priority, then id", () => {
     const events = [
-        // Same 10:00 am instant pair: the high priority goes first, and the
+        // Same 10:00 AM instant pair: the high priority goes first, and the
         // equal-priority pair is ordered by id — all after the 9:00 task
         {
             id: "5",

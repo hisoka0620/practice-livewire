@@ -429,7 +429,7 @@ test("preserves event ordering and escaped event markup", () => {
 
     assert.match(
         content.html,
-        /<div class="fc-event-time"><span class="fc-event-time-value">8:30<\/span><span class="fc-event-time-meridiem"> am<\/span><\/div>/,
+        /<div class="fc-event-time"><span class="fc-event-time-value">8:30<\/span><span class="fc-event-time-meridiem"> AM<\/span><\/div>/,
     );
     assert.match(content.html, /&lt;Task&gt;/);
     assert.match(content.html, /background:var\(--color-priority-high\)/);
@@ -673,7 +673,7 @@ test("renders the mobile month view as priority dots", () => {
     assert.match(content.html, /class="fc-event-title">&lt;Task&gt;<\/span\s*>/);
     assert.match(
         content.html,
-        /class="fc-event-time"><span class="fc-event-time-value">8:30<\/span><span class="fc-event-time-meridiem"> am<\/span>/,
+        /class="fc-event-time"><span class="fc-event-time-value">8:30<\/span><span class="fc-event-time-meridiem"> AM<\/span>/,
     );
 
     // Status and completed tags ride the dot root like on the chip root

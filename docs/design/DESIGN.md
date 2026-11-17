@@ -336,9 +336,9 @@ as-is, not fixed):
   dot has no ring treatment — the red ring exists only on chips
   (`resources/css/calendar.css:381-383,397-399`), and dots only dim for
   completed (`resources/css/calendar.css:109-111`).
-- **Time format**: the chip/tooltip meridiem is lowercased to `am/pm`
-  (`resources/js/calendar/date-utils.js:22`), while §4.3 specifies the
-  `"10:00 AM"` format.
+- **Time format**: resolved — the chip/tooltip/daily-list meridiem renders as
+  uppercase "AM/PM" (`formatEventTimeParts`), and the Tasks screen deadline
+  label uses the §4.4 "Nov 17, 2:00 PM" style (`TaskPresenter::deadlineLabel`).
 - **Calendar availability**: the unsupported card says the calendar requires
   ≥1280px (`resources/views/components/calendar/unsupported.blade.php:9-11`),
   while §4.7 defines calendar behavior down to 320px (mobile dot view + day
