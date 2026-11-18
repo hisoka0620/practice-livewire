@@ -1,4 +1,26 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
+
+/**
+ * True for the Livewire update that fetches the calendar's events
+ * (`CalendarView::loadEvents`). Calendar interactions run on the grid, so
+ * specs must wait for this response instead of racing the loading overlay.
+ */
+export function isCalendarLoadResponse(response: Response): boolean {
+    return (
+        response.url().includes("/livewire/update") &&
+        (response.request().postData() ?? "").includes("loadEvents")
+    );
+}
+
+/**
+ * The calendar's loading overlay intercepts pointer events while events are
+ * fetched. Wait until it is hidden before clicking or dragging the grid.
+ */
+export async function waitForCalendarIdle(page: Page): Promise<void> {
+    await expect(
+        page.locator('#calendar-container [x-ref="tableOverlay"]'),
+    ).toBeHidden();
+}
 
 /**
  * Sign in and open the calendar as the spec's dedicated user.
@@ -33,8 +55,11 @@ export async function signInAndOpenCalendar(page: Page, email?: string) {
     await page.goto("/calendar");
     await page.getByLabel("Email address").fill(target);
     await page.getByRole("textbox", { name: "Password" }).fill("password");
+    const initialLoad = page.waitForResponse(isCalendarLoadResponse);
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/calendar$/);
+    await initialLoad;
+    await waitForCalendarIdle(page);
 }
 
 /**

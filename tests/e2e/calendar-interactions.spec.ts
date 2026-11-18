@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+    isCalendarLoadResponse,
     reloadAndOpenCalendar,
     signInAndOpenCalendar,
+    waitForCalendarIdle,
 } from "./support/calendar";
 import { seedAndOpenCalendar } from "./support/seed";
 import { interpolate, monthDragPoints, touchDrag } from "./support/touch";
@@ -54,8 +56,13 @@ function justBelow(point: { x: number; y: number }) {
 }
 
 async function openWeekView(page: Page) {
+    const weekLoad = page.waitForResponse(isCalendarLoadResponse);
     await page.locator('[data-calendar-view="timeGridWeek"]').click();
+    await weekLoad;
     await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
+    // The loading overlay intercepts pointer events; a drag must not start
+    // while the week's events are still being fetched.
+    await waitForCalendarIdle(page);
     // The week switch triggers datesSet → loadEvents; wait for the first
     // chip to render so a mid-roundtrip re-render cannot detach the cells a
     // drag is about to use.
