@@ -57,7 +57,9 @@ test("keeps all-day tasks in the all-day slot in the week view", () => {
 
     const result = processEventsByView([event], "timeGridWeek");
 
-    assert.equal(result[0].start.toISOString(), "2026-10-01T00:00:00.000Z");
+    // Date-only starts stay strings so FullCalendar reads the calendar date
+    // in the viewer's time zone instead of shifting it via UTC midnight.
+    assert.equal(result[0].start, "2026-10-01");
     assert.equal(result[0].allDay, true);
     assert.equal(result[0].end, null);
     assert.notEqual(result[0], event);

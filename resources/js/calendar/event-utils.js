@@ -17,9 +17,11 @@ export function processEventsByView(events, currentView) {
             return {
                 ...event,
                 // All-day tasks keep their slot placement (§4.7); timed
-                // deadlines render as chips in the time grid.
+                // deadlines render as chips in the time grid. Date-only
+                // starts stay strings: converting them to a Date would shift
+                // the day in time zones behind UTC.
                 allDay: event.allDay === true,
-                start: new Date(event.start),
+                start: event.allDay === true ? event.start : new Date(event.start),
                 end: null,
             };
         }

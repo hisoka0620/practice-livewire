@@ -275,12 +275,21 @@ export default (wire, calendarUserId = null) => ({
                 initialDate: this._initialDate,
                 onEventDrop: (info) => {
                     const taskId = info.event.id;
-                    const newDeadline = resolveNewDeadline(info); // New deadline after the drop (Date object)
+                    // Month chips are forced allDay for layout, so the task's
+                    // own flag (not the rendered event's) decides the
+                    // deadline format: an all-day task keeps a date-only
+                    // deadline, a timed task keeps its instant.
+                    const isAllDay =
+                        info.event.extendedProps?.isAllDay === true;
+                    const newDeadline = isAllDay
+                        ? formatDayKey(info.event.start)
+                        : formatForServer(resolveNewDeadline(info));
 
                     this.runWireAction(
                         wire.updateTaskDeadline(
                             taskId,
-                            formatForServer(newDeadline),
+                            newDeadline,
+                            isAllDay,
                         ),
                         {
                             onFailure: () => info.revert(),

@@ -148,18 +148,24 @@ class CalendarView extends Component
      */
     public function updateTaskDeadline(
         int $taskId,
-        mixed $newDeadline
+        mixed $newDeadline,
+        bool $isAllDay = false
     ): bool {
+        // An all-day task carries a calendar date; a timed task carries a UTC
+        // instant (requirements §6.3/§6.4).
         $validated = Validator::make([
             'newDeadline' => $newDeadline,
         ], [
-            'newDeadline' => ['bail', 'required', 'string', 'date_format:'.self::UTC_ISO_DATETIME_FORMAT],
+            'newDeadline' => $isAllDay
+                ? ['bail', 'required', 'string', 'date_format:Y-m-d']
+                : ['bail', 'required', 'string', 'date_format:'.self::UTC_ISO_DATETIME_FORMAT],
         ])->validate();
 
         app(TaskActions::class)->updateDeadline(
             Auth::user(),
             $taskId,
-            Carbon::parse($validated['newDeadline'])->setTimezone(config('app.timezone')),
+            Carbon::parse($validated['newDeadline'], config('app.timezone')),
+            $isAllDay,
         );
 
         $this->refreshAfterTaskMutation();

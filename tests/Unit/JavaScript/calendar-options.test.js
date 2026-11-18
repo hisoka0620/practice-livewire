@@ -446,6 +446,23 @@ test("preserves event ordering and escaped event markup", () => {
         noDeadlineContent.html,
         /<div class="fc-event-time"><\/div>/,
     );
+
+    // All-day tasks show "All day" instead of a clock time: the stored 00:00
+    // is a calendar date, not an instant (§6.4).
+    const allDayContent = invoke(options.eventContent, {
+        event: {
+            title: "All day task",
+            extendedProps: {
+                deadline: "2026-09-29T15:00:00.000Z",
+                priority: "low",
+                isAllDay: true,
+            },
+        },
+    });
+    assert.match(
+        allDayContent.html,
+        /<div class="fc-event-time"><span class="fc-event-time-value">All day<\/span><\/div>/,
+    );
 });
 
 // The chip carries its information in three channels: the priority color band

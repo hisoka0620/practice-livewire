@@ -62,7 +62,7 @@
                         label="Deadline"
                     />
                     <flux:checkbox
-                        wire:model="form.allDay"
+                        wire:model.live="form.allDay"
                         label="All day"
                     />
                 </div>

@@ -419,7 +419,12 @@ export function createCalendarOptions({
             const completedClass = props.completed
                 ? " fc-event-completed"
                 : "";
-            const timeParts = formatEventTimeParts(props.deadline, userTimeZone);
+            // All-day tasks show "All day" instead of a clock time: their
+            // deadline is a date, and the stored 00:00 is not a real instant
+            // (§4.4/§6.4).
+            const timeParts = props.isAllDay
+                ? { value: "All day", meridiem: "" }
+                : formatEventTimeParts(props.deadline, userTimeZone);
             // The meridiem is a separate node so the week view can drop it
             // (then the whole time) via container queries as the lane narrows.
             // It keeps the leading space: hiding the span removes both at once.

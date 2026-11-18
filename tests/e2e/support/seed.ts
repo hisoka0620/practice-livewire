@@ -11,6 +11,9 @@ export type SeedTask = {
      */
     deadline?: string;
     priority?: "low" | "medium" | "high";
+    status?: "todo" | "in_progress" | "done";
+    /** Stored as the day's 00:00 in the app timezone (requirements §3). */
+    is_all_day?: boolean;
     description?: string;
 };
 

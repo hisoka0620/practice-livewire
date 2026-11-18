@@ -103,6 +103,11 @@ export function dateTimeLocalToIso(value, timeZone) {
 export function isoToAllDay(isoString, timeZone) {
     if (!isoString) return "";
 
+    // An all-day deadline is already a calendar date, not an instant (§6.3).
+    // Re-reading it through a time zone would shift the day (e.g. UTC
+    // midnight in a negative-offset browser zone becomes the previous day).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isoString)) return isoString;
+
     const parts = partsInTimeZone(new Date(isoString), timeZone);
     const pad = (value) => String(value).padStart(2, "0");
 

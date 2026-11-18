@@ -170,6 +170,7 @@ it('rejects invalid task deadlines without changing the task or dispatching even
     'empty deadline' => [''],
     'malformed deadline' => '2026-09-24T15:45:00Z',
     'impossible deadline' => '2026-02-30T15:45:00.000Z',
+    'date-only deadline for a timed task' => ['2026-09-24'],
 ]);
 
 it('saves a UTC calendar deadline without changing its instant', function () {
@@ -193,6 +194,25 @@ it('saves a UTC calendar deadline without changing its instant', function () {
     $inputInstant = Carbon::parse('2026-09-24T15:45:00.000Z');
 
     expect($savedDeadline->equalTo($inputInstant))->toBeTrue();
+});
+
+it('saves an all-day drag as that day\'s midnight', function () {
+    $user = User::factory()->create();
+    $task = Task::factory()->for($user)->create([
+        'deadline' => Carbon::parse('2026-09-23 00:00:00', config('app.timezone')),
+        'is_all_day' => true,
+        'is_completed' => false,
+    ]);
+    $this->actingAs($user);
+
+    Livewire::test(CalendarView::class)
+        ->call('updateTaskDeadline', $task->id, '2026-09-27', true)
+        ->assertReturned(true);
+
+    $task->refresh();
+
+    expect($task->is_all_day)->toBeTrue()
+        ->and($task->deadline->format('Y-m-d H:i:s'))->toBe('2026-09-27 00:00:00');
 });
 
 it('does not reload events for filters or task changes before a calendar range is set', function () {
