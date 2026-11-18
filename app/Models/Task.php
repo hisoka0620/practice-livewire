@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TaskSort;
+use App\Enums\TaskStatus;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -19,8 +20,15 @@ class Task extends Model
         'title',
         'description',
         'priority',
-        'is_completed',
+        'status',
+        'completed_at',
         'deadline',
+        'is_all_day',
+        // Legacy completion flag (virtual attribute below). Kept mass-
+        // assignable so factories and existing attribute writes map to the
+        // completion business rule; the completion time itself is only set
+        // through this mapping.
+        'is_completed',
     ];
 
     /**
@@ -32,8 +40,31 @@ class Task extends Model
     {
         return [
             'deadline' => 'datetime',
-            'is_completed' => 'boolean',
+            'completed_at' => 'datetime',
+            'status' => TaskStatus::class,
+            'is_all_day' => 'boolean',
         ];
+    }
+
+    /**
+     * Legacy completion flag, derived from the status field (requirements §3).
+     * Setting it maps to the completion business rule: done status plus the
+     * current time, or an undone state with the completion time cleared.
+     */
+    protected function isCompleted(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => ($attributes['status'] ?? null) === TaskStatus::Done->value,
+            set: fn (mixed $value) => $value
+                ? [
+                    'status' => TaskStatus::Done->value,
+                    'completed_at' => Carbon::now(),
+                ]
+                : [
+                    'status' => TaskStatus::Todo->value,
+                    'completed_at' => null,
+                ],
+        );
     }
 
     public function user(): BelongsTo
@@ -52,19 +83,30 @@ class Task extends Model
     }
 
     /**
-     * Get the deadline status attribute
+     * Get the deadline status attribute.
+     *
+     * All-day deadlines stay on time until the end of their day
+     * (requirements §3), so the comparison uses the day's end.
      */
     protected function deadlineStatus(): Attribute
     {
         return Attribute::make(
             get: function (mixed $value, array $attributes) {
                 $deadline = $this->deadline;
+
+                if ($deadline === null) {
+                    return 'in_progress';
+                }
+
                 $now = Carbon::now();
+                $effective = $this->is_all_day
+                    ? $deadline->copy()->endOfDay()
+                    : $deadline;
                 $tomorrow = $now->copy()->addDay();
 
                 return match (true) {
-                    $deadline?->isPast() => 'overdue',
-                    $deadline?->between($now, $tomorrow) => 'due_soon',
+                    $effective->isPast() => 'overdue',
+                    $effective->between($now, $tomorrow) => 'due_soon',
                     default => 'in_progress',
                 };
             }
@@ -129,15 +171,36 @@ class Task extends Model
         $priority ? $query->where('priority', $priority) : $query;
     }
 
+    /**
+     * Incomplete tasks whose deadline has passed. All-day deadlines stay on
+     * time until the end of their day, so their day start is compared instead.
+     */
+    #[Scope]
+    protected function whereOverdue(Builder $query): void
+    {
+        $now = Carbon::now();
+        $todayStart = $now->copy()->startOfDay();
+
+        $query->where(function (Builder $q) use ($now, $todayStart) {
+            $q->where(function (Builder $q) use ($todayStart) {
+                $q->where('is_all_day', true)->where('deadline', '<', $todayStart);
+            })->orWhere(function (Builder $q) use ($now) {
+                $q->where('is_all_day', false)->where('deadline', '<', $now);
+            });
+        });
+    }
+
     #[Scope]
     protected function filterByStatus(Builder $query, string $taskStatus = ''): void
     {
         match ($taskStatus) {
-            'done' => $query->where('is_completed', true),
-            'incomplete' => $query->where('is_completed', false)
-                ->where(fn (Builder $q) => $q->whereNull('deadline')
-                    ->orWhere('deadline', '>=', Carbon::now())),
-            'overdue' => $query->where('is_completed', false)->where('deadline', '<', Carbon::now()),
+            'done' => $query->where('status', TaskStatus::Done->value),
+            'incomplete' => $query
+                ->where('status', '!=', TaskStatus::Done->value)
+                ->whereNotOverdue(),
+            'overdue' => $query
+                ->where('status', '!=', TaskStatus::Done->value)
+                ->whereOverdue(),
             default => $query,
         };
     }

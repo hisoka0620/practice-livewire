@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Forms;
 
+use App\Enums\TaskStatus;
 use App\Models\Task;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Validate;
@@ -20,18 +21,46 @@ class TaskForm extends Form
     #[Validate('required|in:low,medium,high')]
     public string $priority = 'medium';
 
-    #[Validate('nullable|date_format:Y-m-d\TH:i:s.v\Z')]
+    #[Validate('required|in:todo,in_progress,done')]
+    public string $status = 'todo';
+
+    #[Validate('boolean')]
+    public bool $allDay = false;
+
+    /**
+     * A timed deadline is a UTC ISO instant; an all-day deadline is a date
+     * only (Y-m-d), as defined in requirements §6.3. The format rule lives in
+     * rules() because it depends on the all-day flag.
+     */
+    #[Validate]
     public ?string $deadline = null;
 
-    private const TASK_FIELDS = ['title', 'description', 'priority', 'deadline'];
+    private const TASK_FIELDS = ['title', 'description', 'priority', 'status', 'deadline', 'allDay'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function rules(): array
+    {
+        return [
+            'deadline' => $this->allDay
+                ? 'required|date_format:Y-m-d'
+                : 'nullable|date_format:Y-m-d\TH:i:s.v\Z',
+        ];
+    }
 
     public function setTask(Task $task): void
     {
         $this->task = $task;
         $this->title = $task->title;
         $this->priority = $task->priority;
+        $this->status = $task->status->value;
         $this->description = $task->description;
-        $this->deadline = $task->deadline?->utc()->format('Y-m-d\TH:i:s.v\Z');
+        $this->allDay = $task->is_all_day;
+        // An all-day deadline is edited as a date only (§6.3).
+        $this->deadline = $task->is_all_day
+            ? $task->deadline?->format('Y-m-d')
+            : $task->deadline?->utc()->format('Y-m-d\TH:i:s.v\Z');
     }
 
     public function setDeadlineDate(string $prefillDeadline): void
@@ -44,7 +73,12 @@ class TaskForm extends Form
         $this->validate();
 
         $data = $this->pull(self::TASK_FIELDS);
-        $data['deadline'] = $this->deadlineForPersistence($data['deadline']);
+        $data['is_all_day'] = (bool) $data['allDay'];
+        unset($data['allDay']);
+        $data['deadline'] = $this->deadlineForPersistence($data['deadline'], $data['is_all_day']);
+        if ($data['status'] === TaskStatus::Done->value) {
+            $data['completed_at'] = Carbon::now();
+        }
 
         /** @var \App\Models\User $user */
         $user = auth('web')->user();
@@ -56,7 +90,9 @@ class TaskForm extends Form
         $this->validate();
 
         $data = $this->pull(self::TASK_FIELDS);
-        $data['deadline'] = $this->deadlineForPersistence($data['deadline']);
+        $data['is_all_day'] = (bool) $data['allDay'];
+        unset($data['allDay']);
+        $data['deadline'] = $this->deadlineForPersistence($data['deadline'], $data['is_all_day']);
 
         $this->task->fill($data);
 
@@ -64,13 +100,25 @@ class TaskForm extends Form
             $this->task->deadline_notified_at = null;
         }
 
+        // Keep the completion rule in §3 consistent when the status changes:
+        // "Done" always carries a completion time, every other status clears it.
+        if ($this->task->status === TaskStatus::Done && $this->task->completed_at === null) {
+            $this->task->completed_at = Carbon::now();
+        } elseif ($this->task->status !== TaskStatus::Done) {
+            $this->task->completed_at = null;
+        }
+
         $this->task->save();
     }
 
-    private function deadlineForPersistence(?string $deadline): ?Carbon
+    private function deadlineForPersistence(?string $deadline, bool $isAllDay): ?Carbon
     {
-        return blank($deadline)
-            ? null
-            : Carbon::parse($deadline)->setTimezone(config('app.timezone'));
+        if (blank($deadline)) {
+            return null;
+        }
+
+        $parsed = Carbon::parse($deadline)->setTimezone(config('app.timezone'));
+
+        return $isAllDay ? $parsed->startOfDay() : $parsed;
     }
 }

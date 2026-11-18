@@ -34,8 +34,7 @@ final class TaskQuery
     public function overdueCount(User $user): int
     {
         return $user->tasks()
-            ->where('is_completed', false)
-            ->where('deadline', '<', now())
+            ->filterByStatus('overdue')
             ->count();
     }
 

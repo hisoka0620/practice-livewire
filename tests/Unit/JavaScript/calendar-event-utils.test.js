@@ -34,7 +34,7 @@ test("converts weekly event starts to Dates without mutating input", () => {
         id: "1",
         start: "2026-10-01T15:30:00.000Z",
         end: "2026-10-01T16:30:00.000Z",
-        allDay: true,
+        allDay: false,
     };
 
     const result = processEventsByView([event], "timeGridWeek");
@@ -45,6 +45,23 @@ test("converts weekly event starts to Dates without mutating input", () => {
     assert.notEqual(result[0], event);
     assert.equal(event.start, "2026-10-01T15:30:00.000Z");
     assert.equal(event.end, "2026-10-01T16:30:00.000Z");
+    assert.equal(event.allDay, false);
+});
+
+test("keeps all-day tasks in the all-day slot in the week view", () => {
+    const event = {
+        id: "1",
+        start: "2026-10-01",
+        allDay: true,
+    };
+
+    const result = processEventsByView([event], "timeGridWeek");
+
+    assert.equal(result[0].start.toISOString(), "2026-10-01T00:00:00.000Z");
+    assert.equal(result[0].allDay, true);
+    assert.equal(result[0].end, null);
+    assert.notEqual(result[0], event);
+    assert.equal(event.start, "2026-10-01");
     assert.equal(event.allDay, true);
 });
 

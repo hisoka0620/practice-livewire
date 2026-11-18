@@ -2,6 +2,7 @@
 
 namespace App\Presenters;
 
+use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Support\SearchHighlighter;
 
@@ -60,7 +61,14 @@ final class TaskPresenter
     public function deadlineLabel(): string
     {
         // §4.3/§4.4 deadline format: "Nov 17, 2:00 PM" (the "10:00 AM" time
-        // style everywhere), rendered in the application timezone.
+        // style everywhere), rendered in the application timezone. All-day
+        // deadlines show the date only ("Nov 17 (All day)", §4.4).
+        if ($this->task->is_all_day) {
+            return $this->task->deadline
+                ? $this->task->deadline->format('M j').' (All day)'
+                : 'No deadline';
+        }
+
         return $this->task->deadline?->format('M j, g:i A') ?? 'No deadline';
     }
 
@@ -72,15 +80,16 @@ final class TaskPresenter
     }
 
     /**
-     * @return array{label: string, color: string}|null
+     * The status badge shown in the Tasks list's Status column (§4.4).
+     *
+     * @return array{label: string, color: ?string}
      */
-    public function badge(): ?array
+    public function badge(): array
     {
-        return match ($this->visualStatus()) {
-            'overdue' => ['label' => 'Overdue', 'color' => 'red'],
-            'due_soon' => ['label' => 'Due soon', 'color' => 'yellow'],
-            'completed' => ['label' => 'Completed', 'color' => 'green'],
-            default => null,
+        return match ($this->task->status) {
+            TaskStatus::InProgress => ['label' => 'In progress', 'color' => 'blue'],
+            TaskStatus::Done => ['label' => 'Done', 'color' => 'green'],
+            default => ['label' => 'To do', 'color' => null],
         };
     }
 }

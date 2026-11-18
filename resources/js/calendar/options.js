@@ -305,7 +305,9 @@ export function createCalendarOptions({
         headerToolbar,
         views: {
             timeGridWeek: {
-                allDaySlot: false,
+                // All-day tasks render in the all-day slot above the time
+                // axis (§4.7); timed deadlines render as chips below it.
+                allDaySlot: true,
                 // Chips are instant deadlines: the top-level
                 // defaultTimedEventDuration (the smallest renderable value)
                 // keeps chips at this height. 22px gives the single-row

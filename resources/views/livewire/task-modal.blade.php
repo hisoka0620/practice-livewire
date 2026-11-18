@@ -40,12 +40,30 @@
                             High</flux:select.option>
                     </flux:select>
                 </div>
+                <div class="w-fit">
+                    <flux:select
+                        wire:model.blur="form.status"
+                        label="Status"
+                        placeholder="Select status"
+                    >
+                        <flux:select.option value="todo">
+                            To do</flux:select.option>
+                        <flux:select.option value="in_progress">
+                            In progress</flux:select.option>
+                        <flux:select.option value="done">
+                            Done</flux:select.option>
+                    </flux:select>
+                </div>
                 <div x-data="taskDeadlineInput($wire)">
                     <flux:input
-                        type="datetime-local"
+                        x-bind:type="$wire.form.allDay ? 'date' : 'datetime-local'"
                         x-ref="deadline"
                         x-on:change="update($event.target.value)"
                         label="Deadline"
+                    />
+                    <flux:checkbox
+                        wire:model="form.allDay"
+                        label="All day"
                     />
                 </div>
                 @if ($task)

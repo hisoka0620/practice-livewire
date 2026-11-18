@@ -274,7 +274,8 @@ test("tailors the week view for compact, readable deadline chips", () => {
     });
     const week = options.views?.timeGridWeek;
 
-    assert.equal(week.allDaySlot, false);
+    // All-day tasks render in the slot above the time axis (§4.7).
+    assert.equal(week.allDaySlot, true);
     assert.equal(week.eventMinHeight, 22);
     // 22px tall chips must not be classified as "short" (default 30): the
     // short treatment appends a " − " suffix to the time text, pushing the

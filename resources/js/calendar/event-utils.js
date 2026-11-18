@@ -16,7 +16,9 @@ export function processEventsByView(events, currentView) {
         if (currentView === "timeGridWeek" && event.start) {
             return {
                 ...event,
-                allDay: false,
+                // All-day tasks keep their slot placement (§4.7); timed
+                // deadlines render as chips in the time grid.
+                allDay: event.allDay === true,
                 start: new Date(event.start),
                 end: null,
             };

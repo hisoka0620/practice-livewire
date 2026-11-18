@@ -97,7 +97,7 @@ it('refreshes the overdue task count when the task list reports an update', func
     $component = Livewire::test(Tasks::class)
         ->assertSet('overdueTasksCount', 1);
 
-    Task::query()->update(['is_completed' => true]);
+    Task::query()->update(['status' => 'done', 'completed_at' => now()]);
 
     $component->dispatch('task-list-updated')
         ->assertSet('overdueTasksCount', 0);

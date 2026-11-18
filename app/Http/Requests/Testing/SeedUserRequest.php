@@ -29,6 +29,8 @@ class SeedUserRequest extends FormRequest
             'tasks.*.title' => ['required', 'string', 'max:100', 'regex:/[^\s　]/u'],
             'tasks.*.description' => ['nullable', 'string', 'max:255'],
             'tasks.*.priority' => ['nullable', 'string', 'in:low,medium,high'],
+            'tasks.*.status' => ['nullable', 'string', 'in:todo,in_progress,done'],
+            'tasks.*.is_all_day' => ['nullable', 'boolean'],
             'tasks.*.deadline' => ['nullable', 'date'],
         ];
     }

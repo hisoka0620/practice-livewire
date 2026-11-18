@@ -46,4 +46,42 @@
             @endforeach
         @endif
     </div>
+
+    {{-- Undo toast, §4.5: shown right after completing a task, auto-dismissed
+         after about 5 seconds unless the pointer hovers over it. --}}
+    @if ($showUndoToast && $undoState !== null)
+        <div
+            wire:key="undo-toast-{{ $undoState['taskId'] }}"
+            x-data="{
+                timer: null,
+                start() {
+                    clearTimeout(this.timer);
+                    this.timer = setTimeout(() => this.dismiss(), 5000);
+                },
+                dismiss() {
+                    clearTimeout(this.timer);
+                    this.visible = false;
+                    $wire.set('showUndoToast', false);
+                },
+            }"
+            x-init="start()"
+            x-show="visible"
+            x-transition.opacity
+            @mouseenter="clearTimeout(timer)"
+            @mouseleave="start()"
+            role="status"
+            class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md bg-zinc-800 px-4 py-3 text-sm text-zinc-100 shadow-lg"
+        >
+            <span>
+                {{ $undoState['title'] }} was completed.
+            </span>
+            <button
+                type="button"
+                wire:click="undoComplete"
+                class="cursor-pointer font-semibold text-sky-300 transition hover:text-sky-200"
+            >
+                Undo
+            </button>
+        </div>
+    @endif
 </div>

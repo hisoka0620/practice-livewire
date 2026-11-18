@@ -1,10 +1,12 @@
 <?php
 
 use App\Application\Tasks\TaskActions;
+use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -18,6 +20,78 @@ it('toggles completion for the task owner', function () {
 
     expect($task->refresh()->is_completed)->toBeTrue();
 });
+
+it('sets the completion time when completing and clears it when un-completing', function () {
+    $user = User::factory()->create();
+    $task = Task::factory()->for($user)->create([
+        'is_completed' => false,
+    ]);
+
+    app(TaskActions::class)->toggleCompletion($user, $task->id);
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Done)
+        ->and($task->completed_at)->not->toBeNull();
+
+    app(TaskActions::class)->toggleCompletion($user, $task->id);
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Todo)
+        ->and($task->completed_at)->toBeNull();
+});
+
+it('restores the previous completion state on undo', function () {
+    $user = User::factory()->create();
+    $task = Task::factory()->for($user)->create([
+        'status' => TaskStatus::Done,
+        'completed_at' => Carbon::now(),
+    ]);
+
+    app(TaskActions::class)->undoCompletion(
+        $user,
+        $task->id,
+        TaskStatus::InProgress->value,
+        null,
+    );
+
+    expect($task->refresh()->status)->toBe(TaskStatus::InProgress)
+        ->and($task->completed_at)->toBeNull();
+});
+
+it('rejects an unknown previous status on undo', function () {
+    $user = User::factory()->create();
+    $task = Task::factory()->for($user)->create([
+        'is_completed' => false,
+    ]);
+
+    app(TaskActions::class)->undoCompletion($user, $task->id, 'invalid', null);
+})->throws(ValidationException::class);
+
+it('rejects a future completion time on undo', function () {
+    $user = User::factory()->create();
+    $task = Task::factory()->for($user)->create([
+        'is_completed' => false,
+    ]);
+
+    app(TaskActions::class)->undoCompletion(
+        $user,
+        $task->id,
+        TaskStatus::Done->value,
+        now()->addDay()->toIso8601String(),
+    );
+})->throws(ValidationException::class);
+
+it('rejects a done status without a completion time on undo', function () {
+    $user = User::factory()->create();
+    $task = Task::factory()->for($user)->create([
+        'is_completed' => false,
+    ]);
+
+    app(TaskActions::class)->undoCompletion(
+        $user,
+        $task->id,
+        TaskStatus::Done->value,
+        null,
+    );
+})->throws(ValidationException::class);
 
 it('cannot modify another users task', function () {
     $user = User::factory()->create();
@@ -95,11 +169,30 @@ it('creates a task for the user', function () {
     expect($task->user_id)->toBe($user->id);
 });
 
+it('creates an all-day task with the deadline normalized to the day start', function () {
+    $user = User::factory()->create();
+
+    $task = app(TaskActions::class)->create($user, [
+        'title' => 'All day task',
+        'is_all_day' => true,
+        'deadline' => '2026-10-01T08:30:00-07:00',
+    ]);
+
+    expect($task->is_all_day)->toBeTrue()
+        // An all-day deadline is stored as the day's 00:00 in the app
+        // timezone (requirements §3): the instant Oct 1 08:30 -07:00 is
+        // Oct 2 in Tokyo.
+        ->and($task->deadline->format('Y-m-d H:i:s'))->toBe('2026-10-02 00:00:00')
+        ->and($task->status)->toBe(TaskStatus::Todo);
+});
+
 it('creates a task with defaults and no deadline', function () {
     $user = User::factory()->create();
 
     $task = app(TaskActions::class)->create($user, ['title' => 'Bare task']);
 
-    expect($task->priority)->toBe('medium');
-    expect($task->deadline)->toBeNull();
+    expect($task->priority)->toBe('medium')
+        ->and($task->status)->toBe(TaskStatus::Todo)
+        ->and($task->deadline)->toBeNull()
+        ->and($task->is_all_day)->toBeFalse();
 });
