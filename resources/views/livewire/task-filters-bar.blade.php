@@ -24,7 +24,7 @@
     >
         @foreach ($this->taskStatusOptions() as $value => $label)
             <flux:select.option value="{{ $value }}">
-                {{ $label }}{{ $value === '' ? ' statuses' : '' }}
+                {{ $label }}
             </flux:select.option>
         @endforeach
     </flux:select>

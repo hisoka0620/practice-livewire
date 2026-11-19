@@ -5,17 +5,21 @@ namespace App\Enums;
 enum TaskStatusFilter: string
 {
     case All = '';
-    case Done = 'done';
     case Incomplete = 'incomplete';
     case Overdue = 'overdue';
+    case Todo = 'todo';
+    case InProgress = 'in_progress';
+    case Done = 'done';
 
     public function label(): string
     {
         return match ($this) {
             self::All => 'All',
-            self::Done => 'Done',
             self::Incomplete => 'Incomplete',
             self::Overdue => 'Overdue',
+            self::Todo => TaskStatus::Todo->label(),
+            self::InProgress => TaskStatus::InProgress->label(),
+            self::Done => TaskStatus::Done->label(),
         };
     }
 

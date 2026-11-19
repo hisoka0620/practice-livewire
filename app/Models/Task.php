@@ -190,17 +190,25 @@ class Task extends Model
         });
     }
 
+    /**
+     * Tasks whose status is not Done, including overdue tasks and tasks
+     * without a deadline (requirements §5.3).
+     */
+    #[Scope]
+    protected function whereIncomplete(Builder $query): void
+    {
+        $query->where('status', '!=', TaskStatus::Done->value);
+    }
+
     #[Scope]
     protected function filterByStatus(Builder $query, string $taskStatus = ''): void
     {
         match ($taskStatus) {
+            'incomplete' => $query->whereIncomplete(),
+            'overdue' => $query->whereIncomplete()->whereOverdue(),
+            'todo' => $query->where('status', TaskStatus::Todo->value),
+            'in_progress' => $query->where('status', TaskStatus::InProgress->value),
             'done' => $query->where('status', TaskStatus::Done->value),
-            'incomplete' => $query
-                ->where('status', '!=', TaskStatus::Done->value)
-                ->whereNotOverdue(),
-            'overdue' => $query
-                ->where('status', '!=', TaskStatus::Done->value)
-                ->whereOverdue(),
             default => $query,
         };
     }

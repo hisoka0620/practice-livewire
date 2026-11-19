@@ -2,11 +2,13 @@
 
 use App\Enums\TaskStatusFilter;
 
-it('provides status filter options', function () {
+it('provides status filter options in the required order', function () {
     expect(TaskStatusFilter::options())->toBe([
         '' => 'All',
-        'done' => 'Done',
         'incomplete' => 'Incomplete',
         'overdue' => 'Overdue',
+        'todo' => 'To do',
+        'in_progress' => 'In progress',
+        'done' => 'Done',
     ]);
 });
