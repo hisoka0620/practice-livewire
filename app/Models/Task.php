@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\TaskCompletedFilter;
+use App\Enums\TaskDueFilter;
 use App\Enums\TaskSort;
+use App\Enums\TaskSortDirection;
 use App\Enums\TaskStatus;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -213,13 +216,63 @@ class Task extends Model
         };
     }
 
+    /**
+     * URL-only conditions from Dashboard links (requirements §5.3 and §6.5).
+     */
     #[Scope]
-    protected function sortByTaskSort(Builder $query, TaskSort $sort): void
+    protected function filterByDue(Builder $query, ?TaskDueFilter $due): void
     {
-        if ($sort === TaskSort::None) {
+        $now = Carbon::now();
+        $todayStart = $now->copy()->startOfDay();
+        $tomorrowStart = $todayStart->copy()->addDay();
+
+        match ($due) {
+            TaskDueFilter::Today => $query->whereIncomplete()
+                ->where(function (Builder $q) use ($now, $todayStart, $tomorrowStart) {
+                    $q->where(function (Builder $q) use ($todayStart, $tomorrowStart) {
+                        $q->where('is_all_day', true)
+                            ->where('deadline', '>=', $todayStart)
+                            ->where('deadline', '<', $tomorrowStart);
+                    })->orWhere(function (Builder $q) use ($now, $tomorrowStart) {
+                        $q->where('is_all_day', false)
+                            ->where('deadline', '>=', $now)
+                            ->where('deadline', '<', $tomorrowStart);
+                    });
+                }),
+            TaskDueFilter::Next7 => $query->whereIncomplete()
+                ->where('deadline', '>=', $tomorrowStart)
+                ->where('deadline', '<', $tomorrowStart->copy()->addDays(7)),
+            null => $query,
+        };
+    }
+
+    #[Scope]
+    protected function filterByCompleted(
+        Builder $query,
+        ?TaskCompletedFilter $completed,
+    ): void {
+        if ($completed === null) {
             return;
         }
 
-        $query->orderBy($sort->column(), $sort->direction());
+        $now = Carbon::now();
+        $weekStart = $now->copy()->startOfWeek(Carbon::SUNDAY);
+
+        $query->whereNotNull('completed_at')
+            ->where('completed_at', '>=', $weekStart)
+            ->where('completed_at', '<=', $now);
+    }
+
+    #[Scope]
+    protected function sortByTaskSort(
+        Builder $query,
+        ?TaskSort $sort,
+        TaskSortDirection $direction = TaskSortDirection::Asc,
+    ): void {
+        if ($sort === null) {
+            return;
+        }
+
+        $query->orderBy($sort->column(), $direction->value);
     }
 }

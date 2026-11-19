@@ -7,6 +7,7 @@ use App\Enums\TaskStatusFilter;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
 
@@ -102,3 +103,104 @@ it('applies every status filter without excluding overlapping definitions', func
     'in progress' => ['in_progress', ['Future in progress']],
     'done' => ['done', ['Done task']],
 ]);
+
+it('applies the due today condition to all-day and timed tasks', function () {
+    $this->travelTo(Carbon::parse('2026-03-10 10:00:00'));
+
+    $user = User::factory()->create();
+
+    Task::factory()->for($user)->create([
+        'title' => 'All-day today',
+        'status' => 'todo',
+        'is_all_day' => true,
+        'deadline' => Carbon::parse('2026-03-10 00:00:00'),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Earlier today',
+        'status' => 'todo',
+        'is_all_day' => false,
+        'deadline' => Carbon::parse('2026-03-10 09:00:00'),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Later today',
+        'status' => 'in_progress',
+        'is_all_day' => false,
+        'deadline' => Carbon::parse('2026-03-10 11:00:00'),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Tomorrow',
+        'status' => 'todo',
+        'deadline' => Carbon::parse('2026-03-11 09:00:00'),
+    ]);
+
+    $tasks = app(TaskQuery::class)
+        ->forUser($user, TaskFilters::fromLivewire(
+            search: '',
+            priority: '',
+            taskStatus: '',
+            due: 'today',
+        ))
+        ->get();
+
+    expect($tasks->pluck('title')->sort()->values()->all())
+        ->toBe(['All-day today', 'Later today']);
+});
+
+it('applies the next 7 days condition from tomorrow through day seven', function () {
+    $this->travelTo(Carbon::parse('2026-03-10 10:00:00'));
+
+    $user = User::factory()->create();
+
+    $create = fn (string $title, string $deadline) => Task::factory()
+        ->for($user)
+        ->create([
+            'title' => $title,
+            'status' => 'todo',
+            'deadline' => Carbon::parse($deadline),
+        ]);
+
+    $create('Today', '2026-03-10 18:00:00');
+    $create('Tomorrow', '2026-03-11 09:00:00');
+    $create('Day seven', '2026-03-17 23:00:00');
+    $create('Day eight', '2026-03-18 09:00:00');
+
+    $tasks = app(TaskQuery::class)
+        ->forUser($user, TaskFilters::fromLivewire(
+            search: '',
+            priority: '',
+            taskStatus: '',
+            due: 'next7',
+        ))
+        ->get();
+
+    expect($tasks->pluck('title')->sort()->values()->all())
+        ->toBe(['Day seven', 'Tomorrow']);
+});
+
+it('applies the completed this week condition from Sunday', function () {
+    $this->travelTo(Carbon::parse('2026-03-11 10:00:00'));
+
+    $user = User::factory()->create();
+
+    $create = fn (string $title, string $completedAt) => Task::factory()
+        ->for($user)
+        ->create([
+            'title' => $title,
+            'status' => 'done',
+            'completed_at' => Carbon::parse($completedAt),
+        ]);
+
+    $create('Sunday', '2026-03-08 00:00:00');
+    $create('Saturday', '2026-03-07 23:59:59');
+
+    $tasks = app(TaskQuery::class)
+        ->forUser($user, TaskFilters::fromLivewire(
+            search: '',
+            priority: '',
+            taskStatus: '',
+            completed: 'week',
+        ))
+        ->get();
+
+    expect($tasks->pluck('title')->all())->toBe(['Sunday']);
+});

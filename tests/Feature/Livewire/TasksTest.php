@@ -23,10 +23,29 @@ it('restores the deadline sort from the URL', function () {
 
     $this->actingAs($user);
 
-    Livewire::withQueryParams(['sort' => 'deadline'])
+    Livewire::withQueryParams(['sort' => 'deadline', 'direction' => 'asc'])
         ->test(Tasks::class)
         ->assertSet('sort', 'deadline')
+        ->assertSet('direction', 'asc')
         ->assertSeeInOrder(['Earlier deadline', 'Later deadline']);
+});
+
+it('restores a descending deadline sort from the URL', function () {
+    $user = User::factory()->create();
+    Task::factory()->for($user)->create([
+        'title' => 'Later deadline',
+        'deadline' => now()->addDays(2),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Earlier deadline',
+        'deadline' => now()->addDay(),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['sort' => 'deadline', 'direction' => 'desc'])
+        ->test(Tasks::class)
+        ->assertSeeInOrder(['Later deadline', 'Earlier deadline']);
 });
 
 it('restores the filters from the URL', function () {
@@ -46,6 +65,10 @@ it('restores the filters from the URL', function () {
             'search' => 'report',
             'priority' => 'high',
             'taskStatus' => 'overdue',
+            'sort' => '',
+            'direction' => '',
+            'due' => '',
+            'completed' => '',
         ]);
 });
 
@@ -59,7 +82,11 @@ it('syncs filter changes back to the URL parameters', function () {
         ->set('filters.priority', 'high')
         ->assertSet('priority', 'high')
         ->set('filters.taskStatus', 'overdue')
-        ->assertSet('taskStatus', 'overdue');
+        ->assertSet('taskStatus', 'overdue')
+        ->set('filters.sort', 'deadline')
+        ->assertSet('sort', 'deadline')
+        ->set('filters.direction', 'desc')
+        ->assertSet('direction', 'desc');
 });
 
 it('shows the overdue banner only while overdue tasks exist and the status filter is not overdue', function () {
@@ -101,4 +128,56 @@ it('refreshes the overdue task count when the task list reports an update', func
 
     $component->dispatch('task-list-updated')
         ->assertSet('overdueTasksCount', 0);
+});
+
+it('applies the due today URL condition and removes it with a chip', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->create([
+        'title' => 'Today task',
+        'status' => 'todo',
+        'deadline' => now()->addHour(),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Tomorrow task',
+        'status' => 'todo',
+        'deadline' => now()->addDay(),
+    ]);
+
+    Livewire::withQueryParams(['due' => 'today'])
+        ->test(Tasks::class)
+        ->assertSet('filters.due', 'today')
+        ->assertSee('Today task')
+        ->assertDontSee('Tomorrow task')
+        ->assertSee('Due today')
+        ->call('removeDueFilter')
+        ->assertSet('due', '')
+        ->assertDontSee('Due today');
+});
+
+it('applies the completed this week URL condition', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->create([
+        'title' => 'Recent completion',
+        'status' => 'done',
+        'completed_at' => now()->subHour(),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Old completion',
+        'status' => 'done',
+        'completed_at' => now()->subDays(8),
+    ]);
+
+    Livewire::withQueryParams(['status' => 'done', 'completed' => 'week'])
+        ->test(Tasks::class)
+        ->assertSet('filters.completed', 'week')
+        ->assertSee('Recent completion')
+        ->assertDontSee('Old completion')
+        ->assertSee('Completed this week')
+        ->call('removeCompletedFilter')
+        ->assertSet('completed', '')
+        ->assertDontSee('Completed this week');
 });

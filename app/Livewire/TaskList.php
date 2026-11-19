@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Application\Tasks\TaskActions;
 use App\Application\Tasks\TaskFilters;
 use App\Application\Tasks\TaskQuery;
-use App\Enums\TaskSort;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Modelable;
@@ -21,9 +20,11 @@ class TaskList extends Component
         'search' => '',
         'priority' => '',
         'taskStatus' => '',
+        'sort' => '',
+        'direction' => '',
+        'due' => '',
+        'completed' => '',
     ];
-
-    public string $sort = '';
 
     /**
      * The completion state to restore when the Undo button is pressed
@@ -52,7 +53,10 @@ class TaskList extends Component
             search: $this->filters['search'] ?? '',
             priority: $this->filters['priority'] ?? '',
             taskStatus: $this->filters['taskStatus'] ?? '',
-            sort: $this->sort,
+            sort: $this->filters['sort'] ?? '',
+            direction: $this->filters['direction'] ?? '',
+            due: $this->filters['due'] ?? '',
+            completed: $this->filters['completed'] ?? '',
         );
     }
 
@@ -61,18 +65,6 @@ class TaskList extends Component
         $this->tasks = app(TaskQuery::class)
             ->forUser(Auth::user(), $this->currentFilters())
             ->get();
-    }
-
-    public function nextSort(): void
-    {
-        $currentSort = TaskSort::tryFrom($this->sort)
-            ?? TaskSort::None;
-
-        $this->sort = $currentSort->next()->value;
-
-        $this->loadTasks();
-
-        $this->dispatch('sort-changed', sort: $this->sort)->to(Tasks::class);
     }
 
     public function toggleComplete(int $taskId): void
@@ -132,6 +124,14 @@ class TaskList extends Component
     #[On('task-saved')]
     public function refresh(): void
     {
+        $this->loadTasks();
+    }
+
+    #[On('filters-updated')]
+    public function refreshFilters(array $filters): void
+    {
+        $this->filters = $filters;
+
         $this->loadTasks();
     }
 

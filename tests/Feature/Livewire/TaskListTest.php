@@ -8,16 +8,52 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-it('advances from the restored sort on the first interaction', function () {
+it('applies the sort and direction from the filters', function (string $sort, string $direction, array $expected) {
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test(TaskList::class, ['sort' => 'deadline'])
-        ->assertSee('type="button"', false)
-        ->assertSee('aria-label="Sort by deadline, currently ascending"', false)
-        ->call('nextSort')
-        ->assertSet('sort', '-deadline')
-        ->assertSee('aria-label="Sort by deadline, currently descending"', false);
+    Task::factory()->for($user)->create([
+        'title' => 'Older task',
+        'deadline' => now()->addDays(2),
+        'created_at' => now()->subDays(2),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Newer task',
+        'deadline' => now()->addDay(),
+        'created_at' => now()->subDay(),
+    ]);
+
+    Livewire::test(TaskList::class, [
+        'filters' => [
+            'search' => '',
+            'priority' => '',
+            'taskStatus' => '',
+            'sort' => $sort,
+            'direction' => $direction,
+        ],
+    ])->assertSeeInOrder($expected);
+})->with([
+    'deadline ascending' => ['deadline', 'asc', ['Newer task', 'Older task']],
+    'deadline descending' => ['deadline', 'desc', ['Older task', 'Newer task']],
+    'created descending' => ['created', 'desc', ['Newer task', 'Older task']],
+    'created ascending' => ['created', 'asc', ['Older task', 'Newer task']],
+]);
+
+it('keeps the default order when no sort is set', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->create([
+        'title' => 'Older task',
+        'created_at' => now()->subDays(2),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Newer task',
+        'created_at' => now()->subDay(),
+    ]);
+
+    Livewire::test(TaskList::class)
+        ->assertSeeInOrder(['Newer task', 'Older task']);
 });
 
 it('renders accessible names for task actions', function () {

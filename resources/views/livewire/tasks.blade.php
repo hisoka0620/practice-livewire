@@ -60,10 +60,29 @@
         </div>
     </div>
 
+    {{-- ================= URL-only filter chips ================= --}}
+    @if ($chips = $this->filterChips())
+        <div class="flex flex-wrap items-center gap-2 pt-2">
+            @foreach ($chips as $chip)
+                <button
+                    type="button"
+                    wire:key="filter-chip-{{ $chip['key'] }}"
+                    wire:click="{{ $chip['remove'] }}"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-zinc-600 bg-zinc-700 px-3 py-1 text-xs font-medium text-zinc-100 transition hover:bg-zinc-600"
+                >
+                    <span>{{ $chip['label'] }}</span>
+                    <flux:icon
+                        name="x-mark"
+                        variant="micro"
+                    />
+                </button>
+            @endforeach
+        </div>
+    @endif
+
     {{-- ================= Task List ================= --}}
     <livewire:task-list
         wire:key="task-list"
         wire:model.live="filters"
-        :sort="$sort"
     />
 </div>
