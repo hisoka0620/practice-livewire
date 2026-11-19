@@ -1,26 +1,17 @@
 # TODO App Requirements (MVP)
 
-Version: 0.5 / Updated: 2026-11-18
+Version: 0.4 / Updated: 2026-11-15
 
 ## 1. Overview
 
-- **Purpose**: Define the requirements for the MVP and close the gap between this document and the implementation.
+- **Purpose**: Organize the implemented features as requirements and complete the app as an MVP.
 - **Audience**: A web app (Laravel 12 / Livewire) where logged-in users manage their own tasks.
 - **Relation to the designs**: Screen appearance follows the designs created in Stitch. Where a design conflicts with this document, this document wins. The Stitch designs are dark-theme only; the light theme uses the same layout with different colors.
 - **Definition of done**: All items in "8. Acceptance Criteria" are satisfied.
 
 ## 2. Functional Requirements
 
-## 2. Functional Requirements
-
-Most features are implemented. The following are **not yet implemented** and are part of the MVP:
-
-- The `status`, `completed_at`, and `is_all_day` task fields (section 3) and the behavior that depends on them: recording the completion time, restoring it with Undo, the all-day display, and the "Completed this week" card.
-- The Dashboard summary cards and lists (section 4.6) and the `due` / `completed` URL-only conditions (5.3).
-- Sorting by created date (`sort=created`, 5.3).
-- Theme switching (section 7).
-
-Implemented behavior must be kept unless this document says otherwise. Screens must be adjusted to match section 4.
+All features except theme switching (section 7) are already implemented. Screens must be adjusted to match section 4.
 
 | ID | Feature | Requirement |
 |---|---|---|
@@ -28,13 +19,13 @@ Implemented behavior must be kept unless this document says otherwise. Screens m
 | F-02 | Complete toggle | A round icon button in the list toggles complete/incomplete in one action. Completing records the completion time and immediately shows an "Undo" toast for about 5 seconds. |
 | F-03 | Search | On the Tasks screen, tasks can be searched by keyword across title and description. |
 | F-04 | Filters | Tasks can be filtered by status and priority. Links from the Dashboard can also narrow Tasks by due date and completion date through URL-only conditions (see 5.3 and 5.4). |
-| F-05 | Sorting | Tasks can be sorted by deadline and created date. |
+| F-05 | Sorting | Tasks can be sorted by deadline and by created date. The Sort control offers four options: deadline (soonest first / latest first) and created date (newest first / oldest first). |
 | F-06 | List view | Tasks are shown as a list. An empty state is shown when there are no tasks. |
 | F-07 | Calendar view | Deadlines can be viewed in a month view and a week view. All-day tasks appear in the all-day slot in both the month and week views; tasks with a time appear in the time grid. |
 | F-08 | Priority | Three levels can be set: Low / Medium / High. |
 | F-09 | Status | Three values: To do / In progress / Done (see section 3). |
 | F-10 | Deadline | A date and time can be set. A task can also be treated as an all-day task. |
-| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing follows section 7. |
+| F-11 | Deadline notification | Deadlines are notified via Web Push. Notifications can be turned on and off on the Notification settings screen. Notification timing is deferred (see section 10). |
 | F-12 | Dashboard | Shows summary cards and lists (see 4.6). |
 
 ## 3. Data Requirements
@@ -57,10 +48,9 @@ Implemented behavior must be kept unless this document says otherwise. Screens m
 
 - **Completion**: Status "Done" and `completed_at` being set must always agree. Completing sets status to "Done" and `completed_at` to the current time. Un-completing sets status to "To do" and clears `completed_at`. The exception is "Undo" right after completing, which restores the exact previous state.
 - **Overdue**: Not stored as a status. A task that is incomplete and whose deadline is before the current time is displayed as overdue.
-- **All-day tasks**: `is_all_day` is `true` and the deadline is stored as that day's 00:00. The task is on time until the end of that day (23:59:59).
+- **All-day tasks**: Only the date is used. The task is on time until the end of that day (23:59:59).
 - **Tasks without a deadline**: Not shown on the calendar. Handled normally on Tasks and the Dashboard.
 - **Time zone**: One time zone is used across the whole app (Asia/Tokyo assumed).
-- **Notification stamp**: Changing a task's deadline resets `deadline_notified_at` to empty so the reminder is neither missed nor duplicated.
 
 ## 4. Screen Requirements
 
@@ -118,6 +108,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 | Actions | Delete icon | Delete asks for confirmation |
 
 - Clicking a row opens the edit modal.
+- The Status dropdown offers: All, Incomplete, Overdue, To do, In progress, Done. "Incomplete" and "Overdue" are derived filters (see 5.3 and 6.5). The options are not mutually exclusive; for example, an overdue task also appears under "To do" or "In progress".
 - Created date and completed time are not shown as columns.
 - On tablet, the one-line description is not shown.
 - On mobile, replace the table with cards. Line 1: complete button and title. Line 2: priority, status, and deadline.
@@ -138,6 +129,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 - **Layout (desktop)**: 4 summary cards in a row, then 3 lists side by side, then the breakdown.
 - **Layout (tablet and mobile)**: 2 cards per row, lists stacked. The order is the same as desktop.
 - Tapping a card or a list heading opens Tasks filtered by that condition (see 5.4).
+- Clicking a task row in a list opens the edit modal without leaving the Dashboard (see 5.2). After saving, the Dashboard refreshes its summaries and lists. A row is not a link.
 - When a list is empty, say so in words, for example "No overdue tasks".
 - Highlight the overdue card in red only when at least one task is overdue.
 
@@ -187,7 +179,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 
 | Screen | URL | Access | Notes |
 |---|---|---|---|
-| Login / Register / Forgot password | `/login`, `/register`, `/forgot-password`, `/reset-password/{token}` | Guests only | Standard Laravel Breeze. Password reset is implemented and sends an email (whether email delivery works depends on the mail configuration, which is an operations matter). |
+| Login / Register / Forgot password | `/login`, `/register`, `/forgot-password` | Guests only | Standard Laravel Breeze. Whether password reset exists is being checked (see section 10). |
 | Root | `/` | Everyone | Redirects to `/dashboard` when logged in, and to `/login` otherwise. |
 | Dashboard | `/dashboard` | Logged in | |
 | Tasks | `/tasks` | Logged in | |
@@ -208,7 +200,7 @@ Modals (create, edit, delete confirmation, error) have no URL of their own. They
 | Log out | Go to Login. |
 | Click a sidebar item | Go to that screen. |
 | Click "Add task" (header of every screen) | Stay on the current screen and open the create modal. |
-| Click a task row, or a calendar event | Stay on the current screen and open the edit modal. |
+| Click a task row (on Tasks or in a Dashboard list), or a calendar event | Stay on the current screen and open the edit modal. |
 | Click a date on the Calendar | Open the create modal with that date as the deadline (already implemented). |
 | Save, delete, or complete a task | Stay on the screen. Refresh the list, the calendar, and the summaries. |
 | Click a Dashboard card or list heading | Open Tasks with the matching filter (see 5.4). |
@@ -220,13 +212,16 @@ The state of a screen is kept in the URL, so a reload or a bookmark restores it.
 
 | Screen | Query parameters |
 |---|---|
-| Tasks | `q` (search text), `status`, `priority`, `sort`, `page` |
+| Tasks | `q` (search text), `status`, `priority`, `sort`, `direction`, `page` |
 | Calendar | `view` (`month` or `week`), `date` (`YYYY-MM-DD`), `priority`, `status` |
 
-- Parameter values are part of this specification: `status` is `done`, `incomplete`, or `overdue`; `priority` follows the priority enum values; and `sort` is `deadline` or `created`, where a leading `-` means descending. An empty or missing parameter means "no filter" / default sorting. The implementation is aligned to these values (the filter enum values are being renamed from `completed`/`expired` to `done`/`overdue`).
+- Parameter values follow the existing enums (`TaskStatusFilter`, `TaskPriority`) where they exist. For sorting, `sort` is `deadline` or `created`, and `direction` is `asc` or `desc`. When `direction` is omitted, it is `asc`. The Sort control always sets both parameters.
 - Changing the state (search, filters, sorting, paging, moving through the calendar) replaces the current history entry. It does not add a new one, so the browser back button returns to the previous screen.
 - Moving to another screen adds a history entry as usual.
 - An invalid value is ignored and replaced by the default. It never causes an error.
+- `status=incomplete` means every task whose status is not Done, including overdue tasks and tasks without a deadline. It matches the Incomplete summary in 6.5.
+- `status=overdue` means every task that is incomplete and whose deadline is before now. It matches the Overdue summary in 6.5.
+- Both values are listed in the Status dropdown (see 4.4). As a general fallback, when `status` has a valid value that the Status dropdown does not list, Tasks shows a removable chip for it, so that the dropdown and the list never disagree.
 - Tasks also accepts two URL-only conditions, used by Dashboard links:
   - `due`: `today` or `next7`
   - `completed`: `week`
@@ -290,7 +285,7 @@ Validation for create and update:
 
 ### 6.4 Time format
 
-- A deadline with a time is an ISO 8601 string in UTC (for example `2026-01-01T00:00:00.000Z`); the browser converts it to the app time zone for display.
+- A deadline with a time is an ISO 8601 string in the app time zone, with its offset.
 - An all-day deadline is a date only (`YYYY-MM-DD`).
 - Every calendar event also carries the full ISO deadline as `deadlineIso` in its extended properties, even when it is all-day (already implemented).
 
@@ -330,7 +325,7 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 
 ### Authentication and authorization
 
-- Registration and login use the standard Laravel Breeze flow, including email-based password reset.
+- Registration and login use the standard Laravel Breeze flow. Whether password reset is implemented is being checked.
 - Unauthenticated users cannot access any screen.
 - Users can view, edit, and delete only their own tasks. Another user's tasks must be inaccessible both by direct URL and by Livewire update requests.
 - Notification subscriptions are tied to the user.
@@ -345,12 +340,9 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 
 ### Notifications
 
-- The reminder runs once a day at a fixed time (09:00 Asia/Tokyo). It notifies about incomplete tasks whose deadline is between that moment and 24 hours later.
-- One notification is sent per user per run, summarizing the number of due tasks.
-- Do not send the same notification more than once for the same task (`deadline_notified_at` prevents duplicates; changing the deadline resets it).
+- Do not send the same notification more than once for the same task.
 - Do not notify for completed tasks or tasks without a deadline.
-- For all-day tasks, the deadline is treated as the end of that day (23:59:59).
-- If sending fails, the stamp is reset so the task is retried on the next run.
+- Notification timing is deferred (see section 10).
 
 ### Theme
 
@@ -376,7 +368,6 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 - [ ] Tasks can be added, edited, and deleted, and input errors are shown on screen.
 - [ ] The complete button updates status and completion time according to the rules in section 3, and "Undo" in the toast restores the previous state.
 - [ ] Search (title and description), filters, and sorting (deadline and created date) work together and Tasks is narrowed correctly.
-- [ ] The `status`, `completed_at`, and `is_all_day` fields follow the rules in section 3: completing sets status to Done and the completion time, and an all-day task is stored as its day's 00:00.
 - [ ] All-day tasks and tasks with a time are handled correctly on Tasks, the Calendar, and in notifications.
 - [ ] The Dashboard summaries and lists match what Tasks shows.
 
@@ -412,6 +403,10 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 - [ ] "Undo" restores the exact previous status and completion time, and invalid previous values are rejected.
 - [ ] Calendar loading treats the end of the range as exclusive, so a task is never shown in two ranges.
 - [ ] The Dashboard counts follow the definitions in 6.5, and no task is counted in more than one of Overdue, Due today, and Next 7 days.
+- [ ] The Sort control offers deadline and created date in both directions, and `sort` and `direction` in the URL match the selection.
+- [ ] `status=incomplete` shows every task that is not Done, and its count matches the Incomplete card on the Dashboard.
+- [ ] The Status dropdown lists All, Incomplete, Overdue, To do, In progress, and Done, and each option shows the matching tasks.
+- [ ] Clicking a Dashboard list row opens the edit modal, and the Dashboard refreshes after saving.
 
 **Theme**
 
@@ -435,8 +430,8 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 
 ## 10. Open Items
 
-None. The items from v0.4 were resolved as follows:
-
-- **Notification timing** — Defined in section 7 (daily run at a fixed time, due-within-24-hours window, one summary per user, once per task).
-- **Password reset** — Confirmed as implemented and in scope (see 5.1 and section 7).
-- **Light theme colors** — In scope for the MVP; the light theme tokens are defined in `docs/design/DESIGN.md`.
+| Item | Status | To decide |
+|---|---|---|
+| Notification timing | Deferred (visual work comes first) | How long before the deadline to notify (minutes or hours), whether to notify more than once, and the reference time for all-day tasks |
+| Password reset | Being checked | Whether it is implemented, and whether email can be sent |
+| Light theme colors | Not defined | The Stitch designs are dark only. Define the light background, text, border, and Calendar colors in `docs/design/DESIGN.md` |
