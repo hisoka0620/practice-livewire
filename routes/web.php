@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PushSubscriptionController;
 use App\Livewire\Calendar;
+use App\Livewire\Dashboard;
 use App\Livewire\Tasks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -28,7 +29,7 @@ Route::get('/todo-list', function (Request $request) {
     return redirect()->route($view === 'calendar' ? 'calendar' : 'tasks', $query);
 })->middleware('auth');
 
-Route::view('dashboard', 'dashboard')
+Route::get('dashboard', Dashboard::class)
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 

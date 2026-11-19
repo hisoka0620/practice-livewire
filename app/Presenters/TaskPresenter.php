@@ -34,6 +34,18 @@ final class TaskPresenter
     }
 
     /**
+     * Priority dot used by the Dashboard lists (§4.3 colors).
+     */
+    public function priorityDotClasses(): string
+    {
+        return match ($this->task->priority) {
+            'high' => 'bg-priority-high',
+            'medium' => 'bg-priority-medium',
+            default => 'bg-priority-low',
+        };
+    }
+
+    /**
      * @return array<string, bool|string>
      */
     public function rowClasses(): array
