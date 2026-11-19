@@ -26,10 +26,28 @@ function slugify(value: string) {
 }
 
 /**
- * Dedicated account email for the calling test: spec name + test title +
- * worker and repeat indexes. One test = one account, so parallel workers,
- * repeats and re-runs never share task data and no test needs cleanup —
- * a failed test's residue lives on an account nothing else reads.
+ * Dedicated account email for the calling test: a caller-supplied prefix +
+ * test title + worker and repeat indexes. One test = one account, so parallel
+ * workers, repeats and re-runs never share task data and no test needs
+ * cleanup — a failed test's residue lives on an account nothing else reads.
+ */
+export function uniqueSeedEmail(prefix: string): string {
+    const info = test.info();
+    const slug = [
+        prefix,
+        slugify(info.title),
+        `w${info.parallelIndex}`,
+        `r${info.repeatEachIndex}`,
+    ]
+        .filter(Boolean)
+        .join("-")
+        .slice(0, 60);
+    return `${slug}@example.test`;
+}
+
+/**
+ * Dedicated account email for the calling spec, derived from its file name
+ * (`calendar-<name>.spec.ts` → `calendar-<name>@example.test`).
  */
 export function seedEmailForTest(): string {
     const info = test.info();
@@ -39,11 +57,27 @@ export function seedEmailForTest(): string {
             "Could not derive the E2E seed user from the spec file name.",
         );
     }
-    const slug = [spec, slugify(info.title), `w${info.parallelIndex}`, `r${info.repeatEachIndex}`]
-        .filter(Boolean)
-        .join("-")
-        .slice(0, 60);
-    return `${slug}@example.test`;
+    return uniqueSeedEmail(spec);
+}
+
+/**
+ * Seed a test-dedicated account with the given tasks without opening a
+ * screen. Callers sign in with their own target path afterwards.
+ */
+export async function seedTasks(
+    page: Page,
+    email: string,
+    tasks: SeedTask[],
+) {
+    const response = await page.request.post("/testing/seed", {
+        headers: { "X-E2E-Seed-Token": E2E_SEED_TOKEN },
+        data: { email, tasks },
+    });
+    if (!response.ok()) {
+        throw new Error(
+            `Seeding ${email} failed: ${response.status()} ${await response.text()}`,
+        );
+    }
 }
 
 /**
@@ -58,15 +92,7 @@ export async function seedAndOpenCalendar(
     email?: string,
 ) {
     const target = email ?? seedEmailForTest();
-    const response = await page.request.post("/testing/seed", {
-        headers: { "X-E2E-Seed-Token": E2E_SEED_TOKEN },
-        data: { email: target, tasks },
-    });
-    if (!response.ok()) {
-        throw new Error(
-            `Seeding ${target} failed: ${response.status()} ${await response.text()}`,
-        );
-    }
+    await seedTasks(page, target, tasks);
 
     await signInAndOpenCalendar(page, target);
     return target;

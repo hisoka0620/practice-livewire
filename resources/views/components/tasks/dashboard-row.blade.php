@@ -1,5 +1,6 @@
 <button
     type="button"
+    data-dashboard-row
     wire:click="$dispatchTo('task-modal', 'open-task-modal', { taskId: {{ $task->id }} })"
     class="flex w-full cursor-pointer items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2 text-left transition hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700"
 >

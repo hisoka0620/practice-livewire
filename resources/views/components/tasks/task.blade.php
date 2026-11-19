@@ -1,4 +1,5 @@
 <div
+    data-task-row
     @class(['cursor-pointer', ...$presenter->rowClasses()])
     wire:click="$dispatchTo('task-modal', 'open-task-modal', { taskId: {{ $task->id }} })"
 >
