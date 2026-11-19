@@ -90,6 +90,7 @@ class TaskModal extends Component
             $this->task->getKey(),
         );
 
+        $this->dispatch('task-deleted');
         $this->dispatch('task-saved');
         $this->close();
     }

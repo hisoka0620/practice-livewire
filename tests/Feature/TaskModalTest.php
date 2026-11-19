@@ -174,6 +174,7 @@ it('deletes an edited task immediately and closes the modal', function () {
     Livewire::test(TaskModal::class)
         ->call('open', $task->id)
         ->call('deleteTask')
+        ->assertDispatched('task-deleted')
         ->assertDispatched('task-saved')
         ->assertSet('show', false)
         ->assertSet('task', null)
