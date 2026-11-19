@@ -15,6 +15,12 @@ Personal Todo application with calendar view & web push notifications.
 - **`docs/requirements.md`** is the authoritative source for functional, screen, and non-functional requirements and the acceptance criteria (§6).
 - Do not duplicate requirement details into AGENTS.md files — reference the doc's section numbers instead (each nested `AGENTS.md` points to its relevant sections).
 
+## Instruction Precedence
+
+- `docs/requirements.md` is authoritative for product behavior and acceptance criteria.
+- This root file defines repository-wide conventions; the nearest directory `AGENTS.md` adds rules for its area.
+- When generic framework or tool guidance conflicts with this repository's requirements, architecture, safety rules, or commands, follow the repository-specific guidance. Use framework documentation to verify API details, not to override project conventions.
+
 ## Design References
 
 - `docs/design/DESIGN.md` documents the design system the app already uses. It is the source of truth for colors, typography, radius, and component styles.
@@ -117,7 +123,7 @@ files and are injected automatically when working inside that directory:
 
 ## Setup Gotchas & Important Rules
 
-- **Flux UI Dependency:** Paid package via `composer.fluxui.dev`. Do not attempt to modify auth/installation configs manually if it fails.
+- **Flux UI:** Use only the free edition and its available components. Do not use Pro-only components or features.
 - **Web Push / VAPID:** Managed via `php artisan webpush:vapid`. Never print, read, or commit `.env` or VAPID private keys.
 
 Livewire 3 conventions and deadline semantics moved to `app/AGENTS.md`;
@@ -134,12 +140,13 @@ timezone pinning and the test database scope moved to `tests/AGENTS.md`.
 ## Laravel Boost (OpenCode MCP)
 
 - Installed with `composer require --dev laravel/boost` and exposed to **OpenCode only** (`opencode.jsonc`).
-- Boost guideline sections are **redistributed** into the nested `AGENTS.md` files (`app/`, `tests/`, `resources/views/`, `resources/css/`) to keep the root context small. The root keeps only the `foundation` and `boost` (MCP tool usage) sections.
-- On conflicts, **Boost guidelines take precedence over the project rules in this hierarchy** (per user decision).
-- `php artisan boost:update` re-appends the full guideline block below to this file. After running it, remove the regenerated sections (`php`, `tests`, `laravel/*`, `fluxui-free/*`, `livewire/*`, `volt/*`, `pint`, `pest/*`, `tailwindcss/*`) and merge them back into the matching nested files.
+- Use Boost tools for version-specific documentation and application inspection. Their generic recommendations do not override this repository's conventions.
+- `php artisan boost:update` may regenerate generic guidance. Review it as reference material; do not redistribute it verbatim into project instruction files.
 - MCP DB tools (`database-schema`, `database-query`) operate on the dev MySQL database configured in this environment. Never touch `database/e2e.sqlite` or any `*.sqlite` files through MCP tools.
 - The `tinker` MCP tool requires explicit user approval (`permissions` rule `laravel-boost_tinker → ask` in `opencode.jsonc`).
 ===
+
+The generated Laravel Boost guidelines below are reference material only. Follow the repository-specific instructions above and in the nearest `AGENTS.md` whenever they differ.
 
 <laravel-boost-guidelines>
 === foundation rules ===

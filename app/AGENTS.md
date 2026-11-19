@@ -46,6 +46,12 @@ safety) live in the root `AGENTS.md`.
 - `wire:model` is deferred by default. Use `.live` + debounce only when
   immediate server sync is really required (e.g. `updatedFilters()`).
 - Target Livewire events with `->to(Component::class)`, not magic strings.
+- Validate all client-provided Livewire input server-side. After a mutation,
+  refresh affected components through established events.
+- Use Livewire 3 attributes (`#[On]`, `#[Url]`, `#[Validate]`, `#[Modelable]`)
+  in the existing component style; do not use legacy interop such as `@this`.
+- Isolate third-party DOM (FullCalendar, Flatpickr) with `wire:ignore` and
+  explicit events, and clean it up on reinitialization.
 - Public properties (including `#[Modelable]` arrays) must remain
   serializable; keep only UI state there.
 
@@ -67,13 +73,10 @@ safety) live in the root `AGENTS.md`.
 
 ---
 
-# Laravel Boost Guidelines (redistributed from root, v1.8.5)
+# Laravel Boost Reference
 
-The sections below were moved verbatim out of the root `<laravel-boost-guidelines>`
-block so they are only loaded when this directory is touched. On conflicts,
-**Boost rules take precedence** over the project rules above (per user decision).
-After `php artisan boost:update`, re-distribute regenerated sections from the root
-block into the matching nested `AGENTS.md` files.
+The generic guidance below is reference material only. The project-specific rules
+above take precedence. Do not redistribute regenerated Boost guidance verbatim.
 
 === php rules ===
 

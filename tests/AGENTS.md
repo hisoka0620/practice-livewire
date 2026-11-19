@@ -22,6 +22,11 @@ safety) live in the root `AGENTS.md`.
 - Feature tests get `Tests\TestCase` via `uses(TestCase::class)->in('Feature')`
   in `tests/Pest.php`. Unit tests that need Laravel bootstrap must opt in
   explicitly.
+- Use factories for persisted test data and `RefreshDatabase` when a test
+  requires database isolation. Keep time-dependent tests deterministic with
+  Laravel time helpers.
+- Cover relevant success and failure cases, including cross-user access,
+  validation, and boundary conditions for task behavior.
 
 ## Environment (already configured, do not override)
 
@@ -138,25 +143,17 @@ Configured in `phpunit.xml` — never weaken these:
 
 ---
 
-# Laravel Boost Guidelines (redistributed from root, v1.8.5)
+# Laravel Boost Reference
 
-The sections below were moved verbatim out of the root `<laravel-boost-guidelines>`
-block so they are only loaded when this directory is touched. On conflicts,
-**Boost rules take precedence** over the project rules above (per user decision).
-Note the Boost command examples (`php artisan test`) and the Boost browser-test
-location (`tests/Browser/`) may differ from this project's own conventions
-(`./vendor/bin/pest`, `tests/e2e/` Playwright) — Boost wins per the decision
-above, and the root `Commands & Workflow` section remains the project source
-of truth for routine commands.
-After `php artisan boost:update`, re-distribute regenerated sections from the
-root block into the matching nested `AGENTS.md` files.
+The generic guidance below is reference material only. The project-specific rules
+above take precedence. Do not redistribute regenerated Boost guidance verbatim.
 
 === tests rules ===
 
 ## Test Enforcement
 
 - Every change must be programmatically tested. Write a new test or update an existing test, then run the affected tests to make sure they pass.
-- Run the minimum number of tests needed to ensure code quality and speed. Use `php artisan test` with a specific filename or filter.
+- Use the project commands in the root `AGENTS.md` (`./vendor/bin/pest`) for test execution.
 
 
 === pest/core rules ===
@@ -179,10 +176,8 @@ it('is true', function () {
 
 ### Running Tests
 - Run the minimal number of tests using an appropriate filter before finalizing code edits.
-- To run all tests: `php artisan test`.
-- To run all tests in a file: `php artisan test tests/Feature/ExampleTest.php`.
-- To filter on a particular test name: `php artisan test --filter=testName` (recommended after making a change to a related file).
-- When the tests relating to your changes are passing, ask the user if they would like to run the entire test suite to ensure everything is still passing.
+- Use `./vendor/bin/pest` to run the full suite before finalizing, as required by the root `AGENTS.md`.
+- Run an affected file or named test first when that is sufficient for fast feedback.
 
 ### Pest Assertions
 - When asserting status codes on a response, use the specific method like `assertForbidden` and `assertNotFound` instead of using `assertStatus(403)` or similar, e.g.:
@@ -218,7 +213,7 @@ it('has emails', function (string $email) {
 
 - Pest v4 is a huge upgrade to Pest and offers: browser testing, smoke testing, visual regression testing, test sharding, and faster type coverage.
 - Browser testing is incredibly powerful and useful for this project.
-- Browser tests should live in `tests/Browser/`.
+- Pest's optional built-in browser tests use `tests/Browser/`. This project currently uses Playwright in `tests/e2e/`; do not move those specs or introduce Pest browser tests unless requested.
 - Use the `search-docs` tool for detailed guidance on utilizing these features.
 
 ### Browser Testing

@@ -38,6 +38,8 @@ commits, safety) live in the root `AGENTS.md`.
   (`TaskFactory`, `UserFactory`). Tests that depend on specific values must
   override them explicitly (`->create(['title' => '...'])`) — do not
   hard-code deterministic assumptions into factory defaults.
+- When a model attribute changes, update its related factory, casts,
+  fillable fields, and tests as needed.
 - Keep states minimal; add a factory state only when several tests share
   the same shape.
 

@@ -81,13 +81,10 @@ investigating why the styles collide — fix the root cause instead.
 
 ---
 
-# Laravel Boost Guidelines (redistributed from root, v1.8.5)
+# Laravel Boost Reference
 
-The sections below were moved verbatim out of the root `<laravel-boost-guidelines>`
-block so they are only loaded when this directory is touched. On conflicts,
-**Boost rules take precedence** over the project rules above (per user decision).
-After `php artisan boost:update`, re-distribute regenerated sections from the
-root block into the matching nested `AGENTS.md` files.
+The generic guidance below is reference material only. The project-specific rules
+above take precedence. Do not redistribute regenerated Boost guidance verbatim.
 
 === tailwindcss/core rules ===
 

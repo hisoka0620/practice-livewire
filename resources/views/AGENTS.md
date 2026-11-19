@@ -12,6 +12,7 @@ Rules for Blade templates under `resources/views/`. Cross-cutting rules
 
 ## Flux UI 2
 
+- Use the free edition only. Do not use Pro-only components or features.
 - Prefer Flux components (`<flux:...>`) over hand-built markup.
 - Never edit files under `vendor/livewire/flux*`. Local overrides live in
   `resources/views/flux/` only.
@@ -32,6 +33,16 @@ Rules for Blade templates under `resources/views/`. Cross-cutting rules
   (see `resources/css/AGENTS.md`).
 - Keep `data-*` attributes and Alpine `x-...` hooks consistent with the JS
   components in `resources/js/` (see `resources/js/AGENTS.md`).
+- Escape user-controlled values with Blade's `{{ }}` output. Render generated
+  HTML only through an existing audited sanitization helper.
+- Use semantic, keyboard-accessible controls with visible focus, labels, and
+  accessible names for icon-only buttons. Modals must support Escape and
+  restore focus.
+- Keep list and calendar views responsive across supported screen sizes.
+
+Volt may colocate UI code and markup, but task queries, mutations, validation,
+and authorization must still follow the application-layer rules in
+`app/AGENTS.md`.
 
 ## Tailwind CSS 4 Utility Syntax
 
@@ -71,17 +82,10 @@ forms below.
 
 ---
 
-# Laravel Boost Guidelines (redistributed from root, v1.8.5)
+# Laravel Boost Reference
 
-The sections below were moved verbatim out of the root `<laravel-boost-guidelines>`
-block so they are only loaded when this directory is touched. On conflicts,
-**Boost rules take precedence** over the project rules above (per user decision).
-Note the Boost Volt examples compute business data inside the single-file
-component; this project's "No Business Logic in Views" rule still applies to
-plain Blade files, while Volt component logic follows `app/AGENTS.md` layering
-where possible — Boost wins per the decision above when they collide.
-After `php artisan boost:update`, re-distribute regenerated sections from the
-root block into the matching nested `AGENTS.md` files.
+The generic guidance below is reference material only. The project-specific rules
+above take precedence. Do not redistribute regenerated Boost guidance verbatim.
 
 === fluxui-free/core rules ===
 
