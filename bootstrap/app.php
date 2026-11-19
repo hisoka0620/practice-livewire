@@ -26,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule) {
         // Example schedule setup
-        $schedule->command(SendTaskReminders::class)->daily();
+        $schedule->command(SendTaskReminders::class)
+            ->dailyAt('09:00')
+            ->timezone('Asia/Tokyo');
     })
     ->create();

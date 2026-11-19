@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -103,5 +104,16 @@ class SendTaskRemindersTest extends TestCase
         $this->artisan('tasks:send-reminders')->assertExitCode(0);
 
         Notification::assertNothingSent();
+    }
+
+    public function test_it_is_scheduled_daily_at_nine_in_tokyo()
+    {
+        $exitCode = Artisan::call('schedule:list');
+
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('tasks:send-reminders', $output);
+        $this->assertStringContainsString('0 9 * * *', $output);
     }
 }
