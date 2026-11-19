@@ -1,4 +1,7 @@
-<div @class([...$presenter->rowClasses()])>
+<div
+    @class(['cursor-pointer', ...$presenter->rowClasses()])
+    wire:click="$dispatchTo('task-modal', 'open-task-modal', { taskId: {{ $task->id }} })"
+>
     <div class="grid grid-cols-5 items-center gap-2 text-sm">
 
         {{-- Title --}}
@@ -48,7 +51,7 @@
                     icon="check-circle"
                     variant="ghost"
                     aria-label="Mark task as complete"
-                    wire:click="toggleComplete({{ $task->id }})"
+                    wire:click.stop="toggleComplete({{ $task->id }})"
                 />
             @else
                 <flux:button
@@ -56,7 +59,7 @@
                     icon="arrow-path"
                     variant="ghost"
                     aria-label="Mark task as incomplete"
-                    wire:click="toggleComplete({{ $task->id }})"
+                    wire:click.stop="toggleComplete({{ $task->id }})"
                 />
             @endif
 
@@ -65,7 +68,7 @@
                 icon="pencil"
                 variant="ghost"
                 aria-label="Edit task"
-                wire:click="$dispatchTo('task-modal', 'open-task-modal', { taskId: {{ $task->id }} })"
+                wire:click.stop="$dispatchTo('task-modal', 'open-task-modal', { taskId: {{ $task->id }} })"
             />
 
             <flux:button
@@ -74,7 +77,7 @@
                 variant="ghost"
                 color="red"
                 aria-label="Delete task"
-                wire:click="delete({{ $task->id }})"
+                wire:click.stop="delete({{ $task->id }})"
                 wire:confirm="Are you sure?"
             />
         </div>
