@@ -2,10 +2,14 @@
     height: clamp(860px, 84vh, 960px);
 }
 
+/* Theme tokens (docs/design/DESIGN.md §9.2). Light is the default and the
+   `.dark` block below flips the same variables, so every shared rule keeps a
+   single declaration for both themes. Status rings and time badges are not
+   tokenized: they keep their dark values in both themes (§9.2 note). */
 #task-calendar {
     position: relative; /* Reference point for overlays */
-    background: rgba(38, 38, 38, 0.9);
-    color: #e2e8f0;
+    background: var(--cal-panel-bg);
+    color: var(--cal-text-strong);
     width: 100%;
     --fc-header-height: 33px; /* Fallback for the weekday header row height (measured from JS). Offsets the no-events overlay below the row */
     /* Neutralize FullCalendar's default light "today" tint (it leaks onto the
@@ -14,6 +18,38 @@
     /* Sky tone for the current-time indicator in the week view, matching the
        today column wash below (FullCalendar's default is fire-engine red) */
     --fc-now-indicator-color: rgba(56, 189, 248, 0.8);
+
+    /* Light theme (§9.2) */
+    --cal-panel-bg: #ffffff;
+    --cal-chip-bg: #ffffff;
+    --cal-chip-border: rgba(148, 163, 184, 0.35);
+    --cal-chip-text: #1e293b;
+    --cal-grid-border: rgba(148, 163, 184, 0.3);
+    --cal-text-strong: #1e293b;
+    --cal-text-muted: #475569;
+    --cal-text-faint: #94a3b8;
+    --cal-today-text: #0284c7;
+    --cal-selected-bg: rgba(56, 189, 248, 0.12);
+    --cal-selected-ring: rgba(2, 132, 199, 0.75);
+    --cal-action-hover-bg: rgba(15, 23, 42, 0.08);
+    --cal-overlay-bg: rgba(255, 255, 255, 0.6);
+}
+
+/* Dark theme (§2, unchanged values) */
+.dark #task-calendar {
+    --cal-panel-bg: rgba(38, 38, 38, 0.9);
+    --cal-chip-bg: rgba(39, 39, 42, 0.92);
+    --cal-chip-border: rgba(148, 163, 184, 0.22);
+    --cal-chip-text: #ffffff;
+    --cal-grid-border: rgba(148, 163, 184, 0.16);
+    --cal-text-strong: #e2e8f0;
+    --cal-text-muted: #cbd5e1;
+    --cal-text-faint: #94a3b8;
+    --cal-today-text: #7dd3fc;
+    --cal-selected-bg: rgba(56, 189, 248, 0.16);
+    --cal-selected-ring: rgba(56, 189, 248, 0.75);
+    --cal-action-hover-bg: rgba(255, 255, 255, 0.2);
+    --cal-overlay-bg: rgba(9, 9, 11, 0.6);
 }
 
 #task-calendar .fc-daygrid-day-frame {
@@ -24,15 +60,15 @@
 #task-calendar .fc-daygrid-day-number,
 #task-calendar .fc-daygrid-event-title,
 #task-calendar .fc-timegrid-event-title {
-    color: #e2e8f0;
+    color: var(--cal-text-strong);
 }
 
 #task-calendar .fc-col-header-cell,
 #task-calendar .fc-col-header-cell-cushion,
 #task-calendar .fc-timegrid-col .fc-col-header-cell,
 #task-calendar .fc-col-header {
-    background: rgba(38, 38, 38, 0.9);
-    color: #cbd5e1;
+    background: var(--cal-panel-bg);
+    color: var(--cal-text-muted);
 }
 
 @media (max-width: 639px) {
@@ -149,14 +185,14 @@
     }
 
     #task-calendar .fc-popover .fc-dot-event .fc-event-time {
-        color: #cbd5e1;
+        color: var(--cal-text-muted);
         flex-shrink: 0;
         font-size: 0.75rem;
         white-space: nowrap;
     }
 
     #task-calendar .fc-popover .fc-dot-event .fc-event-title {
-        color: var(--fc-event-text, #ffffff);
+        color: var(--cal-chip-text);
         flex: 1 1 auto;
         font-size: 0.85rem;
         font-weight: 600;
@@ -199,7 +235,7 @@
 
 /* Emphasize today's date number */
 #task-calendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
-    color: #7dd3fc;
+    color: var(--cal-today-text);
     font-weight: 700;
 }
 
@@ -208,8 +244,8 @@
    ring, visually apart from the faint today tint. Must stay after the today
    rule — both can apply to the same cell and this one wins on purpose. */
 #task-calendar .fc-daygrid-day.fc-day-selected {
-    background: rgba(56, 189, 248, 0.16);
-    box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.75);
+    background: var(--cal-selected-bg);
+    box-shadow: inset 0 0 0 2px var(--cal-selected-ring);
 }
 
 /* Use the default mouse cursor over the whole event element */
@@ -222,8 +258,8 @@
        neutral on the dark theme: the status surfaces as a subtle tinted ring
        instead (the `:has(.fc-status--*)` rules further down), the priority
        rides the left band, and overdue/due-soon also tint the time label. */
-    background-color: rgba(39, 39, 42, 0.92) !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
+    background-color: var(--cal-chip-bg) !important;
+    border-color: var(--cal-chip-border) !important;
 }
 
 /* Layout inside an event */
@@ -265,7 +301,7 @@
 
 #task-calendar .fc-event-actions-trigger:hover,
 #task-calendar .fc-event-actions-trigger:focus-visible {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--cal-action-hover-bg);
 }
 
 /* Touch devices have no ⋮ trigger anywhere (day cells, week lanes, and the
@@ -317,7 +353,7 @@
 
 #task-calendar .fc-custom-event .fc-event-time {
     font-size: 0.75rem;
-    color: var(--fc-event-text, #ffffff);
+    color: var(--cal-chip-text);
     white-space: nowrap;
     flex-shrink: 0;
     overflow: hidden;
@@ -331,7 +367,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--fc-event-text, #ffffff);
+    color: var(--cal-chip-text);
 }
 
 /* Deadline status on the time label: overdue and due-soon deadlines get a
@@ -409,7 +445,7 @@
 #task-calendar .fc-custom-event.fc-event-completed .fc-event-time,
 #task-calendar .fc-custom-event.fc-event-completed .fc-event-title,
 #task-calendar .fc-dot-event.fc-event-completed .fc-event-title {
-    color: #94a3b8;
+    color: var(--cal-text-faint);
 }
 
 #task-calendar .fc-custom-event.fc-event-completed .fc-event-title,
@@ -440,7 +476,7 @@
 }
 
 #task-calendar .fc-daygrid-more-link {
-    color: #cbd5e1;
+    color: var(--cal-text-muted);
 }
 
 #task-calendar .fc-daygrid-more-link:hover {
@@ -606,8 +642,8 @@
 }
 
 #task-calendar .fc-timegrid-more-link.fc-more-link {
-    background: rgba(38, 38, 38, 0.9);
-    color: #cbd5e1;
+    background: var(--cal-panel-bg);
+    color: var(--cal-text-muted);
 }
 
 #task-calendar .fc-timegrid-more-link.fc-more-link:hover {
@@ -692,15 +728,15 @@
    predates this section and keeps its current look.
    ============================================================ */
 #task-calendar .fc-timeGridWeek-view {
-    --fc-border-color: rgba(148, 163, 184, 0.16);
+    --fc-border-color: var(--cal-grid-border);
     /* FullCalendar draws a 1px "separation" ring around timed events (and
        drag mirrors) via box-shadow: 0 0 0 1px var(--fc-page-bg-color, #fff);
        pointing the variable at the panel color removes the light-theme ring */
-    --fc-page-bg-color: rgba(38, 38, 38, 0.9);
+    --fc-page-bg-color: var(--cal-panel-bg);
 }
 
 #task-calendar .fc-timeGridWeek-view .fc-timegrid-slot-label {
-    color: #94a3b8; /* Tone down the hour labels to the header-row text tone */
+    color: var(--cal-text-faint); /* Tone down the hour labels to the header-row text tone */
 }
 
 /* Weekend tint for the week view columns (the daygrid weekend rule above only
@@ -721,9 +757,9 @@
    Adjust the popover appearance
    ============================================================ */
 #task-calendar .fc-popover {
-    background: rgba(38, 38, 38, 0.9);
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    color: #cbd5e1;
+    background: var(--cal-panel-bg);
+    border: 1px solid var(--cal-chip-border);
+    color: var(--cal-text-muted);
 }
 
 /* ============================================================
@@ -741,7 +777,7 @@
     padding-top: var(--fc-header-height, 63px);
     padding-bottom: 0;
     /* Cover only the grid part with a faint shutter */
-    background: rgba(9, 9, 11, 0.6);
+    background: var(--cal-overlay-bg);
     background-clip: content-box; /* Restrict the background to the content box only */
     pointer-events: none;
     z-index: 10;
@@ -763,12 +799,12 @@
 #task-calendar .fc-no-events-overlay__title {
     font-size: 0.875rem;
     font-weight: 500;
-    color: #e2e8f0;
+    color: var(--cal-text-strong);
     margin: 0;
 }
 
 #task-calendar .fc-no-events-overlay__sub {
     font-size: 0.75rem;
-    color: #a1a1aa;
+    color: var(--cal-text-muted);
     margin: 0;
 }

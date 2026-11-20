@@ -11,13 +11,13 @@
         </div>
 
         {{-- Description --}}
-        <div class="line-clamp-2 text-zinc-400">
+        <div class="line-clamp-2 text-zinc-500 dark:text-zinc-400">
             {!! $presenter->description() !!}
         </div>
 
         {{-- Priority --}}
         <div class="flex justify-center">
-            <span class="rounded-md bg-zinc-700 px-2 py-1 text-xs font-semibold">
+            <span class="rounded-md bg-zinc-200 px-2 py-1 text-xs font-semibold dark:bg-zinc-700">
                 {{ $presenter->priorityLabel() }}
             </span>
         </div>

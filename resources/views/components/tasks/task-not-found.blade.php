@@ -1,5 +1,5 @@
 <div>
-    <div class="rounded-md border border-dashed border-zinc-700 py-12 text-center text-zinc-400">
+    <div class="rounded-md border border-dashed border-zinc-300 py-12 text-center text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
         <flux:heading size="lg" level="2">
             No tasks found
         </flux:heading>

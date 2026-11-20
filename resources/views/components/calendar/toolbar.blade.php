@@ -27,7 +27,7 @@
      anchored dropdown from md up. --}}
 <div
     id="calendar-controls"
-    class="grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-700 bg-zinc-800/90 px-2 py-2 text-zinc-100 shadow-sm md:gap-x-3 md:gap-y-2"
+    class="grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 md:gap-x-3 md:gap-y-2"
 >
     {{-- Period navigation. ≤ 639px the wrapper dissolves (display:contents)
          so prev/next flank the title on row 1 and Today moves to row 2; from
@@ -40,7 +40,7 @@
             data-calendar-nav="prev"
             aria-label="Previous period"
             x-on:click="goPrev()"
-            class="flex size-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-1 max-sm:row-start-1 max-sm:justify-self-start md:size-9"
+            class="flex size-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-1 max-sm:row-start-1 max-sm:justify-self-start dark:text-zinc-400 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 md:size-9"
         >
             <flux:icon name="chevron-left" class="size-4 md:size-5" />
         </button>
@@ -49,7 +49,7 @@
             data-calendar-nav="next"
             aria-label="Next period"
             x-on:click="goNext()"
-            class="flex size-8 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end md:size-9"
+            class="flex size-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end dark:text-zinc-400 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 md:size-9"
         >
             <flux:icon name="chevron-right" class="size-4 md:size-5" />
         </button>
@@ -57,7 +57,7 @@
             type="button"
             data-calendar-nav="today"
             x-on:click="goToday()"
-            class="flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-zinc-300 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-1 max-sm:row-start-2 max-sm:justify-self-start md:h-9 md:text-sm"
+            class="flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-1 max-sm:row-start-2 max-sm:justify-self-start dark:text-zinc-300 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 md:h-9 md:text-sm"
         >
             Today
         </button>
@@ -74,7 +74,7 @@
     <h2
         data-calendar-period
         x-text="periodTitle"
-        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-100 md:text-xl"
+        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 md:text-xl"
     ></h2>
 
     {{-- Month / Week toggle (Week is disabled on mobile by syncResponsiveView;
@@ -82,7 +82,7 @@
     <div
         role="group"
         aria-label="Calendar view"
-        class="col-start-5 row-start-2 flex items-center justify-self-end rounded-md border border-zinc-700/70 bg-zinc-900/90 p-0.5 md:col-start-4 calendar-wide:col-start-4 calendar-wide:row-start-1 max-sm:hidden"
+        class="col-start-5 row-start-2 flex items-center justify-self-end rounded-md border border-zinc-300 bg-zinc-100 p-0.5 dark:border-zinc-700/70 dark:bg-zinc-900/90 md:col-start-4 calendar-wide:col-start-4 calendar-wide:row-start-1 max-sm:hidden"
     >
         <button
             type="button"
@@ -90,8 +90,8 @@
             x-on:click="changeView('dayGridMonth')"
             :aria-pressed="activeView === 'dayGridMonth' ? 'true' : 'false'"
             :class="activeView === 'dayGridMonth'
-                ? 'bg-zinc-700 text-zinc-100 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'"
+                ? 'bg-zinc-200 text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-100'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'"
             class="rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-sky-500 md:px-3 md:py-1.5 md:text-sm"
         >
             Month
@@ -106,8 +106,8 @@
             :aria-hidden="isMobile ? 'true' : 'false'"
             :aria-pressed="activeView === 'timeGridWeek' ? 'true' : 'false'"
             :class="activeView === 'timeGridWeek'
-                ? 'bg-zinc-700 text-zinc-100 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200'"
+                ? 'bg-zinc-200 text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-100'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'"
             class="rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-sky-500 md:px-3 md:py-1.5 md:text-sm"
         >
             Week
@@ -134,7 +134,7 @@
             aria-label="Filters"
             :aria-expanded="open ? 'true' : 'false'"
             x-on:click="open = !open"
-            class="flex h-8 items-center gap-1.5 rounded-md border border-zinc-700/70 bg-zinc-900/90 px-2.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500 md:h-9 md:text-sm"
+            class="flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-zinc-100 px-2.5 text-xs font-medium text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-zinc-700/70 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-100 md:h-9 md:text-sm"
         >
             <flux:icon name="funnel" class="size-3.5 md:size-4" />
             <span class="max-md:hidden">Filter</span>
@@ -144,11 +144,11 @@
             x-show="open"
             x-cloak
             x-transition.opacity.duration.150ms
-            class="fixed inset-x-2 bottom-2 z-30 max-h-[70vh] overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-800 p-3 shadow-xl md:absolute md:top-full md:right-0 md:bottom-auto md:left-auto md:mt-2 md:max-h-none md:w-72 md:overflow-visible"
+            class="fixed inset-x-2 bottom-2 z-30 max-h-[70vh] overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 shadow-xl dark:border-zinc-700 dark:bg-zinc-800 md:absolute md:top-full md:right-0 md:bottom-auto md:left-auto md:mt-2 md:max-h-none md:w-72 md:overflow-visible"
         >
             <x-calendar.legend />
 
-            <div class="mt-3 border-t border-zinc-700 pt-3">
+            <div class="mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
                 <x-calendar.filters />
             </div>
         </div>

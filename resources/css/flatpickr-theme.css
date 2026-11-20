@@ -2,7 +2,7 @@
 @import "flatpickr/dist/plugins/monthSelect/style.css";
 
 /*
- * Unify both flatpickr instances with the app's zinc theme:
+ * Unify both flatpickr instances with the app theme:
  * the month selection calendar (dayGridMonth, monthSelect plugin) and
  * the date selection calendar (timeGridWeek, regular flatpickr).
  *
@@ -11,90 +11,138 @@
  * so `.flatpickr-monthSelect-theme-dark` is never applied.
  * Therefore generalize the selectors on a `.flatpickr-calendar` basis
  * so they hit both instances in common.
+ *
+ * Colors come from the light/dark tokens below (docs/design/DESIGN.md §9.3):
+ * the base rule holds the light values and the `.dark` block flips them, so
+ * the imported dark theme's defaults only act as a starting point.
  */
 .flatpickr-calendar {
-    background: rgba(38, 38, 38, 0.9); /* bg-zinc-800/90 */
-    border: 1px solid var(--color-zinc-700);
+    --fp-panel-bg: #ffffff;
+    --fp-border: var(--color-zinc-200);
+    --fp-text: var(--color-zinc-800);
+    --fp-text-hover: var(--color-zinc-600);
+    --fp-weekday: rgba(23, 23, 23, 0.6);
+    --fp-day: rgba(23, 23, 23, 0.9);
+    --fp-day-disabled: rgba(23, 23, 23, 0.3);
+    --fp-hover-bg: var(--color-zinc-100);
+    --fp-today-border: var(--color-zinc-400);
+    --fp-selected-bg: rgb(2, 132, 199);
+    --fp-selected-text: #ffffff;
+
+    background: var(--fp-panel-bg);
+    border: 1px solid var(--fp-border);
     box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     border-radius: 0.75rem;
 }
 
+.dark .flatpickr-calendar {
+    --fp-panel-bg: rgba(38, 38, 38, 0.9); /* bg-zinc-800/90 */
+    --fp-border: var(--color-zinc-700);
+    --fp-text: var(--color-zinc-100);
+    --fp-text-hover: var(--color-zinc-300);
+    --fp-weekday: rgba(245, 245, 245, 0.7);
+    --fp-day: rgba(245, 245, 245, 0.9);
+    --fp-day-disabled: rgba(245, 245, 245, 0.3);
+    --fp-hover-bg: var(--color-zinc-700);
+    --fp-today-border: var(--color-zinc-500);
+    --fp-selected-bg: rgb(2, 132, 199);
+    --fp-selected-text: var(--color-zinc-100);
+}
+
+/* Dropdown arrows: the imported dark theme hardcodes both the border and the
+   fill tone of the little triangle, so each side is re-pointed at the tokens. */
+.flatpickr-calendar.arrowTop::before {
+    border-bottom-color: var(--fp-border);
+}
+
+.flatpickr-calendar.arrowTop::after {
+    border-bottom-color: var(--fp-panel-bg);
+}
+
+.flatpickr-calendar.arrowBottom::before {
+    border-top-color: var(--fp-border);
+}
+
+.flatpickr-calendar.arrowBottom::after {
+    border-top-color: var(--fp-panel-bg);
+}
+
 .flatpickr-calendar .flatpickr-month {
-    background: rgba(38, 38, 38, 0.9);
-    border: 1px solid var(--color-zinc-700);
+    background: var(--fp-panel-bg);
+    border: 1px solid var(--fp-border);
     border-radius: 0.75rem 0.75rem 0 0;
 }
 
 .flatpickr-calendar .flatpickr-months .flatpickr-prev-month,
 .flatpickr-calendar .flatpickr-months .flatpickr-next-month {
-    color: var(--color-zinc-100);
-    fill: var(--color-zinc-100);
+    color: var(--fp-text);
+    fill: var(--fp-text);
 }
 
 .flatpickr-calendar .flatpickr-months .flatpickr-prev-month:hover,
 .flatpickr-calendar .flatpickr-months .flatpickr-next-month:hover {
-    color: var(--color-zinc-300);
+    color: var(--fp-text-hover);
 }
 
 .flatpickr-calendar .flatpickr-current-month input.cur-year {
-    color: var(--color-zinc-100);
+    color: var(--fp-text);
 }
 
 .flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months {
     background: transparent;
-    color: var(--color-zinc-100);
+    color: var(--fp-text);
 }
 
 /* --- monthSelect plugin (month selection for dayGridMonth) --- */
 .flatpickr-calendar .flatpickr-monthSelect-month {
-    color: rgba(245, 245, 245, 0.9);
+    color: var(--fp-day);
 }
 
 .flatpickr-calendar .flatpickr-monthSelect-month:hover,
 .flatpickr-calendar .flatpickr-monthSelect-month:focus {
-    background: var(--color-zinc-700);
-    border-color: var(--color-zinc-700);
+    background: var(--fp-hover-bg);
+    border-color: var(--fp-hover-bg);
 }
 
 .flatpickr-calendar .flatpickr-monthSelect-month.selected {
-    background: rgb(2, 132, 199); /* sky-600-ish. Use sky-500 rgb(14,165,233) to match the focus ring */
-    border-color: rgb(2, 132, 199);
-    color: var(--color-zinc-100);
+    background: var(--fp-selected-bg); /* sky-600-ish. Use sky-500 rgb(14,165,233) to match the focus ring */
+    border-color: var(--fp-selected-bg);
+    color: var(--fp-selected-text);
 }
 
 /* --- Core flatpickr (date selection for timeGridWeek) --- */
 .flatpickr-calendar .flatpickr-weekdays {
-    background: rgba(38, 38, 38, 0.9);
+    background: var(--fp-panel-bg);
 }
 
 .flatpickr-calendar span.flatpickr-weekday {
     background: transparent;
-    color: rgba(245, 245, 245, 0.7);
+    color: var(--fp-weekday);
 }
 
 .flatpickr-calendar .flatpickr-day {
-    color: rgba(245, 245, 245, 0.9);
+    color: var(--fp-day);
 }
 
 .flatpickr-calendar .flatpickr-day.today {
-    border-color: var(--color-zinc-500);
+    border-color: var(--fp-today-border);
 }
 
 .flatpickr-calendar .flatpickr-day:hover,
 .flatpickr-calendar .flatpickr-day:focus {
-    background: var(--color-zinc-700);
-    border-color: var(--color-zinc-700);
+    background: var(--fp-hover-bg);
+    border-color: var(--fp-hover-bg);
 }
 
 .flatpickr-calendar .flatpickr-day.selected,
 .flatpickr-calendar .flatpickr-day.selected:hover {
-    background: rgb(2, 132, 199); /* sky-600-ish. Matches the monthSelect selection color */
-    border-color: rgb(2, 132, 199);
-    color: var(--color-zinc-100);
+    background: var(--fp-selected-bg); /* sky-600-ish. Matches the monthSelect selection color */
+    border-color: var(--fp-selected-bg);
+    color: var(--fp-selected-text);
 }
 
 .flatpickr-calendar .flatpickr-day.flatpickr-disabled,
 .flatpickr-calendar .flatpickr-day.prevMonthDay,
 .flatpickr-calendar .flatpickr-day.nextMonthDay {
-    color: rgba(245, 245, 245, 0.3);
+    color: var(--fp-day-disabled);
 }

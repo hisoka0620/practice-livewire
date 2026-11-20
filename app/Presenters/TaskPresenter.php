@@ -51,7 +51,7 @@ final class TaskPresenter
     public function rowClasses(): array
     {
         return [
-            'rounded-md border bg-zinc-800 px-4 py-3 transition hover:bg-zinc-700',
+            'rounded-md border border-zinc-200 bg-white px-4 py-3 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700',
             'border-red-400/40 bg-red-950/10' => $this->visualStatus() === 'overdue',
             'border-yellow-400/40' => $this->visualStatus() === 'due_soon',
             'opacity-75' => $this->visualStatus() === 'completed',
@@ -64,9 +64,9 @@ final class TaskPresenter
     public function deadlineClasses(): array
     {
         return [
-            'text-zinc-300',
-            'text-red-300! font-semibold tracking-wide' => $this->visualStatus() === 'overdue',
-            'text-yellow-300! font-semibold tracking-wide' => $this->visualStatus() === 'due_soon',
+            'text-zinc-600 dark:text-zinc-300',
+            'text-red-600! font-semibold tracking-wide dark:text-red-300!' => $this->visualStatus() === 'overdue',
+            'text-yellow-600! font-semibold tracking-wide dark:text-yellow-300!' => $this->visualStatus() === 'due_soon',
         ];
     }
 

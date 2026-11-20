@@ -19,7 +19,7 @@
     {{-- ================= Header ================= --}}
     <div
         x-ref="todoHeader"
-        class="sticky top-0 z-10 border-b border-zinc-700 bg-zinc-800/90 backdrop-blur"
+        class="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-700 dark:bg-zinc-800/90"
     >
         <div class="space-y-2 py-2">
 
@@ -41,7 +41,7 @@
 
             <!-- Overdue Tasks Notification -->
             @if ($overdueTasksCount > 0 && $filters['taskStatus'] !== 'overdue')
-                <div class="rounded-md border border-red-500/30 bg-red-950/70 px-4 py-3 text-sm text-red-100">
+                <div class="rounded-md border border-red-500/30 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/70 dark:text-red-100">
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <p>
                             You have {{ $overdueTasksCount }} overdue task{{ $overdueTasksCount === 1 ? '' : 's' }}.
@@ -68,7 +68,7 @@
                     type="button"
                     wire:key="filter-chip-{{ $chip['key'] }}"
                     wire:click="{{ $chip['remove'] }}"
-                    class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-zinc-600 bg-zinc-700 px-3 py-1 text-xs font-medium text-zinc-100 transition hover:bg-zinc-600"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-zinc-300 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-600"
                 >
                     <span>{{ $chip['label'] }}</span>
                     <flux:icon

@@ -1,6 +1,6 @@
 <div>
     <div
-        class="top-(--todo-header-height) sticky z-10 mb-2 grid grid-cols-5 gap-2 rounded-md bg-zinc-700 px-4 py-2 text-center text-sm font-semibold text-zinc-300">
+        class="top-(--todo-header-height) sticky z-10 mb-2 grid grid-cols-5 gap-2 rounded-md bg-zinc-200 px-4 py-2 text-center text-sm font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
         <div>Title</div>
         <div>Description</div>
         <div>Priority</div>
@@ -45,7 +45,7 @@
             @mouseenter="clearTimeout(timer)"
             @mouseleave="start()"
             role="status"
-            class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md bg-zinc-800 px-4 py-3 text-sm text-zinc-100 shadow-lg"
+            class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 shadow-lg dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
         >
             <span>
                 {{ $undoState['title'] }} was completed.
@@ -53,7 +53,7 @@
             <button
                 type="button"
                 wire:click="undoComplete"
-                class="cursor-pointer font-semibold text-sky-300 transition hover:text-sky-200"
+                class="cursor-pointer font-semibold text-sky-600 transition hover:text-sky-700 dark:text-sky-300 dark:hover:text-sky-200"
             >
                 Undo
             </button>

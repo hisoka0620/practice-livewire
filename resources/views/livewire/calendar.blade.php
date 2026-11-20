@@ -5,7 +5,7 @@
     {{-- The task modal is mounted once in the app shell layout. --}}
 
     {{-- ================= Header ================= --}}
-    <div class="border-b border-zinc-700 bg-zinc-800/90 backdrop-blur">
+    <div class="border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-700 dark:bg-zinc-800/90">
         <div class="space-y-2 py-2">
 
             {{-- Give the title row breathing room: the calendar-view wrapper only

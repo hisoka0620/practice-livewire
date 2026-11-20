@@ -7,40 +7,40 @@
      ring tones. The priority swatches resolve from the shared
      `--color-priority-*` theme tokens (resources/css/app.css), matching the
      chip bands and daily-list dots. --}}
-<div class="space-y-2.5 text-xs text-zinc-300">
+<div class="space-y-2.5 text-xs text-zinc-600 dark:text-zinc-300">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span class="font-medium text-zinc-100">Priority:</span>
+        <span class="font-medium text-zinc-900 dark:text-zinc-100">Priority:</span>
         <div class="flex items-center gap-1.5">
             <span class="h-3 w-1 rounded-full bg-priority-high"></span>
-            <span class="text-zinc-100">High</span>
+            <span class="text-zinc-900 dark:text-zinc-100">High</span>
         </div>
         <div class="flex items-center gap-1.5">
             <span class="h-3 w-1 rounded-full bg-priority-medium"></span>
-            <span class="text-zinc-100">Medium</span>
+            <span class="text-zinc-900 dark:text-zinc-100">Medium</span>
         </div>
         <div class="flex items-center gap-1.5">
             <span class="h-3 w-1 rounded-full bg-priority-low"></span>
-            <span class="text-zinc-100">Low</span>
+            <span class="text-zinc-900 dark:text-zinc-100">Low</span>
         </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span class="font-medium text-zinc-100">Status:</span>
+        <span class="font-medium text-zinc-900 dark:text-zinc-100">Status:</span>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] border border-sky-700 bg-zinc-800/90"></span>
-            <span class="text-zinc-100">In Progress</span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-sky-700 bg-white dark:bg-zinc-800/90"></span>
+            <span class="text-zinc-900 dark:text-zinc-100">In Progress</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] border border-red-700 bg-zinc-800/90"></span>
-            <span class="text-zinc-100">Overdue</span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-red-700 bg-white dark:bg-zinc-800/90"></span>
+            <span class="text-zinc-900 dark:text-zinc-100">Overdue</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] border border-amber-600 bg-zinc-800/90"></span>
-            <span class="text-zinc-100">Due Soon</span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-amber-600 bg-white dark:bg-zinc-800/90"></span>
+            <span class="text-zinc-900 dark:text-zinc-100">Due Soon</span>
         </div>
         <div class="flex items-center gap-1.5">
-            <span class="h-2.5 w-2.5 rounded-[2px] border border-slate-500 bg-zinc-800/90"></span>
-            <span class="text-zinc-100">Completed / Others</span>
+            <span class="h-2.5 w-2.5 rounded-[2px] border border-slate-500 bg-white dark:bg-zinc-800/90"></span>
+            <span class="text-zinc-900 dark:text-zinc-100">Completed / Others</span>
         </div>
     </div>
 </div>
