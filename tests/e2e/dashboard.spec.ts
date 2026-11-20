@@ -54,9 +54,7 @@ test("shows the summaries, lists, and Dashboard links and edits a row in place",
         .click();
 
     const dialog = page.getByRole("dialog");
-    await expect(
-        dialog.getByRole("heading", { name: "Edit task" }),
-    ).toBeVisible();
+    await expect(dialog.getByLabel("Title")).toHaveValue("E2E overdue task");
 
     await dialog.getByLabel("Title").fill("Updated overdue task");
     await dialog.getByRole("button", { name: "Update" }).click();
