@@ -334,3 +334,26 @@ on the real screen, and the panel's behavior under the dynamic viewport.
 - [ ] **K9. Two-row toolbar during rotation** — rotating portrait ↔
       landscape across the 639px boundary swaps the two-row bar and the
       640–767px three-row bar without overlap or clipped labels.
+
+## L. Light theme on a real screen
+
+The app now follows System / Light / Dark (Appearance settings). Emulation
+cannot judge real brightness, anti-aliased borders on white, or the system
+switch crossing the OS setting, so check the light theme on-device.
+
+- [ ] **L1. Appearance switch** — Settings → Appearance: Light and Dark
+      apply immediately, and the choice survives closing the browser and
+      reopening the app (System follows the OS toggle).
+- [ ] **L2. Calendar legibility in light** — on a bright screen the white
+      chips keep their 1px border, the priority band and the status ring of
+      an overdue chip are clearly distinct, and the "+N more" link and hour
+      labels stay readable.
+- [ ] **L3. Selected day and today** — the sky wash on today and the
+      stronger selected-day fill/ring are distinguishable from each other
+      and from the weekend tint on a real display.
+- [ ] **L4. Date picker and popovers** — the flatpickr month grid, the
+      filter popover, and the mobile action menu all render on a light
+      surface with no dark-theme leftovers (dark panel or unreadable text).
+- [ ] **L5. Tasks, Dashboard, and toasts in light** — row borders, the
+      priority badge, deadline colors, the Undo toast, and the overdue
+      banner remain readable when the OS is in light mode.
