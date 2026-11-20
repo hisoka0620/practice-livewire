@@ -1,252 +1,104 @@
 # AGENTS.md — `tests/` (Pest 4 / Playwright)
 
-Rules for tests under `tests/`. Cross-cutting rules (language, commits,
-safety) live in the root `AGENTS.md`.
+Rules for tests under `tests/`. Cross-cutting language, commit, and safety
+rules live in the root `AGENTS.md`.
 
 ## Requirements
 
-- `docs/requirements.md` §6 (acceptance criteria) is the checklist for test
-  coverage of main flows and authorization.
+- `docs/requirements.md` §6 (acceptance criteria) is the checklist for main
+  flows and authorization coverage.
 
 ## Layout & Naming
 
 - `tests/Feature/...` mirrors the target code layout (`Livewire/`,
-  `Application/`, `Auth/`, `Settings/`, ...). Follow the mirror when adding
-  tests, e.g. a new class in `app/Application/Tasks/` gets
-  `tests/Feature/Application/Tasks/<Name>Test.php` or its equivalent.
-- `tests/Unit/...` holds pure logic tests (Enums, Presenters, Support,
-  Application). `tests/Unit/JavaScript/` holds Node unit tests that run
-  outside Pest (`calendar-*.test.js` via `npm run test:unit:calendar`).
-- Files end with `*Test.php`; only `timestamp` failures aside, never rename
-  existing test methods without reason.
-- Feature tests get `Tests\TestCase` via `uses(TestCase::class)->in('Feature')`
-  in `tests/Pest.php`. Unit tests that need Laravel bootstrap must opt in
-  explicitly.
+  `Application/`, `Auth/`, `Settings/`, ...).
+- `tests/Unit/...` holds pure logic tests. `tests/Unit/JavaScript/` holds
+  Node tests run with `npm run test:unit:calendar`.
+- PHP test files end with `*Test.php`. Do not rename existing test methods
+  without reason.
+- Feature tests use `Tests\TestCase` through
+  `uses(TestCase::class)->in('Feature')` in `tests/Pest.php`. Unit tests that
+  need Laravel bootstrap must opt in explicitly.
 - Use factories for persisted test data and `RefreshDatabase` when a test
   requires database isolation. Keep time-dependent tests deterministic with
   Laravel time helpers.
 - Cover relevant success and failure cases, including cross-user access,
-  validation, and boundary conditions for task behavior.
+  validation, and boundary conditions.
+- Write tests using Pest. Do not remove tests without approval. Use specific
+  assertion helpers such as `assertForbidden()` and `assertNotFound()` for
+  response status codes.
 
-## Environment (already configured, do not override)
+## Environment
 
-Configured in `phpunit.xml` — never weaken these:
+`phpunit.xml` configures the test environment. Do not weaken or override it:
 
-- SQLite `:memory:` (`DB_CONNECTION` / `DB_DATABASE`)
+- SQLite `:memory:`
 - `QUEUE_CONNECTION=sync`
-- Array cache/session/mail drivers, `PULSE_ENABLED`/`TELESCOPE_ENABLED` false
+- Array cache/session/mail drivers; Pulse and Telescope disabled
 
 ## Timezone Pinning
 
-- Calendar logic is pinned to `America/Los_Angeles` (JS unit tests force
-  `TZ` via the npm script; E2E runs the server in that TZ).
-- Never change pinned tests or their expectations to fit a local timezone.
-  Fix the code, not the expectation — or discuss with the user before
-  touching the pins.
+- Calendar tests are pinned to `America/Los_Angeles`; the JS unit-test
+  command sets `TZ`, and Playwright's server uses that timezone.
+- Do not change the pinned timezone or expectations to fit a local timezone.
+  Fix the code, or discuss changing the pin with the user.
 
 ## E2E (Playwright)
 
-- Specs live in `tests/e2e/`. Run one spec:
-  `npm run test:e2e -- tests/e2e/<spec>.spec.ts`
-- Run `npm run lint` to lint all project JavaScript/TypeScript, including unit
-  tests, E2E tests, and root configuration files.
-- Run `npm run typecheck` to check all project JavaScript/TypeScript,
-  including `tests/Unit/JavaScript`, E2E files, app scripts, root
-  configuration, and the Service Worker with TypeScript `checkJs`.
-- Run both commands after adding or changing JavaScript or TypeScript test
-  files; keep all new project-owned files within the lint and type-check scope.
-- E2E TypeScript follows the project's ESLint recommended rules and the
-  shared JavaScript style rules: 4-space indentation, double quotes,
-  semicolons, and trailing commas in multiline lists.
-- Playwright serves the app on port **8017** using `database/e2e.sqlite`
-  (never `database.sqlite` / MySQL data). The connection runs in WAL mode
-  with a 5s busy timeout (`DB_JOURNAL_MODE` / `DB_BUSY_TIMEOUT` in
-  `playwright.config.ts` and `tests/e2e/global-setup.ts`) so parallel workers
-  sharing the file wait on write contention instead of failing with
-  "database is locked". Keep those env keys in sync in both files; the
-  seed token (`E2E_SEED_TOKEN`) is only needed by the running server and
-  lives in `playwright.config.ts` (single source:
-  `tests/e2e/support/env.ts`).
-- Tests that need fixture data seed a dedicated account **per test**
-  through the test-only `POST /testing/seed` endpoint (registered only when
-  `APP_ENV=testing`, token-guarded via `X-E2E-Seed-Token`; see
-  `config/e2e.php`, `app/Http/Controllers/Testing/E2eSeedController.php`,
-  and `support/seed.ts` — call `seedAndOpenCalendar(page, tasks)`). Payload
-  deadlines are ISO strings with an explicit UTC offset; the endpoint
-  converts them to the application timezone exactly like the create dialog,
-  so seeded data and dialog-created data are interchangeable. Do not build
-  fixture clusters through the create-task dialog — reserve that path for
-  tests whose subject is the dialog flow itself.
-- The endpoint is covered by `tests/Feature/Testing/E2eSeedEndpointTest.php`;
-  extend that file when its payload contract changes.
-- Specs without their own fixtures sign in as the spec's seeded user:
-  `support/calendar.ts` derives `calendar-<name>@example.test` from the
-  spec's file name and `E2ESeeder` seeds one user (plus its fixture task)
-  per spec. Parallel specs therefore never share task data, and one spec's
-  failure residue cannot break another spec's assertions. Never revert to a
-  shared user; pass an explicit email to `signInAndOpenCalendar` only for
-  accounts that don't follow the file-name convention.
-- `--repeat-each` is safe for tests that seed their own account (the seed
-  email embeds the worker and repeat indexes), but repeats of a spec-user
-  test still collide on that user's tasks. Keep multiple workers with
-  repeats only when every repeated test calls `seedAndOpenCalendar`.
-- `pretest:e2e` runs `npm run build` automatically. Running E2E requires
-  explicit user approval in this project.
-- Playwright selectors target Flux/Livewire markup; prefer stable roles and
-  `data-*` attributes over generated class names.
-- Shared helpers live in `tests/e2e/support/` (`calendar.ts` sign-in flow,
-  `touch.ts` touch gestures). Reuse them instead of copying the machinery
-  into a spec.
+- Specs live in `tests/e2e/`. Run one spec with
+  `npm run test:e2e -- tests/e2e/<spec>.spec.ts`.
+- Playwright runs on port **8017** with `database/e2e.sqlite`. Never use
+  `database.sqlite` or the dev MySQL database for E2E.
+- Run E2E only with explicit user approval in this project.
+- The connection uses WAL mode and a 5-second busy timeout. Keep
+  `DB_JOURNAL_MODE` and `DB_BUSY_TIMEOUT` in sync between
+  `playwright.config.ts` and `tests/e2e/global-setup.ts`.
+- `E2E_SEED_TOKEN` is configured for the server in `playwright.config.ts`;
+  its single source is `tests/e2e/support/env.ts`.
+- Tests needing fixtures seed a dedicated account per test through the
+  test-only `POST /testing/seed` endpoint. Use
+  `seedAndOpenCalendar(page, tasks)` from `support/seed.ts`; do not create
+  fixture clusters through the task dialog unless testing that dialog.
+- Payload deadlines are ISO strings with an explicit UTC offset. Extend
+  `tests/Feature/Testing/E2eSeedEndpointTest.php` if the seed payload contract
+  changes.
+- Specs without their own fixtures use their spec-specific seeded user.
+  `support/calendar.ts` derives the account from the spec filename.
+  Never revert to a shared user; pass an explicit email only for accounts
+  outside this convention.
+- `--repeat-each` is safe for tests seeding their own account. Repeated
+  spec-user tests can collide on tasks; combine multiple workers and repeats
+  only when every repeated test calls `seedAndOpenCalendar`.
+- `pretest:e2e` runs `npm run build`.
+- Prefer stable roles and `data-*` selectors over generated classes. Reuse
+  shared helpers in `tests/e2e/support/`.
 
 ## Touch & Gesture E2E
 
-- Playwright has no native touchmove-chain API. Never fake a touch gesture
-  with `dispatchEvent(new TouchEvent(...))`: the events are untrusted, and
-  libraries that rely on touch capture (FullCalendar attaches its
-  touchmove/touchend listeners to the touchstart target) never see a real
-  event stream. Compose gestures with the CDP helpers in
-  `tests/e2e/support/touch.ts` (`touchDrag`, `interpolate`) instead.
-- Do not pin the browser clock (`page.clock.install`) for gesture tests:
-  long-press timers, revert animations, and mirror teardowns are all
-  `setTimeout`-based and never fire under a frozen clock, which produces
-  order-of-flushing races that flake between runs. Pin the clock only to
-  stabilize rendered dates, and reach the wanted month by navigation when
-  the gesture must run on real time.
-- Keep gesture endpoints inside the rendered grid (a desktop-size touch
-  viewport such as 1280×900 keeps the six-row month grid fully on screen);
-  scrolling between touchstart and touchend flips FullCalendar into scroll
-  mode.
+- Do not fake touch gestures with `dispatchEvent(new TouchEvent(...))`.
+  Compose real touch input with the CDP helpers in
+  `tests/e2e/support/touch.ts` (`touchDrag`, `interpolate`).
+- Do not freeze the browser clock for gesture tests; timer-driven long
+  presses and animations will not run. Pin the clock only to stabilize
+  rendered dates, and navigate to the target month.
+- Keep gesture endpoints inside the rendered grid. Scrolling between
+  touchstart and touchend can switch FullCalendar into scroll mode.
 
-## E2E vs Manual QA Split
+## E2E vs Manual QA
 
-- Cover UI **mechanisms** that an emulated viewport can verify in E2E:
-  event handlers, selection snapping, localStorage restore, drag
-  activation rules, saved-data effects.
-- Cover things emulation cannot reproduce in `docs/mobile-manual-qa.md`:
-  the real dynamic viewport (browser UI shrinking the fold), real font
-  metrics, real touch (momentum scrolling, long-press system gestures,
-  rotation). When a mechanism is only reachable there (e.g. long-press
-  drags within the mobile fold), reference the manual checklist section
-  from the spec comment instead of forcing an E2E through an impossible
-  viewport.
-- Decide this split when adding a UI behavior — before writing the test,
-  not after E2E attempts fail.
+- Test UI mechanisms that viewport emulation can verify in E2E (event
+  handlers, selection snapping, localStorage restore, drag activation, and
+  saved-data effects).
+- Track device-dependent behavior that emulation cannot reproduce in
+  `docs/mobile-manual-qa.md` (dynamic viewport, real font metrics, real touch,
+  and rotation). Reference the relevant checklist section in the spec comment
+  when a behavior is only testable on a real device.
+- Decide the E2E/manual split before writing a test.
 
 ## Failure Discipline
 
-- If a test fails because of your change, fix the change (or the smallest
-  relevant code path). Do not weaken or delete assertions just to get green.
-- If a test fails but you did not cause it, report it to the user instead
-  of "fixing" unrelated code.
-- Run tests with `QUEUE_CONNECTION=sync` implicit (already configured);
-  do not spin up real queue workers in tests.
-
----
-
-# Laravel Boost Reference
-
-The generic guidance below is reference material only. The project-specific rules
-above take precedence. Do not redistribute regenerated Boost guidance verbatim.
-
-=== tests rules ===
-
-## Test Enforcement
-
-- Every change must be programmatically tested. Write a new test or update an existing test, then run the affected tests to make sure they pass.
-- Use the project commands in the root `AGENTS.md` (`./vendor/bin/pest`) for test execution.
-
-
-=== pest/core rules ===
-
-## Pest
-### Testing
-- If you need to verify a feature is working, write or update a Unit / Feature test.
-
-### Pest Tests
-- All tests must be written using Pest. Use `php artisan make:test --pest {name}`.
-- You must not remove any tests or test files from the tests directory without approval. These are not temporary or helper files - these are core to the application.
-- Tests should test all of the happy paths, failure paths, and weird paths.
-- Tests live in the `tests/Feature` and `tests/Unit` directories.
-- Pest tests look and behave like this:
-<code-snippet name="Basic Pest Test Example" lang="php">
-it('is true', function () {
-    expect(true)->toBeTrue();
-});
-</code-snippet>
-
-### Running Tests
-- Run the minimal number of tests using an appropriate filter before finalizing code edits.
-- Use `./vendor/bin/pest` to run the full suite before finalizing, as required by the root `AGENTS.md`.
-- Run an affected file or named test first when that is sufficient for fast feedback.
-
-### Pest Assertions
-- When asserting status codes on a response, use the specific method like `assertForbidden` and `assertNotFound` instead of using `assertStatus(403)` or similar, e.g.:
-<code-snippet name="Pest Example Asserting postJson Response" lang="php">
-it('returns all', function () {
-    $response = $this->postJson('/api/docs', []);
-
-    $response->assertSuccessful();
-});
-</code-snippet>
-
-### Mocking
-- Mocking can be very helpful when appropriate.
-- When mocking, you can use the `Pest\Laravel\mock` Pest function, but always import it via `use function Pest\Laravel\mock;` before using it. Alternatively, you can use `$this->mock()` if existing tests do.
-- You can also create partial mocks using the same import or self method.
-
-### Datasets
-- Use datasets in Pest to simplify tests which have a lot of duplicated data. This is often the case when testing validation rules, so consider going with this solution when writing tests for validation rules.
-
-<code-snippet name="Pest Dataset Example" lang="php">
-it('has emails', function (string $email) {
-    expect($email)->not->toBeEmpty();
-})->with([
-    'james' => 'james@laravel.com',
-    'taylor' => 'taylor@laravel.com',
-]);
-</code-snippet>
-
-
-=== pest/v4 rules ===
-
-## Pest 4
-
-- Pest v4 is a huge upgrade to Pest and offers: browser testing, smoke testing, visual regression testing, test sharding, and faster type coverage.
-- Browser testing is incredibly powerful and useful for this project.
-- Pest's optional built-in browser tests use `tests/Browser/`. This project currently uses Playwright in `tests/e2e/`; do not move those specs or introduce Pest browser tests unless requested.
-- Use the `search-docs` tool for detailed guidance on utilizing these features.
-
-### Browser Testing
-- You can use Laravel features like `Event::fake()`, `assertAuthenticated()`, and model factories within Pest v4 browser tests, as well as `RefreshDatabase` (when needed) to ensure a clean state for each test.
-- Interact with the page (click, type, scroll, select, submit, drag-and-drop, touch gestures, etc.) when appropriate to complete the test.
-- If requested, test on multiple browsers (Chrome, Firefox, Safari).
-- If requested, test on different devices and viewports (like iPhone 14 Pro, tablets, or custom breakpoints).
-- Switch color schemes (light/dark mode) when appropriate.
-- Take screenshots or pause tests for debugging when appropriate.
-
-### Example Tests
-
-<code-snippet name="Pest Browser Test Example" lang="php">
-it('may reset the password', function () {
-    Notification::fake();
-
-    $this->actingAs(User::factory()->create());
-
-    $page = visit('/sign-in'); // Visit on a real browser...
-
-    $page->assertSee('Sign In')
-        ->assertNoJavascriptErrors() // or ->assertNoConsoleLogs()
-        ->click('Forgot Password?')
-        ->fill('email', 'nuno@laravel.com')
-        ->click('Send Reset Link')
-        ->assertSee('We have emailed your password reset link!')
-
-    Notification::assertSent(ResetPassword::class);
-});
-</code-snippet>
-
-<code-snippet name="Pest Smoke Testing Example" lang="php">
-$pages = visit(['/', '/about', '/contact']);
-
-$pages->assertNoJavascriptErrors()->assertNoConsoleLogs();
-</code-snippet>
+- If a test fails because of a change, fix the change; do not weaken or delete
+  assertions to get a green run.
+- Report unrelated failures instead of fixing unrelated code.
+- Use the configured synchronous queue; do not start real queue workers in
+  tests.

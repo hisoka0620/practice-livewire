@@ -25,10 +25,9 @@ commits, safety) live in the root `AGENTS.md`.
 
 ## Safety
 
-- ❌ Destructive operations (`migrate:fresh`, `migrate:reset`, `db:wipe`)
-  are **ask-gated** in `opencode.jsonc` — never run them without explicit
-  user permission (root `AGENTS.md`).
-- Never read or commit `*.sqlite` files (`database.sqlite`, `e2e.sqlite`).
+- Destructive database commands follow the root `AGENTS.md` safety rules;
+  their approval gates are configured in `opencode.jsonc`.
+- Never commit `*.sqlite` files (`database.sqlite`, `e2e.sqlite`).
 - Do not edit `e2e.sqlite` contents manually; E2E expects the schema Playwright
   migrations create (port 8017 server).
 
