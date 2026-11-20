@@ -9,7 +9,7 @@ Known conflicts with `docs/requirements.md` (§4.3 and related display rules)
 are listed in section 7 and remain **pending** — the implementation was not
 changed for this document.
 
-The light theme is **defined** (not yet implemented) in section 9, per
+The light theme is **implemented** in section 9, per
 `docs/requirements.md` §7 and §10 (v0.5).
 
 Sources read (read-only scope):
@@ -24,9 +24,9 @@ Sources read (read-only scope):
 
 | Aspect | Value | Source |
 | --- | --- | --- |
-| Dark/light handling | Dark-first, hardcoded: `<html class="dark">` on every app screen; no runtime switch | `resources/views/components/layouts/app/sidebar.blade.php:2`, `resources/views/components/layouts/app/header.blade.php:2` |
+| Dark/light handling | Runtime System/Light/Dark switch via Flux's appearance API (`@fluxAppearance` + `$flux.appearance`); `.dark` is toggled on `<html>`, no screen hardcodes it | `resources/views/partials/head.blade.php:18`, `resources/views/livewire/settings/appearance.blade.php:13-17` |
 | Dark variant | `@custom-variant dark (&:where(.dark, .dark *))` (class-based dark mode) | `resources/css/app.css:11` |
-| Body background | `min-h-screen bg-white dark:bg-zinc-800` (light classes exist, but `.dark` is always set) | `resources/views/components/layouts/app/sidebar.blade.php:6` |
+| Body background | `min-h-screen bg-white dark:bg-zinc-800` | `resources/views/components/layouts/app/sidebar.blade.php:10` |
 | Base palette | Zinc scale, re-declared in `@theme` (see §2.1); neutral, slate, sky, red, amber used ad hoc | `resources/css/app.css:20-30` |
 | Accent | `--color-accent: var(--color-neutral-800)`, `--color-accent-content: var(--color-neutral-800)`, `--color-accent-foreground: var(--color-white)`; in `.dark` they flip to white / white / neutral-800 | `resources/css/app.css:32-34`, `resources/css/app.css:37-43` |
 | Flux UI theme | Flux 2 (free edition) stylesheet imported first among vendor imports; Flux components derive their palette from the Tailwind `@theme` tokens | `resources/css/app.css:2`; Flux internals TBD (vendor CSS, out of scope) |
@@ -368,12 +368,11 @@ as-is, not fixed):
 3. **Font loading** — where "Instrument Sans" files are loaded from
    (`resources/views/partials/head` and Vite config are outside the scope) is
    **TBD**.
-4. **Light theme** — defined in section 9; implementation pending (tracked by
-   `docs/requirements.md` §7 / §8 Theme criteria).
+4. **Light theme** — implemented in section 9 (tokens and theme-aware
+   utilities); tracked by `docs/requirements.md` §7 / §8 Theme criteria.
 5. **Theme switching** — the settings nav lists an "Appearance" item
    (`resources/views/components/settings/layout.blade.php:6`); the
-   System/Light/Dark switch is required by `docs/requirements.md` §7 and is
-   pending implementation.
+   System/Light/Dark switch is implemented there (`$flux.appearance`).
 6. **First day of week** — no `firstDay` option was found in the FullCalendar
    options read; whether Monday is enforced anywhere (§4.3) is **TBD**.
 7. **Modal responsive behavior** — §4.2 requires the add/edit modal to be
@@ -385,13 +384,14 @@ as-is, not fixed):
 
 ---
 
-## 9. Light theme (defined spec, to be implemented)
+## 9. Light theme (implemented)
 
-`<html class="dark">` is currently hardcoded (§1). This section **defines** the
-light theme so that `docs/requirements.md` §7 (Theme) can be implemented. Light
+The app no longer hardcodes `class="dark"`: `<html>` follows the stored
+appearance (System/Light/Dark) through Flux's `@fluxAppearance`, and every
+screen ships light-first utility classes with `dark:` counterparts. Light
 uses the same layout and the same layout-class names as dark; only the color
-values change. The dark column records the current implemented value (§2) and
-stays unchanged.
+values change. The dark column records the implemented value (§2) and stays
+unchanged.
 
 ### 9.1 App chrome
 
@@ -448,8 +448,9 @@ white, and red stays reserved for overdue (§7.1).
   `#f97316` / `#3b82f6` / `#94a3b8` remain distinguishable on white.
 - The overdue red stays `#b91c1c` (ring/badge) and `text-red-600` (text roles)
   in light; distinguishable from the priority palette in both themes.
-- Implementation notes: switch `calendar.css` and `flatpickr-theme.css` to
-  token-driven light/dark values (e.g. CSS custom properties flipped by
-  `.dark`), remove the hardcoded `class="dark"` from the layouts, and add the
-  System/Light/Dark switch in the existing Appearance page. This is tracked by
-  `docs/requirements.md` §7 (Theme) and §8 (Theme criteria).
+- Implementation: `calendar.css` and `flatpickr-theme.css` resolve these
+  values from CSS custom properties (`--cal-*` on `#task-calendar`, `--fp-*`
+  on `.flatpickr-calendar`) that the `.dark` block flips, the layouts no
+  longer hardcode `class="dark"`, and the System/Light/Dark switch lives on
+  the existing Appearance page. Tracked by `docs/requirements.md` §7 (Theme)
+  and §8 (Theme criteria).
