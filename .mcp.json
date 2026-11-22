@@ -34,7 +34,7 @@
 			"type": "http",
             "headers": {
                 "Accept": "application/json",
-                "X-Goog-Api-Key": "{env:STITCH_API_KEY}"
+                "X-Goog-Api-Key": "${STITCH_API_KEY}"
             }
 		}
 	}
