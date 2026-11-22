@@ -1,6 +1,6 @@
 <div>
     <div
-        class="mt-2 rounded-xl border border-zinc-200 bg-white/90 p-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 sm:p-4"
+        class="rounded-xl border border-zinc-200 bg-white/90 p-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 sm:p-4"
         x-data="taskCalendar($wire)"
     >
 

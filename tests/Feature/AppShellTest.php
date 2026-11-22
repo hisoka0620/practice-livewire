@@ -31,6 +31,8 @@ class AppShellTest extends TestCase
         $response->assertSee('Calendar');
         $response->assertSee('Notification settings');
         $response->assertSee('Add task');
+        $response->assertSee('hidden sm:inline lg:hidden', false);
+        $response->assertSee('aria-label="Add task"', false);
     }
 
     public function test_the_tasks_screen_is_reachable(): void
@@ -43,6 +45,7 @@ class AppShellTest extends TestCase
         $response->assertOk();
         $response->assertSee('Tasks');
         $response->assertSeeLivewire(TaskList::class);
+        $response->assertDontSee('Create Task');
     }
 
     public function test_the_calendar_screen_is_reachable(): void
@@ -54,6 +57,19 @@ class AppShellTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Calendar');
+        $response->assertDontSee('Create Task');
+    }
+
+    public function test_the_settings_title_is_in_the_header_and_the_overview_remains_in_the_page(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $response = $this->get('/settings/profile');
+
+        $response->assertOk();
+        $response->assertSee('Settings');
+        $response->assertSee('Manage your profile and account settings');
     }
 
     public function test_the_todo_list_url_redirects_to_the_tasks_screen_preserving_filters(): void

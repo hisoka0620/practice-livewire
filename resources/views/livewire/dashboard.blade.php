@@ -1,11 +1,4 @@
-<div class="mx-auto max-w-6xl space-y-4 px-4 py-4">
-    <flux:heading
-        size="xl"
-        level="1"
-    >
-        Dashboard
-    </flux:heading>
-
+<div class="mx-auto max-w-6xl px-4 py-4">
     <div class="flex w-full flex-1 flex-col gap-4">
         {{-- Summary cards (§4.6, §5.4) --}}
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">

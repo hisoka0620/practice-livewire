@@ -71,6 +71,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 | Item | Desktop (1024px+) | Tablet (640–1023px) | Mobile (up to 639px) |
 |---|---|---|---|
 | Navigation | Fixed left sidebar | Drawer opened from a header button | Top header (menu, screen title, Add task) and a drawer |
+| Header title | Screen title | App name / screen title | Screen title only |
 | Dashboard | 4 summary cards in a row, 3 lists side by side | 2 cards per row, lists stacked | 2 cards per row, lists stacked |
 | Tasks | Search, filters, and sorting at the top. Table layout | Fewer table columns | Card layout. Filters collapse behind a "Filters" button |
 | Calendar | Full width. Month/Week views | Same as desktop | Dot-style month view (top) and the selected day's task list (bottom), as a split screen |
@@ -85,7 +86,8 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 
 ### 4.3 Common display rules
 
-- **Add button**: The label is "Add task". It is in the header of every screen.
+- **Add button**: The accessible label is "Add task". It is in the header of every screen; on mobile, only the plus icon is visible.
+- **Header title**: The shared header shows the screen title. On tablet it also shows the app name ("TaskFlow"); on mobile it shows only the screen title.
 - **Search**: Only on the Tasks screen. The Calendar is narrowed with filters instead.
 - **Time format**: Use the "10:00 AM" format everywhere.
 - **First day of the week**: Sunday.

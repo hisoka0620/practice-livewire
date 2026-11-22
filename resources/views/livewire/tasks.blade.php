@@ -22,18 +22,6 @@
         class="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-700 dark:bg-zinc-800/90"
     >
         <div class="space-y-2 py-2">
-
-            <div class="flex items-center justify-between">
-                <flux:heading
-                    size="xl"
-                    level="1"
-                >
-                    Tasks
-                </flux:heading>
-
-                <x-tasks.create-button />
-            </div>
-
             <livewire:task-filters-bar
                 wire:model.live="filters"
                 wire:key="task-filters-bar"

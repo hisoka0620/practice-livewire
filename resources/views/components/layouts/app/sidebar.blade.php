@@ -57,7 +57,18 @@
         <flux:header class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" />
 
-            <flux:heading size="lg" level="1">{{ $title }}</flux:heading>
+            <flux:heading size="lg" level="1">
+                <span class="hidden sm:inline lg:hidden">
+                    TaskFlow<span aria-hidden="true"> / </span>
+                </span>
+                {{ $title ?? match (true) {
+                    request()->routeIs('dashboard') => __('Dashboard'),
+                    request()->routeIs('tasks') => __('Tasks'),
+                    request()->routeIs('calendar') => __('Calendar'),
+                    request()->routeIs('settings.*') => __('Settings'),
+                    default => null,
+                } }}
+            </flux:heading>
 
             <flux:spacer />
 
@@ -66,8 +77,9 @@
                 icon="plus"
                 x-data
                 x-on:click="Livewire.dispatch('open-task-modal')"
+                :aria-label="__('app.add_task')"
             >
-                {{ __('app.add_task') }}
+                <span class="hidden sm:inline">{{ __('app.add_task') }}</span>
             </flux:button>
         </flux:header>
 
