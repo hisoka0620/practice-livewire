@@ -370,9 +370,8 @@ test("honors the provided initial view over the month default", () => {
     assert.equal(month.initialView, "dayGridMonth");
 });
 
-// Reloads must reopen the period the user last browsed (calendar.js persists
-// currentStart on every datesSet as "calendarStartDate"), not always anchor
-// the initial view on today.
+// Reloads must reopen the period in the URL (calendar.js passes the parsed
+// `date` parameter as initialDate), not always anchor on today.
 test("honors the restored displayed period as the initial date", () => {
     const base = {
         userTimeZone: "America/Los_Angeles",

@@ -204,3 +204,31 @@ it('applies the completed this week condition from Sunday', function () {
 
     expect($tasks->pluck('title')->all())->toBe(['Sunday']);
 });
+
+it('matches the incomplete summary with the incomplete filter', function () {
+    $this->travelTo(Carbon::parse('2026-03-10 10:00:00'));
+
+    $user = User::factory()->create();
+
+    Task::factory()->for($user)->create([
+        'status' => 'todo',
+        'is_completed' => false,
+        'deadline' => Carbon::parse('2026-03-09 10:00:00'),
+    ]);
+    Task::factory()->for($user)->create([
+        'status' => 'in_progress',
+        'is_completed' => false,
+        'deadline' => null,
+    ]);
+    Task::factory()->for($user)->create([
+        'status' => 'done',
+        'is_completed' => true,
+        'completed_at' => Carbon::parse('2026-03-10 09:00:00'),
+    ]);
+
+    $query = app(TaskQuery::class);
+    $filters = new TaskFilters(status: TaskStatusFilter::Incomplete);
+
+    expect($query->forUser($user, $filters)->count())->toBe(2)
+        ->and($query->summary($user)['incomplete'])->toBe(2);
+});

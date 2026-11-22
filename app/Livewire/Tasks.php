@@ -5,6 +5,9 @@ namespace App\Livewire;
 use App\Application\Tasks\TaskQuery;
 use App\Enums\TaskCompletedFilter;
 use App\Enums\TaskDueFilter;
+use App\Enums\TaskPriority;
+use App\Enums\TaskSort;
+use App\Enums\TaskSortDirection;
 use App\Enums\TaskStatusFilter;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -15,7 +18,7 @@ class Tasks extends Component
 {
     public int $overdueTasksCount = 0;
 
-    #[Url(except: '')]
+    #[Url(as: 'q', except: '')]
     public string $search = '';
 
     #[Url(except: '')]
@@ -51,8 +54,60 @@ class Tasks extends Component
      */
     public function mount(): void
     {
-        $this->syncFiltersFromURL();
+        $this->syncUrlStateToFilters();
         $this->loadOverdueTasksCount();
+    }
+
+    private function syncUrlStateToFilters(): void
+    {
+        $this->normalizeUrlState();
+        $this->syncFiltersFromURL();
+    }
+
+    /**
+     * Replace invalid URL values with their defaults so the URL never keeps
+     * a value the screen cannot use (requirements §5.3).
+     */
+    private function normalizeUrlState(): void
+    {
+        if (TaskPriority::tryFrom($this->priority) === null) {
+            $this->priority = '';
+        }
+
+        if (TaskStatusFilter::tryFrom($this->taskStatus) === null) {
+            $this->taskStatus = '';
+        }
+
+        if (TaskDueFilter::tryFrom($this->due) === null) {
+            $this->due = '';
+        }
+
+        if (TaskCompletedFilter::tryFrom($this->completed) === null) {
+            $this->completed = '';
+        }
+
+        if (TaskSort::tryFrom($this->sort) === null) {
+            $this->sort = '';
+        }
+
+        if (TaskSortDirection::tryFrom($this->direction) === null) {
+            $this->direction = '';
+        }
+
+        // `direction` is meaningful only together with `sort`.
+        if ($this->sort === '') {
+            $this->direction = '';
+        }
+
+        // The default sort (created, newest first) is encoded by omitting
+        // both parameters (requirements §5.3).
+        if (
+            $this->sort === TaskSort::Created->value
+            && $this->direction === TaskSortDirection::Desc->value
+        ) {
+            $this->sort = '';
+            $this->direction = '';
+        }
     }
 
     private function syncFiltersFromURL(): void
@@ -105,37 +160,37 @@ class Tasks extends Component
      */
     public function updatedSearch(): void
     {
-        $this->filters['search'] = $this->search;
+        $this->syncUrlStateToFilters();
     }
 
     public function updatedPriority(): void
     {
-        $this->filters['priority'] = $this->priority;
+        $this->syncUrlStateToFilters();
     }
 
     public function updatedTaskStatus(): void
     {
-        $this->filters['taskStatus'] = $this->taskStatus;
+        $this->syncUrlStateToFilters();
     }
 
     public function updatedSort(): void
     {
-        $this->filters['sort'] = $this->sort;
+        $this->syncUrlStateToFilters();
     }
 
     public function updatedDirection(): void
     {
-        $this->filters['direction'] = $this->direction;
+        $this->syncUrlStateToFilters();
     }
 
     public function updatedDue(): void
     {
-        $this->filters['due'] = $this->due;
+        $this->syncUrlStateToFilters();
     }
 
     public function updatedCompleted(): void
     {
-        $this->filters['completed'] = $this->completed;
+        $this->syncUrlStateToFilters();
     }
 
     /**

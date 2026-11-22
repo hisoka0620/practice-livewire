@@ -90,67 +90,6 @@ export function resolveNewDeadline(info) {
 const WEEK_SCROLL_CONTEXT_MINUTES = 90; // Keep ~1.5h of schedule above the now indicator
 const WEEK_DEFAULT_SCROLL_TIME = { hours: 6, minutes: 0, seconds: 0 };
 
-// Persistence of the currently displayed period. Stored on every datesSet so
-// a reload reopens the month/week the user last browsed instead of always
-// jumping back to today (the view type is restored separately, see the
-// "calendarView" key in calendar.js).
-//
-// The key is scoped per user ("calendarStartDate:<user id>") so accounts
-// sharing one device do not restore each other's browsed period. A null
-// userId (legacy callers, tests) keeps the plain "calendarStartDate" key.
-const STORED_CURRENT_START_KEY = "calendarStartDate";
-
-/**
- * Storage key for the displayed-period start of a user.
- *
- * @param {number | null | undefined} userId - Signed-in user id
- * @returns {string} Per-user key, or the legacy key without a user
- */
-function storageKeyFor(userId) {
-    if (userId == null) return STORED_CURRENT_START_KEY;
-    return `${STORED_CURRENT_START_KEY}:${userId}`;
-}
-
-/**
- * Read the persisted start of the calendar's displayed period.
- *
- * @param {number | null | undefined} userId - Signed-in user id
- * @param {Storage | null | undefined} [store] - Storage backend (defaults to
- *   globalThis.localStorage; tests pass a stub)
- * @returns {Date | null} The stored period start, or null when absent,
- *   unparsable, or storage is unavailable
- */
-export function readStoredCurrentStart(
-    userId,
-    store = globalThis.localStorage,
-) {
-    const raw = store?.getItem?.(storageKeyFor(userId)) ?? "";
-    if (!raw) return null;
-
-    const date = new Date(raw);
-    return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/**
- * Persist the start of the calendar's currently displayed period.
- *
- * @param {Date | null | undefined} currentStart - info.view.currentStart
- * @param {number | null | undefined} userId - Signed-in user id
- * @param {Storage | null | undefined} [store] - Storage backend (defaults to
- *   globalThis.localStorage; tests pass a stub)
- * @returns {void}
- */
-export function storeCurrentStart(
-    currentStart,
-    userId,
-    store = globalThis.localStorage,
-) {
-    if (!(currentStart instanceof Date)) return;
-    if (!store?.setItem) return;
-
-    store.setItem(storageKeyFor(userId), currentStart.toISOString());
-}
-
 /**
  * Deadline for a timeGridWeek drag-to-select creation.
  *

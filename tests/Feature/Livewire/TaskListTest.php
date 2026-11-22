@@ -128,3 +128,92 @@ it('restores the previous completion state on Undo', function () {
     expect($task->refresh()->status->value)->toBe('in_progress')
         ->and($task->completed_at)->toBeNull();
 });
+
+it('shows 20 tasks per page with the current range', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->count(25)->create([
+        'created_at' => now()->subMinutes(30),
+    ]);
+
+    Livewire::test(TaskList::class)
+        ->assertSeeHtml('data-pagination-summary="1-20-of-25"')
+        ->assertSee('Next');
+});
+
+it('restores the page from the URL', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->count(25)->create([
+        'created_at' => now()->subMinutes(30),
+    ]);
+
+    Livewire::withQueryParams(['page' => 2])
+        ->test(TaskList::class)
+        ->assertSet('paginators.page', 2)
+        ->assertSeeHtml('data-pagination-summary="21-25-of-25"');
+});
+
+it('syncs direct page changes with the paginator', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->count(25)->create([
+        'created_at' => now()->subMinutes(30),
+    ]);
+
+    Livewire::test(TaskList::class)
+        ->set('page', '2')
+        ->assertSet('page', '2')
+        ->assertSet('paginators.page', 2)
+        ->assertSeeHtml('data-pagination-summary="21-25-of-25"');
+});
+
+it('normalizes a non-positive or non-integer page', function (mixed $page) {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->count(25)->create([
+        'created_at' => now()->subMinutes(30),
+    ]);
+
+    Livewire::withQueryParams(['page' => $page])
+        ->test(TaskList::class)
+        ->assertSet('paginators.page', 1)
+        ->assertSeeHtml('data-pagination-summary="1-20-of-25"');
+})->with([
+    'negative' => [-5],
+    'zero' => [0],
+    'non-integer' => ['abc'],
+]);
+
+it('clamps a page beyond the last page', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->count(25)->create([
+        'created_at' => now()->subMinutes(30),
+    ]);
+
+    Livewire::withQueryParams(['page' => 99])
+        ->test(TaskList::class)
+        ->assertSet('paginators.page', 2)
+        ->assertSeeHtml('data-pagination-summary="21-25-of-25"');
+});
+
+it('returns to the first page when the filters change', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Task::factory()->for($user)->count(25)->create([
+        'created_at' => now()->subMinutes(30),
+    ]);
+
+    Livewire::test(TaskList::class)
+        ->call('gotoPage', 2)
+        ->assertSet('paginators.page', 2)
+        ->set('filters.priority', 'high')
+        ->assertSet('paginators.page', 1);
+});

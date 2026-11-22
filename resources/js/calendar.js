@@ -26,12 +26,16 @@ import {
 import {
     combineMonthClickDeadline,
     formatForServer,
-    readStoredCurrentStart,
     resolveNewDeadline,
     resolveSelectionDeadline,
     resolveWeekScrollTime,
-    storeCurrentStart,
 } from "./calendar/date-utils";
+import {
+    buildCalendarSearch,
+    calendarUrlState,
+    parseDateParam,
+    viewFromParam,
+} from "./calendar/url-state";
 import {
     buildDayTasks,
     dayKeyToDate,
@@ -46,7 +50,7 @@ const LOADING_DELAY_MS = 200;
 /**
  * Alpine data for the calendar view.
  */
-export default (wire, calendarUserId = null) => ({
+export default (wire) => ({
     calendar: null,
     userTimeZone: getUserTimeZone(),
     flatPickr: null, // flatpickr (month select) instance
@@ -55,7 +59,7 @@ export default (wire, calendarUserId = null) => ({
     errorMessage: "",
     datePickerViewType: "dayGridMonth",
     _skipDatePickerSync: false, // Skips overwriting the displayed date when gotoDate was triggered by flatpickr's own selection
-    _preferredView: "dayGridMonth", // The view restored/persisted across reloads (localStorage "calendarView")
+    _preferredView: "dayGridMonth", // The view restored from the URL `view` parameter
     _destroyed: false, // Guards against Livewire.hook running after this component is destroyed
     _offCommitHook: null,
     _onScroll: null, // Function reference passed to document.addEventListener("scroll", ...) (kept so removeEventListener gets the same reference)
@@ -65,8 +69,7 @@ export default (wire, calendarUserId = null) => ({
     _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
     _eventTooltipController: null,
-    _calendarUserId: null, // Scopes the "last displayed period" localStorage key per user (see date-utils.js)
-    _initialDate: null, // Restored last displayed period (localStorage "calendarStartDate:<user id>")
+    _initialDate: null, // The displayed period restored from the URL `date` parameter
     activeView: "dayGridMonth", // Mirrors calendar.view.type so the toolbar's Month/Week toggle can mark the active segment
     periodTitle: "", // Mirrors calendar.view.title for the command bar's period heading
     isMobile: false, // Drives the toolbar's Week toggle (x-show/:disabled) — reactive so Livewire morphs cannot wipe it
@@ -89,16 +92,11 @@ export default (wire, calendarUserId = null) => ({
                 this.isLoading = isLoading;
             },
         );
-        // Restore the last selected view (week/month) so a reload reopens the
-        // same view instead of always starting on the month grid
-        this._preferredView =
-            localStorage.getItem("calendarView") === "timeGridWeek"
-                ? "timeGridWeek"
-                : "dayGridMonth";
-        // Restore the last displayed period so a reload reopens the month or
-        // week the user was browsing instead of always anchoring on today
-        this._calendarUserId = calendarUserId ?? null;
-        this._initialDate = readStoredCurrentStart(this._calendarUserId);
+        // Restore the view and the displayed period from the URL so a reload
+        // or a bookmark reopens the same month/week (requirements §5.3).
+        const urlState = new URLSearchParams(window.location.search);
+        this._preferredView = viewFromParam(urlState.get("view"));
+        this._initialDate = parseDateParam(urlState.get("date"));
         // The daily list opens with today selected (month navigation clears
         // it, see onDatesSet — a restored period on another month drops it).
         this.selectedDay = formatDayKey(new Date());
@@ -348,8 +346,8 @@ export default (wire, calendarUserId = null) => ({
                     const viewType = info.view.type;
                     // Keep the toolbar's Month/Week toggle and the period
                     // heading in sync with the actual view (covers nav
-                    // buttons, resize fallback, and the persisted-view
-                    // restore alike)
+                    // buttons, resize fallback, and the URL-restored view
+                    // alike)
                     this.activeView = viewType;
                     this.periodTitle = info.view.title;
                     if (this.datePickerViewType !== viewType) {
@@ -391,15 +389,9 @@ export default (wire, calendarUserId = null) => ({
                             ),
                         );
                     }
-                    // Persist the view so reloads reopen it. The two shipped
-                    // view types are exactly these values, so store as-is.
-                    localStorage.setItem("calendarView", viewType);
-                    // Persist the displayed period so reloads reopen the same
-                    // month/week (read back as initialDate in init()).
-                    storeCurrentStart(
-                        info.view.currentStart,
-                        this._calendarUserId,
-                    );
+                    // Keep the URL in sync so a reload or bookmark reopens the
+                    // same view and period (requirements §5.3).
+                    this.syncUrlFromView(info.view);
                     this.runWireAction(
                         wire.loadEvents(
                             info.start.toISOString(),
@@ -634,6 +626,22 @@ export default (wire, calendarUserId = null) => ({
      */
     startLoading() {
         return this._loadingState.start();
+    },
+
+    /**
+     * Write the displayed view and period to the URL without adding a
+     * history entry (requirements §5.3).
+     * @param {object} view - FullCalendar view object (info.view)
+     */
+    syncUrlFromView(view) {
+        const state = calendarUrlState(view.type, view.currentStart);
+        const search = buildCalendarSearch(window.location.search, state);
+        const next = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
+        const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+        if (next === current) return;
+
+        window.history.replaceState(window.history.state, "", next);
     },
 
     /**

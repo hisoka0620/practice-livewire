@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Enums\TaskPriority;
+use App\Enums\TaskStatusFilter;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -24,7 +26,22 @@ class Calendar extends Component
      */
     public function mount(): void
     {
+        $this->normalizeUrlState();
         $this->syncFiltersFromURL();
+    }
+
+    /**
+     * Replace invalid URL values with their defaults (requirements §5.3).
+     */
+    private function normalizeUrlState(): void
+    {
+        if (TaskPriority::tryFrom($this->priority) === null) {
+            $this->priority = '';
+        }
+
+        if (TaskStatusFilter::tryFrom($this->taskStatus) === null) {
+            $this->taskStatus = '';
+        }
     }
 
     private function syncFiltersFromURL(): void

@@ -9,6 +9,7 @@
 
     <flux:select
         wire:model.change="filters.priority"
+        aria-label="Priority"
         class="w-48! shrink-0"
     >
         @foreach ($this->priorityOptions() as $value => $label)
@@ -20,6 +21,7 @@
 
     <flux:select
         wire:model.change="filters.taskStatus"
+        aria-label="Status"
         class="w-48! shrink-0"
     >
         @foreach ($this->taskStatusOptions() as $value => $label)

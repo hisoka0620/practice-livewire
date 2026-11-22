@@ -6,11 +6,9 @@ import {
     formatEventTimeParts,
     formatForServer,
     formatTooltipDeadline,
-    readStoredCurrentStart,
     resolveNewDeadline,
     resolveSelectionDeadline,
     resolveWeekScrollTime,
-    storeCurrentStart,
 } from "../../../resources/js/calendar/date-utils.js";
 
 assert.equal(
@@ -152,89 +150,6 @@ test("rejects unusable week selections and snap units", () => {
     assert.equal(resolveSelectionDeadline(start, null, 5 * 60 * 1000), null);
     assert.equal(resolveSelectionDeadline(start, end, 0), null);
     assert.equal(resolveSelectionDeadline(start, end, Number.NaN), null);
-});
-
-/** @returns {Storage} */
-function createStorageStub() {
-    const data = new Map();
-
-    return {
-        getItem(key) {
-            return data.has(key) ? data.get(key) : null;
-        },
-        setItem(key, value) {
-            data.set(key, String(value));
-        },
-        removeItem(key) {
-            data.delete(key);
-        },
-        clear() {
-            data.clear();
-        },
-        key() {
-            return null;
-        },
-        get length() {
-            return data.size;
-        },
-    };
-}
-
-test("restores the displayed period from storage for the initial date", () => {
-    const store = createStorageStub();
-
-    // Absent → null (first visit / cleared storage); no user keeps the
-    // legacy "calendarStartDate" key
-    assert.equal(readStoredCurrentStart(null, store), null);
-
-    const anchor = new Date("2026-06-01T00:00:00.000Z");
-    storeCurrentStart(anchor, null, store);
-    const restored = readStoredCurrentStart(null, store);
-
-    assert.equal(restored?.getTime(), anchor.getTime());
-    assert.notEqual(restored, anchor);
-    assert.equal(store.getItem("calendarStartDate"), anchor.toISOString());
-});
-
-// Accounts sharing one device must not restore each other's browsed period:
-// each user id gets its own "calendarStartDate:<user id>" key, and the legacy
-// unscoped key stays readable/writable only for a null user.
-test("scopes the stored period per user", () => {
-    const store = createStorageStub();
-
-    assert.equal(readStoredCurrentStart(7, store), null);
-
-    const anchor = new Date("2026-06-01T00:00:00.000Z");
-    storeCurrentStart(anchor, 7, store);
-
-    assert.equal(
-        store.getItem("calendarStartDate:7"),
-        anchor.toISOString(),
-    );
-    // The other user does not see this user's period
-    assert.equal(readStoredCurrentStart(8, store), null);
-
-    const otherAnchor = new Date("2026-11-10T00:00:00.000Z");
-    storeCurrentStart(otherAnchor, 8, store);
-    assert.equal(
-        readStoredCurrentStart(7, store)?.getTime(),
-        anchor.getTime(),
-    );
-    assert.equal(
-        readStoredCurrentStart(8, store)?.getTime(),
-        otherAnchor.getTime(),
-    );
-});
-
-test("returns null for unparsable stored periods and ignores bad writes", () => {
-    const store = createStorageStub();
-
-    store.setItem("calendarStartDate", "not-a-date");
-    assert.equal(readStoredCurrentStart(null, store), null);
-
-    // Bad args must not write or throw
-    storeCurrentStart(null, null, store);
-    assert.equal(store.getItem("calendarStartDate"), "not-a-date");
 });
 
 test("scrolls the displayed week to just above the now indicator", () => {

@@ -22,6 +22,8 @@
         @endif
     </div>
 
+    {{ $tasks->links('livewire.task-pagination') }}
+
     {{-- Undo toast, §4.5: shown right after completing a task, auto-dismissed
          after about 5 seconds unless the pointer hovers over it. --}}
     @if ($showUndoToast && $undoState !== null)

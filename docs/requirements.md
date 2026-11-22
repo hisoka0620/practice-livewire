@@ -1,6 +1,6 @@
 # TODO App Requirements (MVP)
 
-Version: 0.4 / Updated: 2026-11-15
+Version: 0.6 / Updated: 2026-11-21
 
 ## 1. Overview
 
@@ -11,7 +11,7 @@ Version: 0.4 / Updated: 2026-11-15
 
 ## 2. Functional Requirements
 
-All features except theme switching (section 7) are already implemented. Screens must be adjusted to match section 4.
+All features are implemented except the items in section 10 (Open Items). Screens must stay aligned with section 4.
 
 | ID | Feature | Requirement |
 |---|---|---|
@@ -112,6 +112,7 @@ Tasks and Calendar are separate screens. Do not add an in-page switch between th
 - Created date and completed time are not shown as columns.
 - On tablet, the one-line description is not shown.
 - On mobile, replace the table with cards. Line 1: complete button and title. Line 2: priority, status, and deadline.
+- The list shows 20 tasks per page. Below the list, show the current range and total (for example, "Showing 1 to 20 of 93") with previous/next and page controls. Changing the search, a filter, or the sorting returns to page 1.
 
 ### 4.5 Complete button
 
@@ -215,13 +216,12 @@ The state of a screen is kept in the URL, so a reload or a bookmark restores it.
 | Tasks | `q` (search text), `status`, `priority`, `sort`, `direction`, `page` |
 | Calendar | `view` (`month` or `week`), `date` (`YYYY-MM-DD`), `priority`, `status` |
 
-- Parameter values follow the existing enums (`TaskStatusFilter`, `TaskPriority`) where they exist. For sorting, `sort` is `deadline` or `created`, and `direction` is `asc` or `desc`. When `direction` is omitted, it is `asc`. The Sort control always sets both parameters.
+- Parameter values follow the existing enums (`TaskStatusFilter`, `TaskPriority`) where they exist. For sorting, `sort` is `deadline` or `created`, and `direction` is `asc` or `desc`. When `sort` is present and `direction` is omitted, `direction` is `asc`. The default sort is created date, newest first, and is represented by omitting both parameters. Every other Sort selection writes both parameters, and selecting the default option removes them.
 - Changing the state (search, filters, sorting, paging, moving through the calendar) replaces the current history entry. It does not add a new one, so the browser back button returns to the previous screen.
 - Moving to another screen adds a history entry as usual.
-- An invalid value is ignored and replaced by the default. It never causes an error.
-- Tasks shows 20 tasks per page. Changing the search, a filter, or the sort resets `page` to 1. When `page` is greater than the last page, show the last page; when it is not a positive integer, show page 1.
-- The default sort is created date, newest first. When the sort state equals the default, `sort` and `direction` are omitted from the URL, and selecting the default option removes them. A `sort` without `direction` means ascending.
-- On the Calendar, `date` is the first day of the displayed range (the 1st for the month view, the Sunday for the week view), as a date in the browser's time zone, because FullCalendar renders in that time zone. `view` is omitted when it is `month`, and `date` is omitted when the displayed range contains today, so `/calendar` always means the current month.
+- On the Calendar, `date` is the first day of the displayed range: the 1st for the month view and Sunday for the week view, in the browser's time zone, because FullCalendar renders in that time zone. `view` is omitted for the month view, and `date` is omitted when the displayed range contains today, so `/calendar` always means the current month.
+- An invalid value is ignored and replaced by the default. It never causes an error. For `page`, a non-positive or non-numeric value is page 1, and a page beyond the last page shows the last page.
+- Tasks shows 20 tasks per page. Changing the search, a filter, or the sorting resets `page` to 1.
 - Server-side boundaries (overdue, due today, next 7 days, this week) use the app time zone.
 - `status=incomplete` means every task whose status is not Done, including overdue tasks and tasks without a deadline. It matches the Incomplete summary in 6.5.
 - `status=overdue` means every task that is incomplete and whose deadline is before now. It matches the Overdue summary in 6.5.
@@ -401,13 +401,14 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 **Navigation and API**
 
 - [ ] The old URLs (`/todo-list` and `/todo-list?view=calendar`) redirect to `/tasks` and `/calendar`, and other query parameters are kept.
-- [ ] Reloading Tasks or the Calendar restores the search, filters, sorting, and calendar position from the URL, and changing them does not add history entries.
+- [ ] Reloading Tasks or the Calendar restores the search, filters, sorting, and calendar position from the URL, and changing them does not add history entries. The Calendar uses `view` and `date` to restore the month/week view and displayed period.
+- [ ] Tasks shows 20 tasks per page, the pager shows the current range and total, `page` is restored on reload, and changing the search, filters, or sorting returns to page 1.
+- [ ] Invalid URL values fall back to their defaults without an error, and a page beyond the last page shows the last page.
 - [ ] Each Dashboard card and list heading opens Tasks with the matching filter, shows a removable chip for `due` and `completed`, and the list matches the Dashboard count.
 - [ ] Acting on another user's task returns 403, an unknown task ID returns 404, and an expired session sends the user to Login with a message.
 - [ ] "Undo" restores the exact previous status and completion time, and invalid previous values are rejected.
 - [ ] Calendar loading treats the end of the range as exclusive, so a task is never shown in two ranges.
 - [ ] The Dashboard counts follow the definitions in 6.5, and no task is counted in more than one of Overdue, Due today, and Next 7 days.
-- [ ] Tasks shows 20 tasks per page, `page` is restored on reload, and a page beyond the last page shows the last page.
 - [ ] The Sort control offers deadline and created date in both directions, and `sort` and `direction` in the URL match the selection.
 - [ ] `status=incomplete` shows every task that is not Done, and its count matches the Incomplete card on the Dashboard.
 - [ ] The Status dropdown lists All, Incomplete, Overdue, To do, In progress, and Done, and each option shows the matching tasks.
@@ -440,4 +441,3 @@ Dispatch events with `->to(Component::class)` and receive them with `#[On]`, as 
 | Notification timing | Deferred (visual work comes first) | How long before the deadline to notify (minutes or hours), whether to notify more than once, and the reference time for all-day tasks |
 | Password reset | Being checked | Whether it is implemented, and whether email can be sent |
 | Calendar time zone | Known limitation | The calendar renders in the browser's time zone, while the server uses the app time zone. They match for users in Japan. Decide later whether to pass the app time zone to the calendar. |
-| Light theme colors | Not defined | The Stitch designs are dark only. Define the light background, text, border, and Calendar colors in `docs/design/DESIGN.md` |

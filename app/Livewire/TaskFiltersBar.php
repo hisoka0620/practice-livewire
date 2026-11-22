@@ -41,6 +41,15 @@ class TaskFiltersBar extends Component
 
     public function updatedSortOption(string $value): void
     {
+        // The default sort is represented by omitting both URL parameters
+        // (requirements §5.3).
+        if ($value === 'created:desc') {
+            $this->filters['sort'] = '';
+            $this->filters['direction'] = '';
+
+            return;
+        }
+
         [$sort, $direction] = $this->parseSortOption($value);
 
         $this->filters['sort'] = $sort;

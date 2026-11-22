@@ -10,7 +10,7 @@ are listed in section 7 and remain **pending** — the implementation was not
 changed for this document.
 
 The light theme is **implemented** in section 9, per
-`docs/requirements.md` §7 and §10 (v0.5).
+`docs/requirements.md` §7 and §10 (v0.6).
 
 Sources read (read-only scope):
 
@@ -200,6 +200,7 @@ read scope).
 | --- | --- | --- |
 | Create Task (list screen) | `flux:button icon="plus-circle"` (default variant) | `resources/views/components/tasks/create-button.blade.php:6` |
 | Row icon actions | `flux:button size="xs" variant="ghost"` (check-circle / arrow-path / pencil), trash uses `color="red"` | `resources/views/components/tasks/task.blade.php:46-79` |
+| Pagination (Tasks) | Range text `text-sm text-zinc-500 dark:text-zinc-400`; buttons `rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-200 dark:hover:bg-zinc-700/60`; active `border-zinc-700 bg-zinc-700 text-zinc-100`; focus `outline-sky-500` | `resources/views/livewire/task-pagination.blade.php` |
 | Modal footer buttons | `flux:button size="sm" variant="subtle"` (Cancel), `size="sm" variant="danger" shadow-sm` (Delete); error modal uses `variant="primary"` | `resources/views/components/calendar/delete-modal.blade.php:27-33`, `resources/views/components/calendar/error-modal.blade.php:18-20` |
 | Calendar nav (prev/next/Today) | Custom buttons: `rounded-md text-zinc-400 transition hover:bg-zinc-700/70 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-sky-500` | `resources/views/components/calendar/toolbar.blade.php:38-63` |
 | View toggle (Month/Week) | Pill group `rounded-md border-zinc-700/70 bg-zinc-900/90 p-0.5`; buttons `rounded-[0.3rem] px-2.5 py-1 text-xs font-medium`; active `bg-zinc-700 text-zinc-100 shadow-sm`, inactive `text-zinc-400 hover:text-zinc-200` | `resources/views/components/calendar/toolbar.blade.php:82-115` |

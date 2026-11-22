@@ -53,7 +53,7 @@ it('restores the filters from the URL', function () {
     $this->actingAs($user);
 
     Livewire::withQueryParams([
-        'search' => 'report',
+        'q' => 'report',
         'priority' => 'high',
         'status' => 'overdue',
     ])
@@ -70,6 +70,82 @@ it('restores the filters from the URL', function () {
             'due' => '',
             'completed' => '',
         ]);
+});
+
+it('replaces invalid URL values with their defaults', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'status' => 'abc',
+        'priority' => 'urgent',
+        'due' => 'tomorrow',
+        'completed' => 'month',
+        'sort' => 'xyz',
+        'direction' => 'up',
+    ])
+        ->test(Tasks::class)
+        ->assertSet('taskStatus', '')
+        ->assertSet('priority', '')
+        ->assertSet('due', '')
+        ->assertSet('completed', '')
+        ->assertSet('sort', '')
+        ->assertSet('direction', '');
+});
+
+it('normalizes URL-bound filters after mount', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::test(Tasks::class)
+        ->set('priority', 'urgent')
+        ->assertSet('priority', '')
+        ->assertSet('filters.priority', '')
+        ->set('taskStatus', 'abc')
+        ->assertSet('taskStatus', '')
+        ->assertSet('filters.taskStatus', '')
+        ->set('due', 'tomorrow')
+        ->assertSet('due', '')
+        ->assertSet('filters.due', '');
+});
+
+it('omits the default sort from the URL state', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['sort' => 'created', 'direction' => 'desc'])
+        ->test(Tasks::class)
+        ->assertSet('sort', '')
+        ->assertSet('direction', '');
+});
+
+it('treats a sort without a direction as ascending', function () {
+    $user = User::factory()->create();
+    Task::factory()->for($user)->create([
+        'title' => 'Newer task',
+        'created_at' => now()->subDay(),
+    ]);
+    Task::factory()->for($user)->create([
+        'title' => 'Older task',
+        'created_at' => now()->subDays(2),
+    ]);
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['sort' => 'created'])
+        ->test(Tasks::class)
+        ->assertSet('sort', 'created')
+        ->assertSet('direction', '')
+        ->assertSeeInOrder(['Older task', 'Newer task']);
+});
+
+it('ignores a direction without a sort', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['direction' => 'desc'])
+        ->test(Tasks::class)
+        ->assertSet('sort', '')
+        ->assertSet('direction', '');
 });
 
 it('syncs filter changes back to the URL parameters', function () {

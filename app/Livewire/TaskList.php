@@ -5,15 +5,29 @@ namespace App\Livewire;
 use App\Application\Tasks\TaskActions;
 use App\Application\Tasks\TaskFilters;
 use App\Application\Tasks\TaskQuery;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Modelable;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithoutUrlPagination;
+use Livewire\WithPagination;
 
 class TaskList extends Component
 {
-    public Collection $tasks;
+    use WithoutUrlPagination;
+    use WithPagination;
+
+    private const PER_PAGE = 20;
+
+    /**
+     * The current page, kept in the URL (requirements §5.3). Page 1 is
+     * omitted so the default URL stays clean, and every page change replaces
+     * the current history entry instead of adding one.
+     */
+    #[Url(as: 'page', except: '1')]
+    public string $page = '1';
 
     #[Modelable]
     public array $filters = [
@@ -37,14 +51,48 @@ class TaskList extends Component
 
     public bool $showUndoToast = false;
 
+    /**
+     * Seed the paginator from the URL page and normalize unusable values to
+     * page 1 (requirements §5.3).
+     */
     public function mount(): void
     {
-        $this->loadTasks();
+        $this->page = $this->normalizePage($this->page);
+        $this->paginators['page'] = (int) $this->page;
+    }
+
+    /**
+     * Mirror pagination actions (next/previous/page/reset) into the URL
+     * property so they replace the current history entry.
+     */
+    public function updatedPaginators(mixed $value, ?string $pageName = null): void
+    {
+        if ($pageName !== 'page') {
+            return;
+        }
+
+        $this->page = $this->normalizePage($value);
+    }
+
+    /**
+     * Keep the paginator in sync when the URL-bound page changes directly.
+     */
+    public function updatedPage(mixed $value): void
+    {
+        $this->page = $this->normalizePage($value);
+        $this->paginators['page'] = (int) $this->page;
+    }
+
+    private function normalizePage(mixed $value): string
+    {
+        $page = filter_var($value, FILTER_VALIDATE_INT);
+
+        return (string) ($page === false || $page < 1 ? 1 : $page);
     }
 
     public function updatedFilters(): void
     {
-        $this->loadTasks();
+        $this->resetPage();
     }
 
     private function currentFilters(): TaskFilters
@@ -60,11 +108,10 @@ class TaskList extends Component
         );
     }
 
-    private function loadTasks(): void
+    private function taskQuery(): HasMany
     {
-        $this->tasks = app(TaskQuery::class)
-            ->forUser(Auth::user(), $this->currentFilters())
-            ->get();
+        return app(TaskQuery::class)
+            ->forUser(Auth::user(), $this->currentFilters());
     }
 
     public function toggleComplete(int $taskId): void
@@ -84,7 +131,6 @@ class TaskList extends Component
 
         $task = app(TaskActions::class)->toggleCompletion($user, $taskId);
 
-        $this->loadTasks();
         $this->dispatch('task-list-updated')->to(Tasks::class);
 
         // The toast is only shown when a completion just happened — not when
@@ -109,7 +155,6 @@ class TaskList extends Component
         $this->undoState = null;
         $this->showUndoToast = false;
 
-        $this->loadTasks();
         $this->dispatch('task-list-updated')->to(Tasks::class);
     }
 
@@ -117,14 +162,14 @@ class TaskList extends Component
     {
         app(TaskActions::class)->delete(Auth::user(), $taskId);
 
-        $this->loadTasks();
         $this->dispatch('task-list-updated')->to(Tasks::class);
     }
 
     #[On('task-saved')]
     public function refresh(): void
     {
-        $this->loadTasks();
+        // The list is rebuilt in render(); this listener only makes sure the
+        // component re-renders when a task is saved.
     }
 
     #[On('filters-updated')]
@@ -132,11 +177,21 @@ class TaskList extends Component
     {
         $this->filters = $filters;
 
-        $this->loadTasks();
+        $this->resetPage();
     }
 
     public function render()
     {
-        return view('livewire.task-list');
+        $tasks = $this->taskQuery()->paginate(self::PER_PAGE);
+
+        // A stale page (for example after deleting the last task on it) shows
+        // the last page instead of an empty list (requirements §5.3).
+        if ($tasks->currentPage() > $tasks->lastPage()) {
+            $this->paginators['page'] = $tasks->lastPage();
+            $this->page = (string) $tasks->lastPage();
+            $tasks = $this->taskQuery()->paginate(self::PER_PAGE);
+        }
+
+        return view('livewire.task-list', ['tasks' => $tasks]);
     }
 }

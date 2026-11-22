@@ -4,6 +4,7 @@ namespace App\Application\Tasks;
 
 use App\Enums\TaskCompletedFilter;
 use App\Enums\TaskDueFilter;
+use App\Enums\TaskStatusFilter;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,32 +16,61 @@ final class TaskQuery
         User $user,
         TaskFilters $filters,
     ): HasMany {
-        return $user->tasks()
-            ->filterBySearch($filters->search)
-            ->filterByPriority($filters->priority->value)
-            ->filterByStatus($filters->status->value)
-            ->filterByDue($filters->due)
-            ->filterByCompleted($filters->completed)
-            ->sortByTaskSort($filters->sort, $filters->direction)
-            ->latest();
+        $query = $this->applyFilters($user->tasks(), $filters);
+
+        if ($filters->sort === null) {
+            $query->latest();
+        } else {
+            $query->sortByTaskSort($filters->sort, $filters->direction);
+        }
+
+        // A deterministic tiebreaker keeps pages stable when created_at or
+        // deadline values are equal.
+        return $query->orderBy('id');
     }
 
     public function forCalendar(
         User $user,
         TaskFilters $filters,
     ): HasMany {
-        return $user->tasks()
-            ->filterBySearch($filters->search)
-            ->filterByPriority($filters->priority->value)
-            ->filterByStatus($filters->status->value)
+        return $this->applyFilters($user->tasks(), $filters)
             ->latest();
+    }
+
+    public function overdue(User $user): HasMany
+    {
+        return $user->tasks()
+            ->filterByStatus(TaskStatusFilter::Overdue->value);
+    }
+
+    public function incomplete(User $user): HasMany
+    {
+        return $user->tasks()
+            ->filterByStatus(TaskStatusFilter::Incomplete->value);
+    }
+
+    public function dueToday(User $user): HasMany
+    {
+        return $user->tasks()
+            ->filterByDue(TaskDueFilter::Today);
+    }
+
+    public function dueNext7(User $user): HasMany
+    {
+        return $user->tasks()
+            ->filterByDue(TaskDueFilter::Next7);
+    }
+
+    public function completedThisWeek(User $user): HasMany
+    {
+        return $user->tasks()
+            ->filterByStatus(TaskStatusFilter::Done->value)
+            ->filterByCompleted(TaskCompletedFilter::Week);
     }
 
     public function overdueCount(User $user): int
     {
-        return $user->tasks()
-            ->filterByStatus('overdue')
-            ->count();
+        return $this->overdue($user)->count();
     }
 
     /**
@@ -51,19 +81,10 @@ final class TaskQuery
     public function summary(User $user): array
     {
         return [
-            'overdue' => $user->tasks()
-                ->filterByStatus('overdue')
-                ->count(),
-            'dueToday' => $user->tasks()
-                ->filterByDue(TaskDueFilter::Today)
-                ->count(),
-            'incomplete' => $user->tasks()
-                ->filterByStatus('incomplete')
-                ->count(),
-            'completedWeek' => $user->tasks()
-                ->filterByStatus('done')
-                ->filterByCompleted(TaskCompletedFilter::Week)
-                ->count(),
+            'overdue' => $this->overdue($user)->count(),
+            'dueToday' => $this->dueToday($user)->count(),
+            'incomplete' => $this->incomplete($user)->count(),
+            'completedWeek' => $this->completedThisWeek($user)->count(),
         ];
     }
 
@@ -76,17 +97,14 @@ final class TaskQuery
     public function dashboardLists(User $user): array
     {
         return [
-            'overdue' => $user->tasks()
-                ->filterByStatus('overdue')
+            'overdue' => $this->overdue($user)
                 ->orderBy('deadline')
                 ->limit(5)
                 ->get(),
-            'dueToday' => $user->tasks()
-                ->filterByDue(TaskDueFilter::Today)
+            'dueToday' => $this->dueToday($user)
                 ->orderBy('deadline')
                 ->get(),
-            'next7' => $user->tasks()
-                ->filterByDue(TaskDueFilter::Next7)
+            'next7' => $this->dueNext7($user)
                 ->orderBy('deadline')
                 ->limit(5)
                 ->get(),
@@ -98,8 +116,7 @@ final class TaskQuery
      */
     public function incompleteCountsByPriority(User $user): array
     {
-        $counts = $user->tasks()
-            ->filterByStatus('incomplete')
+        $counts = $this->incomplete($user)
             ->selectRaw('priority, count(*) as aggregate')
             ->groupBy('priority')
             ->pluck('aggregate', 'priority')
@@ -120,5 +137,15 @@ final class TaskQuery
         return $query
             ->where('deadline', '>=', $start)
             ->where('deadline', '<', $end);
+    }
+
+    private function applyFilters(HasMany $query, TaskFilters $filters): HasMany
+    {
+        return $query
+            ->filterBySearch($filters->search)
+            ->filterByPriority($filters->priority->value)
+            ->filterByStatus($filters->status->value)
+            ->filterByDue($filters->due)
+            ->filterByCompleted($filters->completed);
     }
 }
