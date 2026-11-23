@@ -257,3 +257,26 @@ it('applies the completed this week URL condition', function () {
         ->assertSet('completed', '')
         ->assertDontSee('Completed this week');
 });
+
+it('ignores array values in the URL', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'q' => ['report'],
+        'status' => ['overdue'],
+        'priority' => ['high'],
+        'due' => ['today'],
+        'completed' => ['week'],
+        'sort' => ['deadline'],
+        'direction' => ['asc'],
+    ])
+        ->test(Tasks::class)
+        ->assertSet('search', '')
+        ->assertSet('priority', '')
+        ->assertSet('taskStatus', '')
+        ->assertSet('due', '')
+        ->assertSet('completed', '')
+        ->assertSet('sort', '')
+        ->assertSet('direction', '');
+});

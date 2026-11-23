@@ -9,9 +9,9 @@ use App\Enums\TaskPriority;
 use App\Enums\TaskSort;
 use App\Enums\TaskSortDirection;
 use App\Enums\TaskStatusFilter;
+use App\Livewire\Attributes\Url;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Tasks extends Component

@@ -3,11 +3,11 @@
 namespace App\Livewire;
 
 use App\Application\Tasks\TaskActions;
+use App\Livewire\Attributes\Url;
 use App\Livewire\Forms\TaskForm;
 use App\Models\Task;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class TaskModal extends Component

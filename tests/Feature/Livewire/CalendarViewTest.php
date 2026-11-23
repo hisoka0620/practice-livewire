@@ -311,3 +311,21 @@ it('syncs the calendar filters with the URL parameters', function () {
         ->set('filters.taskStatus', 'done')
         ->assertSet('taskStatus', 'done');
 });
+
+it('ignores array calendar URL values', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'priority' => ['high'],
+        'status' => ['overdue'],
+    ])
+        ->test(\App\Livewire\Calendar::class)
+        ->assertSet('priority', '')
+        ->assertSet('taskStatus', '')
+        ->assertSet('filters', [
+            'search' => '',
+            'priority' => '',
+            'taskStatus' => '',
+        ]);
+});

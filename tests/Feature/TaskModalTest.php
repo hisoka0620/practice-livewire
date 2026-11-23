@@ -212,3 +212,17 @@ it('keeps the modal open and reports validation errors when saving an invalid ed
 
     expect($task->refresh()->title)->not->toBe('');
 });
+
+it('ignores array modal URL values', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams([
+        'create' => ['1'],
+        'edit' => ['1'],
+    ])
+        ->test(TaskModal::class)
+        ->assertSet('createTask', 0)
+        ->assertSet('editTaskId', 0)
+        ->assertSet('show', false);
+});

@@ -217,3 +217,13 @@ it('returns to the first page when the filters change', function () {
         ->set('filters.priority', 'high')
         ->assertSet('paginators.page', 1);
 });
+
+it('ignores an array page value in the URL', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::withQueryParams(['page' => ['2']])
+        ->test(TaskList::class)
+        ->assertSet('page', '1')
+        ->assertSet('paginators.page', 1);
+});

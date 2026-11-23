@@ -4,7 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatusFilter;
-use Livewire\Attributes\Url;
+use App\Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Calendar extends Component
