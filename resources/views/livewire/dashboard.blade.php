@@ -58,7 +58,7 @@
         </div>
 
         {{-- Lists (§4.6) --}}
-        <div class="grid gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <section class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
                 <a
                     href="{{ route('tasks', ['status' => 'overdue']) }}"
@@ -120,8 +120,8 @@
                 Incomplete by priority
             </h2>
 
-            <div class="mt-3 grid grid-cols-3 gap-3">
-                <div class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div data-dashboard-priority class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
                     <div class="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
                         <span class="size-2 rounded-full bg-priority-high"></span>
                         High
@@ -131,7 +131,7 @@
                     </div>
                 </div>
 
-                <div class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
+                <div data-dashboard-priority class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
                     <div class="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
                         <span class="size-2 rounded-full bg-priority-medium"></span>
                         Medium
@@ -141,7 +141,7 @@
                     </div>
                 </div>
 
-                <div class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
+                <div data-dashboard-priority class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
                     <div class="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
                         <span class="size-2 rounded-full bg-priority-low"></span>
                         Low

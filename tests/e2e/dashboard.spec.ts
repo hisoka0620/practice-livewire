@@ -110,3 +110,42 @@ test("offers the four sort choices and keeps sort and direction in the URL", asy
     await expect(page).toHaveURL(/\/tasks$/);
     await expect(page.getByRole("button", { name: /Due today/ })).toBeHidden();
 });
+
+test.describe("mobile layout", () => {
+    test.use({ viewport: { width: 320, height: 844 } });
+
+    test("keeps long titles and the priority breakdown inside the viewport", async ({
+        page,
+    }) => {
+        const email = uniqueSeedEmail("dashboard-mobile");
+        const now = Date.now();
+
+        await seedTasks(page, email, [
+            {
+                title: "A long task title that must not widen the dashboard layout on a narrow screen",
+                deadline: new Date(now - 2 * DAY_MS).toISOString(),
+                status: "todo",
+                priority: "high",
+            },
+        ]);
+
+        await signInAndOpen(page, email, "/dashboard");
+
+        await expect(
+            page.getByRole("heading", { name: "Incomplete by priority" }),
+        ).toBeVisible();
+
+        const layout = await page.evaluate(() => ({
+            documentScrollWidth: document.documentElement.scrollWidth,
+            viewportWidth: document.documentElement.clientWidth,
+            overflowingPriorityCards: [
+                ...document.querySelectorAll("[data-dashboard-priority]"),
+            ].filter((card) => card.scrollWidth > card.clientWidth).length,
+        }));
+
+        expect(layout.documentScrollWidth).toBeLessThanOrEqual(
+            layout.viewportWidth,
+        );
+        expect(layout.overflowingPriorityCards).toBe(0);
+    });
+});
