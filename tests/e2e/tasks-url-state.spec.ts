@@ -151,3 +151,21 @@ test("drops invalid Tasks URL values and shows chips for URL-only filters", asyn
         page.getByRole("button", { name: "Due today" }),
     ).toHaveCount(0);
 });
+
+test("removes array-style query parameters before Livewire boots", async ({
+    page,
+}) => {
+    const email = uniqueSeedEmail("tasks-url");
+    await seedTasks(page, email, []);
+
+    await signInAndOpen(page, email, "/tasks");
+
+    // Livewire's URL tracker would otherwise rewrite this to `page.=3` and
+    // leave it in the URL instead of falling back to page 1.
+    await page.goto("/tasks?page[]=3");
+    await expect(page).toHaveURL(/\/tasks$/);
+
+    // The already-mangled form is removed on the next load as well.
+    await page.goto("/tasks?page.=3");
+    await expect(page).toHaveURL(/\/tasks$/);
+});
