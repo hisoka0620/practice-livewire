@@ -75,11 +75,21 @@
             <flux:button
                 variant="primary"
                 icon="plus"
+                class="sm:hidden"
+                x-data
+                x-on:click="Livewire.dispatch('open-task-modal')"
+                :aria-label="__('app.add_task')"
+            />
+
+            <flux:button
+                variant="primary"
+                icon="plus"
+                class="max-sm:hidden"
                 x-data
                 x-on:click="Livewire.dispatch('open-task-modal')"
                 :aria-label="__('app.add_task')"
             >
-                <span class="hidden sm:inline">{{ __('app.add_task') }}</span>
+                {{ __('app.add_task') }}
             </flux:button>
         </flux:header>
 

@@ -32,6 +32,8 @@ class AppShellTest extends TestCase
         $response->assertSee('Notification settings');
         $response->assertSee('Add task');
         $response->assertSee('hidden sm:inline lg:hidden', false);
+        $response->assertSee('sm:hidden', false);
+        $response->assertSee('max-sm:hidden', false);
         $response->assertSee('aria-label="Add task"', false);
     }
 
