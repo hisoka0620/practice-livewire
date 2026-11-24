@@ -48,20 +48,11 @@ export function getCalendarHeight(
 
 export function getDayMaxEvents(
     width = globalThis.window?.innerWidth ?? 1024,
-    height = globalThis.window?.innerHeight ?? 768,
 ) {
-    // Mobile and short screens run with the "auto" FullCalendar height (see
-    // getCalendarHeight): their week rows are as tall as their content, so the
-    // fit-based limit (`true`) always "fits" every event and never folds —
-    // measured rows ballooned to 348px with a 16-event day. The numeric cap
-    // must stay there. It equals the fit outcome at the calibrated 104px day
-    // frame (calendar.css): two chips + the "+N more" row are exactly what a
-    // 104px cell can hold, so the visible folding still only kicks in when a
-    // day's content cannot fit. Desktop rows have a defined height, where
-    // `true` folds per cell as intended.
-    return width <= MOBILE_CALENDAR_MAX_WIDTH || height <= SHORT_SCREEN_MAX_HEIGHT
-        ? 2
-        : true;
+    // Mobile dot rows need a fixed cap because their auto-height grid would
+    // otherwise grow to fit every event. At tablet and desktop widths,
+    // FullCalendar's fit-based folding keeps events clear of the "+N more" link.
+    return width <= MOBILE_CALENDAR_MAX_WIDTH ? 2 : true;
 }
 
 export function getDayHeaderFormat(
@@ -374,6 +365,7 @@ export function createCalendarOptions({
         // height regardless of the month, no intra-calendar scrolling, and no
         // row-stretch jumps when navigating between five- and six-row months.
         fixedWeekCount: true,
+        expandRows: true,
         // Restores the last browsed period (null → FullCalendar's today anchor).
         ...(initialDate ? { initialDate } : {}),
         dayHeaderFormat: getDayHeaderFormat(),

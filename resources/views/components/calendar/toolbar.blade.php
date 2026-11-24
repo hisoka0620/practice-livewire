@@ -19,21 +19,19 @@
       - 640px–767px: three rows (row 1 title, row 2 nav + view toggle,
        row 3 date picker + filter) so 320px fits without unpredictable
        flex-wrap behaviour. The filter button collapses to its icon.
-     - 768px (md): two rows (row 1 title, row 2 nav/picker left and
-       toggle/filter right) preserving the previous tablet layout.
-     - 1440px (calendar-wide): a single row; the title spans the full grid
-       and stays exactly centered regardless of side group widths.
-     The filter popover becomes a bottom sheet below md and keeps the
-     anchored dropdown from md up. --}}
+     - 768px–1023px: two rows (row 1 title, row 2 navigation, picker, and
+       view toggle).
+     - 1024px+: one row with the title centered in the bar.
+     The mobile filter popover stays a bottom sheet below 640px. --}}
 <div
     id="calendar-controls"
-    class="grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 md:gap-x-3 md:gap-y-2"
+    class="relative grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 md:gap-x-3 md:gap-y-2"
 >
     {{-- Period navigation. ≤ 639px the wrapper dissolves (display:contents)
          so prev/next flank the title on row 1 and Today moves to row 2; from
          640px up it is the flex nav group of the classic bar. --}}
     <div
-        class="col-start-1 row-start-2 flex shrink-0 items-center gap-1 calendar-wide:row-start-1 max-sm:contents"
+        class="col-start-1 row-start-2 flex shrink-0 items-center gap-1 lg:row-start-1 calendar-wide:row-start-1 max-sm:contents"
     >
         <button
             type="button"
@@ -74,7 +72,7 @@
     <h2
         data-calendar-period
         x-text="periodTitle"
-        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 md:text-xl"
+        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 md:text-xl lg:col-span-1 lg:col-start-3 min-[1440px]:col-span-full! min-[1440px]:col-start-1! min-[1440px]:absolute min-[1440px]:left-1/2 min-[1440px]:top-1/2 min-[1440px]:-translate-x-1/2 min-[1440px]:-translate-y-1/2"
     ></h2>
 
     {{-- Month / Week toggle (Week is disabled on mobile by syncResponsiveView;
@@ -82,7 +80,7 @@
     <div
         role="group"
         aria-label="Calendar view"
-        class="col-start-5 row-start-2 flex items-center justify-self-end rounded-md border border-zinc-300 bg-zinc-100 p-0.5 dark:border-zinc-700/70 dark:bg-zinc-900/90 md:col-start-4 calendar-wide:col-start-4 calendar-wide:row-start-1 max-sm:hidden"
+        class="col-start-5 row-start-2 flex items-center justify-self-end rounded-md border border-zinc-300 bg-zinc-100 p-0.5 dark:border-zinc-700/70 dark:bg-zinc-900/90 md:col-start-4 lg:row-start-1 calendar-wide:col-start-4 calendar-wide:row-start-1 max-sm:hidden"
     >
         <button
             type="button"
@@ -114,7 +112,7 @@
         </button>
     </div>
 
-    {{-- Filters + legend popover (bottom sheet below md, dropdown from md up) --}}
+    {{-- Mobile-only filters + legend popover. --}}
     <div
         x-data="{
             open: false,
@@ -125,7 +123,7 @@
                 )
             }
         }"
-        class="relative col-start-5 row-start-3 justify-self-end max-sm:col-start-3 max-sm:row-start-2 md:col-start-5 md:row-start-2 calendar-wide:col-start-5 calendar-wide:row-start-1"
+        class="relative col-start-5 row-start-3 justify-self-end max-sm:col-start-3 max-sm:row-start-2 md:col-start-5 md:row-start-2 calendar-wide:col-start-5 calendar-wide:row-start-1 sm:hidden"
         x-on:click.outside="open = false"
     >
         <button

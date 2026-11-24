@@ -1,4 +1,4 @@
-<div class="flex items-center gap-2">
+<div class="flex min-w-[10rem] flex-1 items-center gap-2">
     <flux:icon
         name="check-circle"
         class="size-4 shrink-0 text-zinc-400"

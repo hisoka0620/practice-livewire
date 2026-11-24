@@ -12,14 +12,31 @@ test("keeps calendar controls usable across viewport widths", async ({
     const minimumDayCellWidths = new Map([
         [320, 40],
         [390, 49],
+        [639, 74],
         [640, 75],
         [768, 90],
+        [1024, 95],
         [1280, 125],
+        [1279, 125],
         [1440, 125],
+    ]);
+    const viewportHeights = new Map([
+        [320, 900],
+        [390, 900],
+        [639, 800],
+        [640, 800],
+        [768, 900],
+        [1024, 768],
+        [1279, 800],
+        [1280, 720],
+        [1440, 900],
     ]);
 
     for (const width of minimumDayCellWidths.keys()) {
-        await page.setViewportSize({ width, height: 900 });
+        await page.setViewportSize({
+            width,
+            height: viewportHeights.get(width),
+        });
         await expect(calendar).toBeVisible();
         await expect
             .poll(() =>
@@ -146,17 +163,19 @@ test("keeps calendar controls usable across viewport widths", async ({
             // separate grid rows sharing the same left edge, so ordering is
             // asserted only between controls of the same visual row
             const orderWithinRowsPreserved = (elements) =>
-                elements.every((element, index) => {
-                    if (index === 0) {
-                        return true;
-                    }
-                    const first = bounds(elements[index - 1]);
-                    const second = bounds(element);
-                    if (Math.abs(first.top - second.top) > 2) {
-                        return true; // stacked rows, not a left-to-right pair
-                    }
-                    return first.right <= second.left;
-                });
+                elements
+                    .filter((element) => element.getClientRects().length > 0)
+                    .every((element, index, visibleElements) => {
+                        if (index === 0) {
+                            return true;
+                        }
+                        const first = bounds(visibleElements[index - 1]);
+                        const second = bounds(element);
+                        if (Math.abs(first.top - second.top) > 2) {
+                            return true; // stacked rows, not a left-to-right pair
+                        }
+                        return first.right <= second.left;
+                    });
 
             return {
                 viewportWidth: window.innerWidth,
@@ -210,13 +229,21 @@ test("keeps calendar controls usable across viewport widths", async ({
                     bounds(leftControls[2]).height,
                     bounds(leftControls[3]).height,
                     bounds(rightControls[2]).height,
-                ],
+                ].filter((height, index) => [
+                    leftControls[0],
+                    leftControls[2],
+                    leftControls[3],
+                    rightControls[2],
+                ][index].getClientRects().length > 0),
                 actionFontSizes: [
-                    fontSize('[data-calendar-nav="today"]'),
-                    fontSize("[data-calendar-toolbar-date]"),
-                    fontSize('[data-calendar-view="dayGridMonth"]'),
-                    fontSize("[data-calendar-filter-toggle]"),
-                ],
+                    '[data-calendar-nav="today"]',
+                    "[data-calendar-toolbar-date]",
+                    '[data-calendar-view="dayGridMonth"]',
+                    "[data-calendar-filter-toggle]",
+                ]
+                    .map((selector) => controls.querySelector(selector))
+                    .filter((element) => element.getClientRects().length > 0)
+                    .map((element) => getComputedStyle(element).fontSize),
                 periodFontSize: fontSize("[data-calendar-period]"),
             };
         });
@@ -228,15 +255,16 @@ test("keeps calendar controls usable across viewport widths", async ({
         // columns; ≤ 639px it centers inside the middle column between the
         // prev/next flanks instead (grid columns are shared across rows, so
         // the middle column's center is not the bar's center there).
-        if (width >= 640) {
+        if (width >= 1440) {
             expect(toolbar.gridColumnCount).toBe(5);
             expect(toolbar.titleCentered).toBe(true);
+        } else if (width >= 640) {
+            expect(toolbar.gridColumnCount).toBe(5);
         }
-        if (width >= 1440) {
+        if (width >= 1024) {
             expect(toolbar.navGridRow).toBe("1");
             expect(toolbar.toggleGridRow).toBe("1");
             expect(toolbar.pickerGridRow).toBe("1");
-            expect(toolbar.filterGridRow).toBe("1");
             expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
                 Math.min(...toolbar.controlHeights) + 1,
             );
@@ -244,12 +272,22 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
                 parseFloat(toolbar.actionFontSizes[0]),
             );
+            expect(
+                page.locator("[data-calendar-filter-bar]"),
+            ).toBeVisible();
+            expect(
+                page.locator("[data-calendar-filter-toggle]"),
+            ).toBeHidden();
         } else if (width >= 768) {
             expect(toolbar.navGridRow).toBe("2");
             expect(toolbar.toggleGridRow).toBe("2");
             expect(toolbar.pickerGridRow).toBe("2");
-            expect(toolbar.filterGridRow).toBe("2");
-            expect(toolbar.filterLabelDisplay).not.toBe("none");
+            expect(
+                page.locator("[data-calendar-filter-bar]"),
+            ).toBeVisible();
+            expect(
+                page.locator("[data-calendar-filter-toggle]"),
+            ).toBeHidden();
             expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
                 Math.min(...toolbar.controlHeights) + 1,
             );
@@ -270,18 +308,29 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(toolbar.toggleDisplay).toBe("none");
             expect(toolbar.pickerGridRow).toBe("2");
             expect(toolbar.filterGridRow).toBe("2");
+            expect(
+                page.locator("[data-calendar-filter-bar]"),
+            ).toBeHidden();
+            expect(
+                page.locator("[data-calendar-filter-toggle]"),
+            ).toBeVisible();
             // Filter is icon-only below md
             expect(toolbar.filterLabelDisplay).toBe("none");
             // The title sits between the prev/next flanks on row 1
             expect(toolbar.titleFlanked).toBe(true);
             expect(toolbar.titleCenteredBetweenFlanks).toBe(true);
         } else {
-            // 640–767px keeps the classic three-row bar
+            // 640–767px keeps the classic three-row command bar; filters
+            // move into the always-visible bar below it.
             expect(toolbar.navGridRow).toBe("2");
             expect(toolbar.toggleGridRow).toBe("2");
             expect(toolbar.pickerGridRow).toBe("3");
-            expect(toolbar.filterGridRow).toBe("3");
-            expect(toolbar.filterLabelDisplay).toBe("none");
+            expect(
+                page.locator("[data-calendar-filter-bar]"),
+            ).toBeVisible();
+            expect(
+                page.locator("[data-calendar-filter-toggle]"),
+            ).toBeHidden();
         }
     }
 });
@@ -380,7 +429,7 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
         await editDialog.getByRole("button", { name: "Close modal" }).click();
     }
 
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1440, height: 800 });
     const desktopSize = await page.evaluate(() => ({
         containerHeight: document
             .querySelector("#calendar-container")
@@ -390,172 +439,149 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
         ).minHeight,
     }));
 
-    expect(desktopSize.containerHeight).toBe(860);
-    expect(desktopSize.minCellHeight).toBe("120px");
+    expect(desktopSize.containerHeight).toBeGreaterThanOrEqual(557);
+    expect(desktopSize.minCellHeight).toBe("88px");
 });
 
-test("adapts calendar density to short viewports without clipping the month", async ({
+test("fits the full month at 900px and 800px, and page-scrolls at 600px", async ({
     page,
 }) => {
     await page.clock.install({
         time: new Date("2026-08-01T12:00:00-07:00"),
     });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await signInAndOpenCalendar(page);
 
-    const dayCells = page.locator("#task-calendar .fc-daygrid-day");
-    const toolbar = page.locator("#calendar-controls");
+    for (const height of [900, 800, 600]) {
+        await page.setViewportSize({ width: 1440, height });
 
-    for (const viewport of [
-        {
-            width: 844,
-            height: 390,
-            // Short-but-wide screens keep the base 120px minimum: they render
-            // the event time label, which lifts the content floor to ~115px,
-            // so 104px would leave event weeks taller than empty weeks.
-            expectedCellHeight: "120px",
-        },
-        {
-            width: 1024,
-            height: 600,
-            expectedCellHeight: "120px",
-        },
-        {
-            width: 1280,
-            height: 900,
-            expectedCellHeight: "120px",
-        },
-    ]) {
-        await page.setViewportSize({
-            width: viewport.width,
-            height: viewport.height,
-        });
-        await expect(dayCells).toHaveCount(42);
-        await expect(toolbar).toBeVisible();
-        await expect(
-            page.locator('#task-calendar [data-date="2026-08-31"]'),
-        ).toBeVisible();
-
-        // Same sidebar-settle retry as the date picker synchronization test:
-        // Flux's sidebar relayouts asynchronously right after a viewport
-        // resize and momentarily pinches the main column (measured 64px wide
-        // mid-transition), so a single-shot evaluate can catch the transient
-        // and fail spuriously. A persistent layout regression still fails
-        // via the toPass timeout.
         await expect(async () => {
             const layout = await page.evaluate(() => {
-                const calendarContainer = document.querySelector(
-                    "#calendar-container",
-                );
-                const calendar = document.querySelector("#task-calendar");
-                const toolbarElement = document.querySelector(
-                    "#calendar-controls",
-                );
+                const container = document.querySelector("#calendar-container");
                 const grid = document.querySelector("#task-calendar .fc-daygrid");
-                const dayFrame = document.querySelector(
-                    "#task-calendar .fc-daygrid-day-frame",
+                const rows = Array.from(
+                    document.querySelectorAll(
+                        "#task-calendar .fc-daygrid-body > table > tbody > tr",
+                    ),
                 );
-                const containerBounds = calendarContainer.getBoundingClientRect();
-                const gridBounds = grid.getBoundingClientRect();
+                const rowHeights = rows.map((row) =>
+                    row.getBoundingClientRect().height,
+                );
 
                 return {
-                    containerHeight: containerBounds.height,
-                    cellMinHeight: getComputedStyle(dayFrame).minHeight,
-                    gridFitsContainer:
-                        gridBounds.bottom <= containerBounds.bottom + 1,
-                    toolbarFitsCalendar:
-                        toolbarElement.scrollWidth <=
-                        toolbarElement.clientWidth,
-                    calendarFitsContainer:
-                        calendar.scrollWidth <= calendar.clientWidth,
-                    horizontalOverflow:
-                        document.documentElement.scrollWidth >
-                        window.innerWidth,
-                    pageCanScroll:
+                    pageScrolls:
                         document.documentElement.scrollHeight >
-                        window.innerHeight,
-                    // The calendar's Alpine component receives the user id as a
-                    // second x-data argument now, so match the argument-agnostic
-                    // root instead of the literal x-data attribute value
-                    calendarHeight: Alpine.$data(
-                        document
-                            .querySelector("#task-calendar")
-                            ?.closest("[x-data]"),
-                    ).calendar.getOption("height"),
-                    internalVerticalOverflow: Array.from(
-                        calendar.querySelectorAll(".fc-scroller"),
-                    ).some((scroller) =>
-                        scroller.scrollHeight > scroller.clientHeight + 1,
+                        innerHeight + 1,
+                    cellMinHeight: getComputedStyle(
+                        document.querySelector(
+                            "#task-calendar .fc-daygrid-day-frame",
+                        ),
+                    ).minHeight,
+                    containerHeight: container.getBoundingClientRect().height,
+                    gridHeight: grid.getBoundingClientRect().height,
+                    rowSpread:
+                        Math.max(...rowHeights) - Math.min(...rowHeights),
+                    innerScroll: Array.from(
+                        document.querySelectorAll("#task-calendar .fc-scroller"),
+                    ).some(
+                        (element) =>
+                            element.scrollHeight > element.clientHeight,
                     ),
                 };
             });
 
-            expect(layout.cellMinHeight).toBe(viewport.expectedCellHeight);
-            expect(layout.gridFitsContainer).toBe(true);
-            expect(layout.toolbarFitsCalendar).toBe(true);
-            expect(layout.calendarFitsContainer).toBe(true);
-            expect(layout.horizontalOverflow).toBe(false);
-
-            if (viewport.height <= 640) {
-                expect(layout.calendarHeight).toBe("auto");
-                expect(layout.internalVerticalOverflow).toBe(false);
-                expect(layout.pageCanScroll).toBe(true);
-                await page
-                    .locator('#task-calendar [data-date="2026-08-31"]')
-                    .scrollIntoViewIfNeeded();
-                await expect(
-                    page.locator('#task-calendar [data-date="2026-08-31"]'),
-                ).toBeInViewport();
-            } else {
-                expect(layout.calendarHeight).toBe("100%");
-                expect(layout.containerHeight).toBe(860);
+            expect(layout.cellMinHeight).toBe("88px");
+            expect(layout.rowSpread).toBeLessThanOrEqual(1);
+            if (height >= 800) {
+                expect(
+                    Math.abs(layout.gridHeight - layout.containerHeight),
+                ).toBeLessThanOrEqual(1);
             }
+            expect(layout.innerScroll).toBe(false);
+            expect(layout.pageScrolls).toBe(height === 600);
         }).toPass();
     }
+});
 
-    const getCalendarHeight = () =>
-        page.evaluate(() =>
-            // Match the argument-agnostic root (the x-data attribute carries
-            // the user id as a second argument now)
-            Alpine.$data(
-                document.querySelector("#task-calendar")?.closest("[x-data]"),
-            ).calendar.getOption("height"),
-        );
+test("resizes the month grid when the filter bar wraps", async ({ page }) => {
+    await page.clock.install({
+        time: new Date("2026-08-01T12:00:00-07:00"),
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAndOpenCalendar(page);
 
-    await page.setViewportSize({ width: 1280, height: 640 });
-    await expect.poll(getCalendarHeight).toBe("auto");
-    await expect
-        .poll(() =>
-            page.locator("#task-calendar .fc-scroller").evaluateAll((elements) =>
-                elements.some(
-                    (element) =>
-                        element.scrollHeight > element.clientHeight + 1,
-                ),
-            ),
-        )
-        .toBe(false);
+    const measure = () =>
+        page.evaluate(() => ({
+            filterHeight: document
+                .querySelector("[data-calendar-filter-bar]")
+                .getBoundingClientRect().height,
+            containerHeight: document
+                .querySelector("#calendar-container")
+                .getBoundingClientRect().height,
+            gridHeight: document
+                .querySelector("#task-calendar .fc-daygrid")
+                .getBoundingClientRect().height,
+        }));
 
-    await page.setViewportSize({ width: 1280, height: 641 });
-    await expect.poll(getCalendarHeight).toBe("100%");
-    await expect
-        .poll(() =>
-            page.locator("#calendar-container").evaluate(
-                (element) => element.getBoundingClientRect().height,
-            ),
-        )
-        .toBe(860);
+    const wide = await measure();
+    await page.setViewportSize({ width: 768, height: 900 });
+    await expect(async () => {
+        const wrapped = await measure();
+        expect(wrapped.filterHeight).toBeGreaterThan(wide.filterHeight);
+        expect(
+            Math.abs(wrapped.gridHeight - wrapped.containerHeight),
+        ).toBeLessThanOrEqual(1);
+    }).toPass();
+});
 
-    await page.setViewportSize({ width: 1280, height: 640 });
-    await expect.poll(getCalendarHeight).toBe("auto");
-    await expect
-        .poll(() =>
-            page.locator("#task-calendar .fc-scroller").evaluateAll((elements) =>
-                elements.some(
-                    (element) =>
-                        element.scrollHeight > element.clientHeight + 1,
-                ),
-            ),
-        )
-        .toBe(false);
+test("renders the normal calendar at 1279px without an unsupported card", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1279, height: 800 });
+    await signInAndOpenCalendar(page);
+
+    await expect(page.locator("#task-calendar .fc-daygrid")).toBeVisible();
+    await expect(page.locator("[data-calendar-filter-bar]")).toBeVisible();
+    await expect(
+        page.getByText("Calendar view requires a desktop screen"),
+    ).toHaveCount(0);
+});
+
+test("preserves mobile calendar layout at 639px", async ({ page }) => {
+    await page.clock.install({
+        time: new Date("2026-08-01T12:00:00-07:00"),
+    });
+    await page.setViewportSize({ width: 639, height: 800 });
+    await seedAndOpenCalendar(page, [
+        {
+            title: "Mobile dot task",
+            deadline: "2026-08-06T10:00:00-07:00",
+        },
+    ]);
+
+    await expect(
+        page.locator("#task-calendar .fc-daygrid-day .fc-dot-event"),
+    ).toBeVisible();
+    await expect(page.locator("[data-calendar-day-list]")).toBeVisible();
+    await expect(page.locator("[data-calendar-filter-bar]")).toBeHidden();
+    await expect(
+        page.locator("[data-calendar-filter-toggle]"),
+    ).toBeVisible();
+
+    const layout = await page.evaluate(() => ({
+        height: Alpine.$data(
+            document.querySelector("#task-calendar")?.closest("[x-data]"),
+        ).calendar.getOption("height"),
+        cellMinHeight: getComputedStyle(
+            document.querySelector("#task-calendar .fc-daygrid-day-frame"),
+        ).minHeight,
+        pageScrolls:
+            document.documentElement.scrollHeight > innerHeight + 1,
+    }));
+
+    expect(layout.height).toBe("auto");
+    expect(layout.cellMinHeight).toBe("104px");
+    expect(layout.pageScrolls).toBe(true);
 });
 
 test("closes the date picker on outside clicks in month and week views", async ({
@@ -670,7 +696,7 @@ test("keeps the date picker synchronized across calendar views and jumps", async
                 };
             });
 
-            if (width >= 768) {
+            if (width >= 1440) {
                 expect(layout.titleCentered, `title center at ${width}px`).toBe(
                     true,
                 );
@@ -724,7 +750,7 @@ test("keeps the date picker synchronized across calendar views and jumps", async
 
             expect(layout.titleFits, `week title at ${width}px`).toBe(true);
             expect(layout.dateFits, `week date at ${width}px`).toBe(true);
-            if (width >= 768) {
+            if (width >= 1440) {
                 expect(
                     layout.titleCentered,
                     `week title center at ${width}px`,

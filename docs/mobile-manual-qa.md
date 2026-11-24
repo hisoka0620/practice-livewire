@@ -134,24 +134,26 @@ the boundary sits near a 528px viewport.
 - [ ] **E4. Double-tap zoom** — rapid taps on chips or the more-link
       never trigger page zoom.
 
-## F. Command bar and filter popover
+## F. Command bar and filters
 
 The command bar is a fixed grid per breakpoint (not flex-wrap): row 1 =
-period title, row 2 = navigation + view toggle, row 3 = date picker +
-filter. Below 640px it becomes a two-row bar (row 1 = prev / title / next,
-row 2 = Today + date picker + icon-only Filter), collapsing to two rows
-again from 768px and one row from 1440px (calendar-wide).
+period title, row 2 = navigation + view toggle, row 3 = date picker at
+640–767px; below 640px it becomes a two-row bar (row 1 = prev / title /
+next, row 2 = Today + date picker + icon-only Filter). At 768–1023px it
+uses two rows, and from 1024px it fits one row. The filter bar and its
+legend are always visible from 640px up; only narrower screens use the
+Filter popover.
 
-- [ ] **F1. Tablet command bar (768px–1439px)** — the period title
+- [ ] **F1. Tablet command bar (768px–1023px)** — the period title
       ("October 2026" in month view, the week's range in week view) is on
       the upper row, fully visible and centered. The lower row keeps
       previous/next, Today, and date picker on the left, with Month/Week
-      and Filter on the right. Controls do not overlap; the date-picker
-      value is fully visible in its compact control, with no extra Flux
-      input frame.
-- [ ] **F2. Wide command bar (1440px and wider)** — the one-row layout is
-      retained, with the period title centered on the whole bar width and
-      all controls naturally aligned without overlap.
+      on the right. Controls do not overlap; the date-picker value is
+      fully visible in its compact control, with no extra Flux input frame.
+- [ ] **F2. Desktop command bar (1024px and wider)** — all command
+      controls fit on one row without overlap; the title stays readable
+      between the controls at 1024–1439px and is centered on the whole bar
+      at 1440px and wider.
 - [x] **F3. Mobile command bar (below 640px)** — the two-row layout is
       stable at 320px and 390px: row 1 holds previous / the period title /
       next (the title centers inside its middle column between the
@@ -164,7 +166,7 @@ again from 768px and one row from 1440px (calendar-wide).
       title on top, prev/next/Today with the view toggle in the second
       row, date picker + icon-only Filter in the third row. Controls do
       not overlap at either width edge (640px / 767px).
-- [x] **F4. Filter bottom sheet (below 768px)** — the Filter button opens
+- [x] **F4. Filter bottom sheet (below 640px)** — the Filter button opens
       the legend/filters as a bottom sheet pinned to the viewport bottom
       (full width with side margins); it stays inside the viewport at
       320px, scrolls horizontally to show everything (picker selects and
@@ -172,12 +174,14 @@ again from 768px and one row from 1440px (calendar-wide).
       close the sheet or not trap the gesture), and an outside tap closes
       it. The sheet does not hide behind or above the keyboard when a
       select is focused.
-- [ ] **F5. Filter popover from 768px up** — the Filter button opens the
-      anchored popover with the color legend on top and the filters below;
-      it stays inside the viewport and an outside tap closes it.
-- [x] **F6. Filters in the popover** — changing the priority/status
-      select re-renders the calendar, and the Clear Filters button
-      appears only while a filter is active.
+- [ ] **F5. Always-visible filter bar (640px and wider)** — priority and
+      status controls plus the priority/status legend remain visible
+      without opening a popover. At 640–768px, when the bar wraps to
+      multiple lines, confirm the month grid resizes to the remaining
+      height and all controls remain usable.
+- [x] **F6. Filters** — changing the priority/status select re-renders
+      the calendar, and the Clear Filters button appears only while a
+      filter is active.
 
 ## G. Deadline status ring (tinted border, neutral chip fill)
 
@@ -202,8 +206,9 @@ matching the ring tones.
       cells render dots without a chip border, so the ring applies only to
       the popover rows there (their dot keeps the priority color and the
       completed rows dim instead of graying).
-- [ ] **G3. Legend swatch match** — in the filter sheet, the outlined
-      status swatches read as the same deep tones as the chips' rings.
+- [ ] **G3. Legend swatch match** — in the always-visible filter bar
+      (≥640px) or mobile filter sheet, the outlined status swatches read
+      as the same deep tones as the chips' rings.
 - [ ] **G4. Completed chips** — a completed task shows the gray ring
       over its neutral fill, with muted text and a strikethrough title.
 - [ ] **G5. Time-label badge contrast** — the overdue/due-soon badges
@@ -212,16 +217,18 @@ matching the ring tones.
 
 ## H. Month view six-week grid (`fixedWeekCount: true`, uniform rows)
 
-The month grid always renders six week rows. On desktop the fixed-height
-container stretches them evenly; on mobile and short screens (width ≤639px
-or height ≤640px) the FullCalendar height option and the container are both
-"auto", and the calibrated day-frame minimum sits above every cell's content
-floor (day number + two chips + the "+N more" row), so all six rows render
-at one height. Those devices scroll the page — never the calendar body.
+The month grid always renders six week rows. From 640px up and above 640px
+viewport height, the flex container fills the space left below the page
+header, toolbar, and always-visible filter bar; FullCalendar's
+`expandRows` keeps the rows even. At 1440×800 the measured day-frame
+minimum is 88px and the whole month fits without page or calendar-body
+scrolling. At short heights (≤640px), FullCalendar and the container use
+content-driven sizing: the page scrolls, never the calendar body. The
+existing narrow-mobile layout (≤639px) remains unchanged.
 
 The narrow-mobile minimum is 104px; short-but-wide screens (landscape
-phones, e.g. 844x390) keep the base 120px minimum because they render the
-event time label, which lifts the content floor to ~115px. On mobile the
+phones, e.g. 844x390) use the 88px desktop/tablet minimum and may grow to
+fit cell contents. On mobile the
 content floor is now the day number + 3 dot rows + the "+N more" row
 (priority dots replaced chips); the 104px minimum still sits above it, so
 empty and dense weeks share one height. Real-device checks therefore also
@@ -236,7 +243,8 @@ previously ~31px everywhere).
 - [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
       events than fit renders 3 dot rows + the "+N more" link ending close
       to the cell bottom (~16px strip); on landscape/short screens the
-      strip stays similar (~22px after the 120px minimum). Real font
+      strip stays similar after the 88px minimum (or a taller content row).
+      Real font
       metrics can add a few px over the headless calibration values.
 - [ ] **H2. Stable across months** — navigating to a month that would
       naturally render 4 or 5 rows (e.g. February starting on Sunday)

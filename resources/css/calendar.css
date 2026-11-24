@@ -1,7 +1,3 @@
-#calendar-container {
-    height: clamp(860px, 84vh, 960px);
-}
-
 /* Theme tokens (docs/design/DESIGN.md §9.2). Light is the default and the
    `.dark` block below flips the same variables, so every shared rule keeps a
    single declaration for both themes. Status rings and time badges are not
@@ -52,8 +48,23 @@
     --cal-overlay-bg: rgba(9, 9, 11, 0.6);
 }
 
-#task-calendar .fc-daygrid-day-frame {
-    min-height: 120px;
+#calendar-container {
+    /* Measured at 1440x800: viewport 800 - page header 56 - main top
+       inset 32 - shell border/padding 34 - toolbar 56 - 8px + 6px gaps
+       - filter bar 44 - weekday header 29 = 535px. After FullCalendar's
+       measured 2px scrollgrid inset and 5px row overhead, 88px remains
+       for each of the six day rows. */
+    --calendar-month-cell-min-height: 88px;
+}
+
+@media (min-width: 640px) {
+    #calendar-container {
+        min-height: calc(6 * var(--calendar-month-cell-min-height) + 29px);
+    }
+
+    #task-calendar .fc-daygrid-day-frame {
+        min-height: var(--calendar-month-cell-min-height);
+    }
 }
 
 #task-calendar .fc-col-header-cell-cushion,
@@ -84,14 +95,7 @@
         height: auto;
     }
 
-    /* Uniform-row calibration. Measured mobile content floor (day number 32px
-       + up to three dot rows + the "+N more" row — the numeric dayMaxEvents
-       cap MOBILE_DOT_MAX_EVENTS = 3 in calendar/options.js, which must stay
-       numeric there because the fit-based limit cannot fold inside the "auto"
-       height month grid) is well under 90px at 390px with headless Chromium
-       fonts; 104px keeps real-device headroom for font metrics. Keeping the
-       minimum close to that floor fills a full cell almost edge to edge
-       instead of leaving a visible strip below "+N more". */
+    /* Keep mobile dot rows above their measured content floor and uniform. */
     #task-calendar .fc-daygrid-day-frame {
         min-height: 104px;
     }
@@ -208,21 +212,17 @@
     }
 }
 
-/* The 104px minimum must NOT apply here: short-but-wide screens (landscape
-   phones, e.g. 844x390) render the event time label (the hide rule for it
-   lives in the max-width media block only), which lifts the content floor to
-   ~115px — narrow-week rows would run 105px next to event weeks at 115px.
-   The base 120px minimum sits above that floor, so all six rows land at
-   120px and the "+N more" strip shrinks the same way (120 vs ~115 floor). */
+/* Short screens size the grid from its content minimum and let the page scroll. */
 @media (max-height: 640px) {
     #calendar-container {
-        /* Same as the mobile rule: the FullCalendar height option is "auto"
-           here (getCalendarHeight), so the grid sizes itself. The calibrated
-           day-frame minimum sits above any cell's content floor, so all six
-           week rows land at the same height instead of empty weeks
-           compressing against event weeks. */
+        /* Short screens use content height and let the page scroll. */
         height: auto;
     }
+}
+
+/* Adjacent-month dates and all their contents are subdued as one unit. */
+#task-calendar .fc-daygrid-day.fc-day-other .fc-daygrid-day-frame {
+    opacity: 0.45;
 }
 
 /* Distinguish weekend columns with a subtle background (the today rule below comes later and overrides it) */

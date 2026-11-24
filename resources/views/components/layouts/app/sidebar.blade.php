@@ -93,7 +93,7 @@
             </flux:button>
         </flux:header>
 
-        <flux:main class="has-[#task-calendar]:px-1! sm:has-[#task-calendar]:px-4!">
+        <flux:main class="has-[#task-calendar]:px-1! sm:has-[#task-calendar]:px-4! sm:has-[#task-calendar]:pb-0!">
             <div class="mx-auto w-full max-w-[1440px]">
                 {{ $slot }}
             </div>

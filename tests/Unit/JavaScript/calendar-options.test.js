@@ -32,11 +32,11 @@ function invoke(callback, ...args) {
     return Reflect.apply(callback, undefined, args);
 }
 
-test("caps month events on narrow or short screens", () => {
-    assert.equal(getDayMaxEvents(639, 900), 2);
-    assert.equal(getDayMaxEvents(640, 640), 2);
-    assert.equal(getDayMaxEvents(1200, 640), 2);
-    assert.equal(getDayMaxEvents(640, 641), true);
+test("uses a numeric month event cap only below 640px", () => {
+    assert.equal(getDayMaxEvents(639), 2);
+    assert.equal(getDayMaxEvents(640), true);
+    assert.equal(getDayMaxEvents(1024), true);
+    assert.equal(getDayMaxEvents(1200), true);
 });
 
 // Mobile month view folds at three dot rows + the "+N more" row (applied by
@@ -221,7 +221,7 @@ test("uses the shared screen rule for initial calendar options", () => {
         setGlobalWindow(previousWindow);
     }
 
-    assert.equal(options.dayMaxEvents, 2);
+    assert.equal(options.dayMaxEvents, true);
     assert.equal(options.height, "auto");
     assert.equal(options.firstDay, 0);
     assert.deepEqual(options.dayHeaderFormat, { weekday: "short" });
@@ -237,9 +237,10 @@ test("fixes the month grid to six week rows", () => {
         onEventContextMenu() {},
     });
 
-    // Six fixed rows keep the equal-stretch cell height stable across months
-    // inside the fixed-height calendar container (no scroll, no row jumps).
+    // Six equal rows use all available height while preserving a stable month
+    // layout and letting the page scroll below the minimum cell height.
     assert.equal(options.fixedWeekCount, true);
+    assert.equal(options.expandRows, true);
 });
 
 test("uses narrow weekday labels in initial options on narrow screens", () => {

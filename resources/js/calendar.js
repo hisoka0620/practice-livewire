@@ -136,7 +136,14 @@ export default (wire) => ({
         if (this._onWindowResize) {
             window.removeEventListener("resize", this._onWindowResize);
         }
-        this._onWindowResize = () => this.syncResponsiveView();
+        this._onWindowResize = () => {
+            this.syncResponsiveView();
+            requestAnimationFrame(() => {
+                if (!this._destroyed) {
+                    this.calendar?.updateSize();
+                }
+            });
+        };
         window.addEventListener("resize", this._onWindowResize);
 
         this.renderCalendar();
