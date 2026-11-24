@@ -296,6 +296,7 @@ export function createCalendarOptions({
     return {
         plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
         timeZone: "local",
+        firstDay: 0,
         initialView,
         // The command bar (navigation, period picker, view toggle, filters)
         // is app-owned markup (x-calendar.toolbar) wired to prev()/next()/

@@ -34,6 +34,19 @@ final class TaskPresenter
     }
 
     /**
+     * @return array<string, bool|string>
+     */
+    public function priorityBadgeClasses(): array
+    {
+        return [
+            'rounded-md px-2 py-1 text-xs font-semibold' => true,
+            'bg-priority-high/15 text-orange-700 dark:text-orange-300' => $this->task->priority === 'high',
+            'bg-priority-medium/15 text-blue-700 dark:text-blue-300' => $this->task->priority === 'medium',
+            'bg-priority-low/15 text-zinc-700 dark:text-zinc-300' => $this->task->priority === 'low',
+        ];
+    }
+
+    /**
      * Priority dot used by the Dashboard lists (§4.3 colors).
      */
     public function priorityDotClasses(): string

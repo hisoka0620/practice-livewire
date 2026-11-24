@@ -223,6 +223,7 @@ test("uses the shared screen rule for initial calendar options", () => {
 
     assert.equal(options.dayMaxEvents, 2);
     assert.equal(options.height, "auto");
+    assert.equal(options.firstDay, 0);
     assert.deepEqual(options.dayHeaderFormat, { weekday: "short" });
 });
 

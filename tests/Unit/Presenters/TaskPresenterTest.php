@@ -27,6 +27,12 @@ it('prepares highlighted task content and visual state', function () {
     expect($presenter->title())->toContain('<mark')->toContain('report')
         ->and($presenter->description())->toContain('<mark')
         ->and($presenter->priorityLabel())->toBe('High')
+        ->and($presenter->priorityBadgeClasses())->toBe([
+            'rounded-md px-2 py-1 text-xs font-semibold' => true,
+            'bg-priority-high/15 text-orange-700 dark:text-orange-300' => true,
+            'bg-priority-medium/15 text-blue-700 dark:text-blue-300' => false,
+            'bg-priority-low/15 text-zinc-700 dark:text-zinc-300' => false,
+        ])
         ->and($presenter->visualStatus())->toBe('due_soon')
         ->and($presenter->deadlineLabel())->toBe('Sep 23, 6:30 PM')
         ->and($presenter->deadlineHumanDiff())->not->toBeNull()

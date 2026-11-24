@@ -136,6 +136,10 @@
         flex-shrink: 0;
     }
 
+    #task-calendar .fc-dot-event.fc-status--overdue .fc-priority-dot {
+        box-shadow: 0 0 0 2px #b91c1c;
+    }
+
     #task-calendar .fc-daygrid-day .fc-dot-event-text {
         display: none;
     }

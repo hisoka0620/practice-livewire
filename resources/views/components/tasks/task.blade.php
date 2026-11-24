@@ -17,7 +17,7 @@
 
         {{-- Priority --}}
         <div class="flex justify-center">
-            <span class="rounded-md bg-zinc-200 px-2 py-1 text-xs font-semibold dark:bg-zinc-700">
+            <span @class($presenter->priorityBadgeClasses())>
                 {{ $presenter->priorityLabel() }}
             </span>
         </div>
