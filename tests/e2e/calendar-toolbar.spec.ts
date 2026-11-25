@@ -443,9 +443,7 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
     expect(desktopSize.minCellHeight).toBe("88px");
 });
 
-test("fits the full month at 900px and 800px, and page-scrolls at 600px", async ({
-    page,
-}) => {
+test("fits the month at 900px, 800px, and 600px", async ({ page }) => {
     await page.clock.install({
         time: new Date("2026-08-01T12:00:00-07:00"),
     });
@@ -477,7 +475,7 @@ test("fits the full month at 900px and 800px, and page-scrolls at 600px", async 
                             "#task-calendar .fc-daygrid-day-frame",
                         ),
                     ).minHeight,
-                    containerHeight: container.getBoundingClientRect().height,
+                    containerHeight: container.clientHeight,
                     gridHeight: grid.getBoundingClientRect().height,
                     rowSpread:
                         Math.max(...rowHeights) - Math.min(...rowHeights),
@@ -490,15 +488,17 @@ test("fits the full month at 900px and 800px, and page-scrolls at 600px", async 
                 };
             });
 
-            expect(layout.cellMinHeight).toBe("88px");
+            // 900/800 use the normal density; 600 drops to the 48px floor
+            // tier. Every height keeps the whole grid in the viewport.
+            expect(layout.cellMinHeight).toBe(
+                height >= 800 ? "88px" : "48px",
+            );
             expect(layout.rowSpread).toBeLessThanOrEqual(1);
-            if (height >= 800) {
-                expect(
-                    Math.abs(layout.gridHeight - layout.containerHeight),
-                ).toBeLessThanOrEqual(1);
-            }
+            expect(
+                Math.abs(layout.gridHeight - layout.containerHeight),
+            ).toBeLessThanOrEqual(1);
             expect(layout.innerScroll).toBe(false);
-            expect(layout.pageScrolls).toBe(height === 600);
+            expect(layout.pageScrolls).toBe(false);
         }).toPass();
     }
 });
@@ -517,7 +517,7 @@ test("resizes the month grid when the filter bar wraps", async ({ page }) => {
                 .getBoundingClientRect().height,
             containerHeight: document
                 .querySelector("#calendar-container")
-                .getBoundingClientRect().height,
+                .clientHeight,
             gridHeight: document
                 .querySelector("#task-calendar .fc-daygrid")
                 .getBoundingClientRect().height,

@@ -89,6 +89,11 @@ the boundary sits near a 528px viewport.
       action menu (Edit / Mark as Complete / Delete) at the tap point,
       clamped inside the viewport even for edge-of-grid chips, and the
       menu's Edit item opens the task modal.
+- [ ] **B8. Short-height week view (≤640px tall)** — the week grid keeps
+      the container height instead of growing with its content, so the
+      time body scrolls inside the grid while the day header and the
+      command surface stay in place; the page itself does not grow from
+      the week view.
 
 ## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
 
@@ -176,9 +181,10 @@ Filter popover.
       select is focused.
 - [ ] **F5. Always-visible filter bar (640px and wider)** — priority and
       status controls plus the priority/status legend remain visible
-      without opening a popover. At 640–768px, when the bar wraps to
-      multiple lines, confirm the month grid resizes to the remaining
-      height and all controls remain usable.
+      without opening a popover. From 1280px the legend shares the filter
+      row; below 1280px it wraps to its own row. At 640–768px, when the
+      bar wraps, confirm the month grid resizes to the remaining height
+      and all controls remain usable.
 - [x] **F6. Filters** — changing the priority/status select re-renders
       the calendar, and the Clear Filters button appears only while a
       filter is active.
@@ -217,44 +223,55 @@ matching the ring tones.
 
 ## H. Month view six-week grid (`fixedWeekCount: true`, uniform rows)
 
-The month grid always renders six week rows. From 640px up and above 640px
-viewport height, the flex container fills the space left below the page
-header, toolbar, and always-visible filter bar; FullCalendar's
-`expandRows` keeps the rows even. At 1440×800 the measured day-frame
-minimum is 88px and the whole month fits without page or calendar-body
-scrolling. At short heights (≤640px), FullCalendar and the container use
-content-driven sizing: the page scrolls, never the calendar body. The
-existing narrow-mobile layout (≤639px) remains unchanged.
+The month grid always renders six week rows. From 640px up the flex
+container fills the space left below the page header and the command
+surface (toolbar + filter bar), and FullCalendar's `height: "100%"` plus
+`expandRows` divides that space into six equal rows at every viewport
+height — there is no content-driven height fallback any more. Density is
+a CSS concern (max-height media queries in `calendar.css`):
 
-The narrow-mobile minimum is 104px; short-but-wide screens (landscape
-phones, e.g. 844x390) use the 88px desktop/tablet minimum and may grow to
-fit cell contents. On mobile the
-content floor is now the day number + 3 dot rows + the "+N more" row
-(priority dots replaced chips); the 104px minimum still sits above it, so
-empty and dense weeks share one height. Real-device checks therefore also
-cover that a full dense cell sits almost edge to edge — the "+N more"
-strip below is barely noticeable (~16px portrait, ~22px landscape;
-previously ~31px everywhere).
+- 800px and taller: normal density, 88px day-frame minimum.
+- 650–799px: 70px minimum, smaller date number and event row.
+- 500–649px: 48px minimum, densest type; the date number, one event row,
+  and "+N more" remain visible.
+- Below 500px: the 48px floor holds and the whole page scrolls.
+
+Fit guarantee: 1024px and wider with a height of 500px or more, and
+640–1023px wide with a height of 600px or more. The month view itself
+never scrolls (no second scroll area); below the guarantee the page
+scrolls instead. From 640px up the outer card is gone: the toolbar and
+the filter bar share one bordered surface, and the grid is its own
+bordered surface. The narrow-mobile layout (≤639px) is unchanged,
+including its 104px day-frame minimum and the card frame.
 
 - [ ] **H1. Uniform week-row heights** — including weeks holding event
-      dots and a "+N more" row next to completely empty weeks: no row is
-      visibly taller or shorter (the mobile stretch previously left
-      event weeks ~104px vs empty weeks ~76px at 390px width).
-- [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
-      events than fit renders 3 dot rows + the "+N more" link ending close
-      to the cell bottom (~16px strip); on landscape/short screens the
-      strip stays similar after the 88px minimum (or a taller content row).
-      Real font
-      metrics can add a few px over the headless calibration values.
+      dots/chips and a "+N more" row next to completely empty weeks: no
+      row is visibly taller or shorter, at any of the density tiers.
 - [ ] **H2. Stable across months** — navigating to a month that would
-      naturally render 4 or 5 rows (e.g. February starting on Sunday)
-      keeps the same row height; the grid never scrolls inside its body.
+      naturally render 4 or 5 rows keeps the same row height; the grid
+      never scrolls inside its body.
 - [ ] **H3. Trailing gray days** — the next month's grayed-out days are
       always visible in the bottom row (Google Calendar style), and taps
       on them behave like any other day cell.
 - [ ] **H4. Rotation stability (mobile)** — rotating portrait ↔ landscape
       re-sizes the auto container without clipping the last row; page
-      (not in-calendar) scrolling on short viewports is expected.
+      scrolling on short viewports is expected (never an inner scroll).
+- [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
+      events than fit renders 3 dot rows + the "+N more" link ending close
+      to the cell bottom (~16px strip). Real font metrics can add a few px
+      over the headless calibration values.
+- [ ] **H6. Short-height tiers (desktop/tablet, ≥640px)** — at 500–649px
+      tall the densest tier shows the date number, one event row, and
+      "+N more" without clipping; at 650–799px the mid tier stays legible;
+      at 800px+ the 88px floor applies. The page does not scroll at the
+      guaranteed heights (1024px+ from 500px; 640–1023px from 600px).
+- [ ] **H7. Below the floor** — below the guarantee (for example a 450px
+      browser height) the page scrolls while the month grid keeps its
+      48px floor and never grows an inner scrollbar.
+- [ ] **H8. Framing** — from 640px up no outer card surrounds the
+      calendar: the toolbar and filter bar share one border, the grid has
+      its own border, and the legend stays visible (same row at 1280px+,
+      second row below 1280px).
 
 ## I. Week-view drag-to-select creation (≥639px: iPad, landscape phone)
 

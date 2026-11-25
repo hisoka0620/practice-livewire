@@ -183,8 +183,8 @@ read scope).
 
 | Value | Meaning | Source |
 | --- | --- | --- |
-| Flex remainder of the viewport | Calendar container fills the space below the page header, toolbar, and always-visible filter bar (≥640px wide); short screens use `height: auto` | `resources/views/livewire/calendar-view.blade.php:3-38`, `resources/css/calendar.css:51-66,214-220` |
-| `88px` / `104px` | Month day-frame minimum (desktop/tablet measured at 1440×800 / mobile calibration) | `resources/css/calendar.css:51-66,97-100` |
+| Flex remainder of the viewport | Calendar container fills the space below the page header, toolbar, and always-visible filter bar (≥640px wide) at every height; below 640px wide it is `height: auto` | `resources/views/livewire/calendar-view.blade.php:3-52`, `resources/css/calendar.css:51-105,121-137` |
+| `88px` / `70px` / `48px` / `104px` | Month day-frame minimum tiers (≥800px tall / 650–799px / 500–649px, ≥640px wide) and the mobile calibration (≤639px wide) | `resources/css/calendar.css:51-105,135-137` |
 | `22px` | Week-view chip min height (`eventMinHeight`) | `resources/js/calendar/options.js:315` |
 | `3px` | Priority band width | `resources/css/calendar.css:302-309` |
 | `8px` | Mobile priority dot diameter | `resources/css/calendar.css:96-101` |
@@ -269,7 +269,7 @@ disabled (`headerToolbar: false`) so the card renders one Flux-styled bar
 | Part | Implementation | Source |
 | --- | --- | --- |
 | Toolbar | Grid `[nav][picker][title 1fr][toggle][filter]`; breakpoint re-placements at ≤639px / 640-767px / 768-1023px / 1024px+; title is centered in the middle track at 1024-1439px and centered over the bar at `calendar-wide` (1440px+); nav wrapper dissolves (`max-sm:contents`) on mobile | `resources/views/components/calendar/toolbar.blade.php:8-27,28-156` |
-| Filters and legend | Always-visible filter/legend bar at ≥640px; Filter button opens a bottom sheet below 640px (`fixed inset-x-2 bottom-2 z-30 max-h-[70vh] rounded-lg border-zinc-700 bg-zinc-800 p-3 shadow-xl`) | `resources/views/livewire/calendar-view.blade.php:12-24`, `resources/views/components/calendar/toolbar.blade.php:120-154` |
+| Filters and legend | Always-visible filter/legend bar at ≥640px; the legend shares the filter row at ≥1280px and wraps below it at 640–1279px; Filter button opens a bottom sheet below 640px (`fixed inset-x-2 bottom-2 z-30 max-h-[70vh] rounded-lg border-zinc-700 bg-zinc-800 p-3 shadow-xl`) | `resources/views/livewire/calendar-view.blade.php:12-45`, `resources/views/components/calendar/toolbar.blade.php:120-154` |
 | Views | Month (`dayGridMonth`) + Week (`timeGridWeek`); week: `allDaySlot: false`, `eventMinHeight: 22`, `eventShortHeight: 0`, `slotEventOverlap: false`, `nowIndicator: true`, `snapDuration: 00:05:00`, `selectable` + `selectMirror` (drag-to-create); month: `fixedWeekCount: true`, `dayMaxEvents: true` at ≥640px and numeric 2 below 640px, `eventMaxStack: 2`, `moreLinkClick: "popover"`, custom `moreLinkContent: "+N<span class='fc-more-link-label'> more</span>"` | `resources/js/calendar/options.js:295-393` |
 | Month chip | `eventContent` renders `fc-custom-event` = priority band (3px left stripe) + time + title + ⋮ trigger (visible on hover/focus, hidden on touch) | `resources/js/calendar/options.js:459-479`, `resources/css/calendar.css:230-297` |
 | Mobile dot (≤639px) | `eventContent` renders `fc-dot-event` = 8px priority dot + hidden text (shown in the "+N more" popover); up to 3 dot rows per cell (`MOBILE_DOT_MAX_EVENTS = 3`) | `resources/js/calendar/options.js:439-457,23`, `resources/css/calendar.css:63-168` |
