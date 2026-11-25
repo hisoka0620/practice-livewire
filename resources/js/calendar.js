@@ -5,6 +5,7 @@ import { getUserTimeZone } from "./deadline";
 import {
     attachCalendarOverlay,
     createCalendarLayoutObserver,
+    createCommandSurfaceUpdateObserver,
 } from "./calendar/layout";
 import { createLoadingState } from "./calendar/loading-state";
 import { registerCalendarCommitLoadingHook } from "./calendar/commit-hook";
@@ -67,6 +68,7 @@ export default (wire) => ({
     _calendarEl: null,
     _onCalendarMouseDown: null,
     _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
+    _commandSurfaceResizeObserver: null, // ResizeObserver watching the toolbar + filter bar; triggers FullCalendar updateSize()
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
     _eventTooltipController: null,
     _initialDate: null, // The displayed period restored from the URL `date` parameter
@@ -163,6 +165,8 @@ export default (wire) => ({
         }
         this.removeCalendarMouseDownListener();
         this._layoutResizeObserver?.disconnect();
+        this._commandSurfaceResizeObserver?.disconnect();
+        this._commandSurfaceResizeObserver = null;
         this._moreBadgeObserver?.disconnect();
         this._moreBadgeObserver = null;
         this.flatPickr?.destroy();
@@ -627,6 +631,22 @@ export default (wire) => ({
 
         this._layoutResizeObserver?.disconnect();
         this._layoutResizeObserver = createCalendarLayoutObserver(calendarEl);
+
+        // The command surface changes height when the filter bar wraps
+        // (640–1279px) or when Clear Filters appears; ask FullCalendar to
+        // remeasure instead of computing cell heights here. Only the
+        // command surface is observed — watching #calendar-container would
+        // loop because updateSize() resizes it.
+        this._commandSurfaceResizeObserver?.disconnect();
+        this._commandSurfaceResizeObserver =
+            createCommandSurfaceUpdateObserver(
+                this.$el?.querySelector("#calendar-command-surface"),
+                () => {
+                    if (!this._destroyed) {
+                        this.calendar?.updateSize();
+                    }
+                },
+            );
     },
     /**
      * Show isLoading only when still processing after LOADING_DELAY_MS has elapsed

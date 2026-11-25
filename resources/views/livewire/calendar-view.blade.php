@@ -1,28 +1,40 @@
 <div>
     <div
         id="calendar-view-shell"
-        class="flex flex-col rounded-xl border border-zinc-200 bg-white/90 p-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 sm:h-[calc(100dvh-80px)] sm:min-h-0 sm:p-4 lg:h-[calc(100dvh-88px)]"
+        class="flex flex-col text-zinc-900 dark:text-zinc-100 max-sm:rounded-xl max-sm:border max-sm:border-zinc-200 max-sm:bg-white/90 max-sm:p-2 max-sm:shadow-sm max-sm:dark:border-zinc-700 max-sm:dark:bg-zinc-800/90 sm:h-[calc(100dvh-80px)] sm:min-h-0 lg:h-[calc(100dvh-88px)]"
         x-data="taskCalendar($wire)"
     >
 
-        {{-- Command bar: navigation, period picker, view toggle, filters --}}
-        <x-calendar.toolbar />
-
-        {{-- Desktop and tablet filters remain visible below the command bar. --}}
+        {{-- Toolbar and the always-visible filter bar share one bordered
+             surface from 640px up; the inner bars drop their own frames.
+             Below 640px the wrapper is display:contents so the toolbar keeps
+             its mobile card and the filter bar stays hidden behind the
+             Filters popover. --}}
         <div
-            x-data="{
-                get hasFilter() {
-                    return Boolean($wire.filters.priority || $wire.filters.taskStatus)
-                }
-            }"
-            data-calendar-filter-bar
-            class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-3 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 max-sm:hidden sm:mt-2 sm:py-[5px]"
+            id="calendar-command-surface"
+            class="max-sm:contents sm:rounded-lg sm:border sm:border-zinc-200 sm:bg-white/90 sm:shadow-sm sm:dark:border-zinc-700 sm:dark:bg-zinc-800/90"
         >
-            <div class="flex min-w-[22rem] flex-1">
-                <x-calendar.filters />
-            </div>
-            <div class="min-w-[20rem] flex-[1_1_20rem] border-t border-zinc-200 pt-2 dark:border-zinc-700 sm:border-l sm:border-t-0 sm:pt-0 sm:ps-3">
-                <x-calendar.legend />
+            {{-- Command bar: navigation, period picker, view toggle, filters --}}
+            <x-calendar.toolbar />
+
+            {{-- Desktop and tablet filters remain visible below the command bar. --}}
+            <div
+                x-data="{
+                    get hasFilter() {
+                        return Boolean($wire.filters.priority || $wire.filters.taskStatus)
+                    }
+                }"
+                data-calendar-filter-bar
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-zinc-900 dark:text-zinc-100 max-sm:hidden sm:border-t sm:border-zinc-200 sm:dark:border-zinc-700"
+            >
+                <div class="flex min-w-0 flex-[1_1_26rem] flex-wrap items-center gap-2">
+                    <x-calendar.filters />
+                </div>
+                {{-- The legend shares the filter row from 1280px up and wraps
+                     to its own row below that; it stays visible from 640px. --}}
+                <div class="w-full border-t border-zinc-200 pt-1.5 dark:border-zinc-700 xl:w-auto xl:flex-[1_1_20rem] xl:border-t-0 xl:border-l xl:pt-0 xl:ps-3">
+                    <x-calendar.legend />
+                </div>
             </div>
         </div>
 
@@ -30,14 +42,14 @@
         <div
             id="calendar-container"
             wire:ignore
-            class="relative mt-3 min-h-0 flex-1 sm:mt-1.5"
+            class="relative mt-3 min-h-0 flex-1 sm:mt-2 sm:rounded-lg sm:border sm:border-zinc-200 sm:dark:border-zinc-700"
         >
 
             <x-calendar.loading-spinner />
 
             <div
                 id="task-calendar"
-                class="rounded-xl bg-white text-zinc-900 dark:bg-zinc-900/90 dark:text-zinc-100"
+                class="rounded-xl bg-white text-zinc-900 sm:rounded-lg dark:bg-zinc-900/90 dark:text-zinc-100"
             ></div>
         </div>
 

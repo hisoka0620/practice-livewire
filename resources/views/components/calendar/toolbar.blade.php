@@ -25,7 +25,7 @@
      The mobile filter popover stays a bottom sheet below 640px. --}}
 <div
     id="calendar-controls"
-    class="relative grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 md:gap-x-3 md:gap-y-2"
+    class="relative grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:shadow-none sm:dark:bg-transparent md:gap-x-3 md:gap-y-2"
 >
     {{-- Period navigation. ≤ 639px the wrapper dissolves (display:contents)
          so prev/next flank the title on row 1 and Today moves to row 2; from

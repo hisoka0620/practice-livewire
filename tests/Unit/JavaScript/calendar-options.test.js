@@ -45,12 +45,14 @@ test("caps the mobile dot view at three dot rows", () => {
     assert.equal(MOBILE_DOT_MAX_EVENTS, 3);
 });
 
-test("uses auto calendar height only on narrow or short screens", () => {
-    assert.equal(getCalendarHeight(390, 844), "auto");
-    assert.equal(getCalendarHeight(639, 768), "auto");
-    assert.equal(getCalendarHeight(640, 640), "auto");
-    assert.equal(getCalendarHeight(640, 641), "100%");
-    assert.equal(getCalendarHeight(1024, 768), "100%");
+test("uses auto calendar height only on mobile widths", () => {
+    assert.equal(getCalendarHeight(390), "auto");
+    assert.equal(getCalendarHeight(639), "auto");
+    // Tablet and desktop always stretch the grid over the sized container so
+    // all six week rows share one height, at every viewport height.
+    assert.equal(getCalendarHeight(640), "100%");
+    assert.equal(getCalendarHeight(1024), "100%");
+    assert.equal(getCalendarHeight(1200), "100%");
 });
 
 test("uses narrow weekday labels at widths up to 375px", () => {
@@ -222,7 +224,9 @@ test("uses the shared screen rule for initial calendar options", () => {
     }
 
     assert.equal(options.dayMaxEvents, true);
-    assert.equal(options.height, "auto");
+    // A short desktop viewport no longer falls back to content height: the
+    // CSS max-height tiers own density, so the rows stay equal.
+    assert.equal(options.height, "100%");
     assert.equal(options.firstDay, 0);
     assert.deepEqual(options.dayHeaderFormat, { weekday: "short" });
 });

@@ -50,20 +50,56 @@
 
 #calendar-container {
     /* Measured at 1440x800: viewport 800 - page header 56 - main top
-       inset 32 - shell border/padding 34 - toolbar 56 - 8px + 6px gaps
-       - filter bar 44 - weekday header 29 = 535px. After FullCalendar's
-       measured 2px scrollgrid inset and 5px row overhead, 88px remains
-       for each of the six day rows. */
+       inset 32 - command surface (toolbar + filter row) - 8px gap
+       - weekday header 29 = the six equal week rows. The default density
+       keeps the 88px month cell floor; the max-height tiers below trade
+       cell height and type size for short viewports (CSS only, no JS
+       branching). */
     --calendar-month-cell-min-height: 88px;
+    --calendar-weekday-height: 29px;
+    --calendar-command-padding-y: 8px;
+    --calendar-filter-padding-y: 6px;
+    --calendar-grid-gap: 8px;
 }
 
 @media (min-width: 640px) {
     #calendar-container {
-        min-height: calc(6 * var(--calendar-month-cell-min-height) + 29px);
+        margin-top: var(--calendar-grid-gap);
+        /* 12px covers FullCalendar's scrollgrid inset, the table row
+           overhead, and the 1px surface border; without it the scroller
+           overflows by ~4px at the 48px floor and creates the inner
+           scrollbar §4.7 forbids. */
+        min-height: calc(
+            6 * var(--calendar-month-cell-min-height) +
+                var(--calendar-weekday-height) + 12px
+        );
     }
 
+    /* The command surface owns the border; the two bars inside it only
+       separate with a horizontal rule, so their vertical padding is the
+       knob the height tiers shrink. */
+    #calendar-controls {
+        padding-block: var(--calendar-command-padding-y);
+    }
+
+    #calendar-view-shell [data-calendar-filter-bar] {
+        padding-block: var(--calendar-filter-padding-y);
+    }
+
+    /* Rows are stretched by FullCalendar's expandRows over the sized
+       container. Content must never grow a row: the day frame is a column
+       that clips at the row boundary, so dense days fold into "+N more"
+       instead of making their week taller than the others. */
     #task-calendar .fc-daygrid-day-frame {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
         min-height: var(--calendar-month-cell-min-height);
+        overflow: hidden;
+    }
+
+    #task-calendar .fc-daygrid-day-events {
+        min-height: 0;
     }
 }
 
@@ -209,14 +245,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-}
-
-/* Short screens size the grid from its content minimum and let the page scroll. */
-@media (max-height: 640px) {
-    #calendar-container {
-        /* Short screens use content height and let the page scroll. */
-        height: auto;
     }
 }
 

@@ -33,3 +33,52 @@ export function attachCalendarOverlay(calendarEl, overlayEl) {
         harnessEl.appendChild(overlayEl);
     }
 }
+
+/**
+ * Triggers FullCalendar's own `updateSize()` when the command surface
+ * (toolbar + filter bar) changes height — for example when the filter bar
+ * wraps, or when the Clear Filters button appears. It never measures the
+ * calendar itself and only observes the command surface: watching the
+ * calendar container would create a feedback loop, because updateSize()
+ * changes the container's height and would re-trigger the observer.
+ * Bursts of notifications are coalesced into one requestAnimationFrame.
+ *
+ * @param {Element | null | undefined} commandSurfaceEl
+ * @param {() => void} onResize
+ * @returns {{ disconnect: () => void } | null}
+ */
+export function createCommandSurfaceUpdateObserver(
+    commandSurfaceEl,
+    onResize,
+) {
+    if (!commandSurfaceEl || typeof ResizeObserver !== "function") return null;
+
+    const schedule =
+        typeof globalThis.requestAnimationFrame === "function"
+            ? globalThis.requestAnimationFrame.bind(globalThis)
+            : (callback) => callback();
+    let frame = null;
+
+    const observer = new ResizeObserver(() => {
+        if (frame !== null) return;
+        frame = schedule(() => {
+            frame = null;
+            onResize();
+        });
+    });
+    observer.observe(commandSurfaceEl);
+
+    return {
+        disconnect() {
+            if (
+                frame !== null &&
+                typeof globalThis.cancelAnimationFrame === "function"
+            ) {
+                globalThis.cancelAnimationFrame(frame);
+            }
+            frame = null;
+            observer.disconnect();
+        },
+    };
+}
+

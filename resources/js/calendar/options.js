@@ -22,7 +22,6 @@ export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
 // three dot rows + the "+N more" row. Keep in sync with the dot styles in
 // calendar.css (@media (max-width: 639px)) and the mobile daily task list.
 export const MOBILE_DOT_MAX_EVENTS = 3;
-const SHORT_SCREEN_MAX_HEIGHT = 640;
 // Touch-drag activation delay. Cards stay editable on phones (long-press a
 // month chip to reschedule), but FullCalendar's short default captures
 // plain scroll gestures that begin on a chip as event drags mid-scroll. A
@@ -32,18 +31,16 @@ const TOUCH_LONG_PRESS_DELAY_MS = 400;
 
 export function getCalendarHeight(
     width = globalThis.window?.innerWidth ?? 1024,
-    height = globalThis.window?.innerHeight ?? 768,
 ) {
-    // "100%" stretches the grid to the fixed-height container (desktop), but it
-    // needs a sized ancestor: the mobile and short-screen containers are
-    // height: auto (calendar.css) so the calendar must size itself there.
-    // "auto" also keeps month view week rows content-driven and uniform —
-    // stretching a fixed container redistributes row heights around content
-    // rows, which is exactly the uneven look (76-104px spread at 390px) this
-    // branch avoids.
-    return width <= MOBILE_CALENDAR_MAX_WIDTH || height <= SHORT_SCREEN_MAX_HEIGHT
-        ? "auto"
-        : "100%";
+    // "100%" stretches the grid to the sized container (desktop and tablet),
+    // so FullCalendar's fit-based fold and expandRows divide the available
+    // height into six equal week rows at any viewport height.
+    // "auto" remains mobile-only: the ≤639px container is height: auto
+    // (calendar.css) and sizes itself from the dot rows, so a percentage
+    // height would have no sized ancestor there. Desktop density at short
+    // heights is a CSS concern (max-height media queries in calendar.css),
+    // never a JS height branch.
+    return width <= MOBILE_CALENDAR_MAX_WIDTH ? "auto" : "100%";
 }
 
 export function getDayMaxEvents(
