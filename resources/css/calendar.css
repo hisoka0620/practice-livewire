@@ -60,6 +60,7 @@
     --calendar-command-padding-y: 8px;
     --calendar-filter-padding-y: 6px;
     --calendar-grid-gap: 8px;
+    --calendar-month-date-row-height: 32px;
 }
 
 @media (min-width: 640px) {
@@ -100,6 +101,7 @@
 
     #task-calendar .fc-daygrid-day-events {
         min-height: 0;
+        top: var(--calendar-month-date-row-height);
     }
 }
 
@@ -260,6 +262,7 @@
         --calendar-command-padding-y: 4px;
         --calendar-filter-padding-y: 4px;
         --calendar-grid-gap: 6px;
+        --calendar-month-date-row-height: 19px;
     }
 
     #task-calendar .fc-col-header-cell-cushion {
@@ -289,6 +292,7 @@
         --calendar-command-padding-y: 2px;
         --calendar-filter-padding-y: 2px;
         --calendar-grid-gap: 4px;
+        --calendar-month-date-row-height: 15px;
     }
 
     #task-calendar .fc-col-header-cell-cushion {

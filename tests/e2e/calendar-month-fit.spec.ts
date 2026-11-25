@@ -24,6 +24,24 @@ const FIT_VIEWPORTS = [
     { width: 768, height: 1024 },
 ] as const;
 
+const DATE_EVENT_OVERLAP_VIEWPORTS = [
+    { width: 640, height: 400 },
+    { width: 640, height: 600 },
+    { width: 640, height: 800 },
+    { width: 900, height: 400 },
+    { width: 900, height: 600 },
+    { width: 900, height: 800 },
+    { width: 901, height: 400 },
+    { width: 901, height: 600 },
+    { width: 901, height: 800 },
+    { width: 1024, height: 400 },
+    { width: 1024, height: 600 },
+    { width: 1024, height: 800 },
+    { width: 1440, height: 400 },
+    { width: 1440, height: 600 },
+    { width: 1440, height: 800 },
+] as const;
+
 // 8 events on one day force the fit-based fold to render "+N more" at every
 // tier, including the tall 88px cells.
 const TASKS: SeedTask[] = [
@@ -37,6 +55,46 @@ const TASKS: SeedTask[] = [
     { title: "Fit task H", deadline: "2026-10-06T15:00:00-07:00" },
     { title: "Fit task I", deadline: "2026-10-13T09:00:00-07:00" },
 ];
+
+async function findDateEventOverlaps(page: Page) {
+    return page.evaluate(() =>
+        Array.from(
+            document.querySelectorAll("#task-calendar .fc-daygrid-day"),
+        ).flatMap((cell) => {
+            const dateNumber = cell.querySelector(".fc-daygrid-day-number");
+            if (!dateNumber) return [];
+
+            const numberRect = dateNumber.getBoundingClientRect();
+            return Array.from(
+                cell.querySelectorAll(".fc-daygrid-event"),
+            ).flatMap((event) => {
+                const eventRect = event.getBoundingClientRect();
+                if (
+                    numberRect.left >= eventRect.right ||
+                    numberRect.right <= eventRect.left ||
+                    numberRect.top >= eventRect.bottom ||
+                    numberRect.bottom <= eventRect.top
+                ) {
+                    return [];
+                }
+
+                return [
+                    {
+                        date: cell.getAttribute("data-date"),
+                        number: {
+                            top: numberRect.top,
+                            bottom: numberRect.bottom,
+                        },
+                        event: {
+                            top: eventRect.top,
+                            bottom: eventRect.bottom,
+                        },
+                    },
+                ];
+            });
+        }),
+    );
+}
 
 type MonthMetrics = {
     viewportWidth: number;
@@ -185,6 +243,35 @@ test("fits the month grid at the guaranteed viewports", async ({ page }) => {
         await page.screenshot({
             path: `test-results/calendar-month-fit-${viewport.width}x${viewport.height}.png`,
         });
+    }
+});
+
+test("keeps month events below date numbers across desktop and tablet sizes", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(page, TASKS);
+
+    for (const viewport of DATE_EVENT_OVERLAP_VIEWPORTS) {
+        await page.setViewportSize(viewport);
+        await expect(
+            page.locator("#task-calendar .fc-daygrid"),
+        ).toBeVisible();
+        await page.waitForTimeout(150);
+
+        const overlaps = await findDateEventOverlaps(page);
+        expect(
+            overlaps,
+            `date number/event overlap at ${viewport.width}x${viewport.height}`,
+        ).toEqual([]);
+        await expect(
+            page.locator(
+                '#task-calendar .fc-daygrid-day[data-date="2026-10-06"] .fc-daygrid-more-link',
+            ),
+            `+N more at ${viewport.width}x${viewport.height}`,
+        ).toBeVisible();
     }
 });
 
