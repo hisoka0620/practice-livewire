@@ -49,7 +49,6 @@ rules live in the root `AGENTS.md`.
   `npm run test:e2e -- tests/e2e/<spec>.spec.ts`.
 - Playwright runs on port **8017** with `database/e2e.sqlite`. Never use
   `database.sqlite` or the dev MySQL database for E2E.
-- Run E2E only with explicit user approval in this project.
 - The connection uses WAL mode and a 5-second busy timeout. Keep
   `DB_JOURNAL_MODE` and `DB_BUSY_TIMEOUT` in sync between
   `playwright.config.ts` and `tests/e2e/global-setup.ts`.
