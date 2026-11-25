@@ -50,7 +50,7 @@
 
 #calendar-container {
     /* Measured at 1440x800: viewport 800 - page header 56 - main top
-       inset 32 - command surface (toolbar + filter row) - 8px gap
+       inset 16 - command surface (toolbar + filter row) - 8px gap
        - weekday header 29 = the six equal week rows. The default density
        keeps the 88px month cell floor; the max-height tiers below trade
        cell height and type size for short viewports (CSS only, no JS

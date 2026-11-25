@@ -1,7 +1,7 @@
 <div>
     <div
         id="calendar-view-shell"
-        class="flex flex-col text-zinc-900 dark:text-zinc-100 max-sm:rounded-xl max-sm:border max-sm:border-zinc-200 max-sm:bg-white/90 max-sm:p-2 max-sm:shadow-sm max-sm:dark:border-zinc-700 max-sm:dark:bg-zinc-800/90 sm:h-[calc(100dvh-80px)] sm:min-h-0 lg:h-[calc(100dvh-88px)]"
+        class="flex flex-col text-zinc-900 dark:text-zinc-100 max-sm:rounded-xl max-sm:border max-sm:border-zinc-200 max-sm:bg-white/90 max-sm:p-2 max-sm:shadow-sm max-sm:dark:border-zinc-700 max-sm:dark:bg-zinc-800/90 sm:h-[calc(100dvh-72px)] sm:min-h-0"
         x-data="taskCalendar($wire)"
     >
 

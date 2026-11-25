@@ -4,7 +4,7 @@ import { signInAndOpenCalendar } from "./support/calendar";
 // Visual baselines of the month calendar at common mobile widths.
 // Regenerate after intentional UI changes with:
 //   npm run test:e2e -- tests/e2e/calendar-screenshots.spec.ts --update-snapshots
-const widths = [390, 480, 640] as const;
+const widths = [320, 390, 480, 640] as const;
 
 async function assertStableMonth(page: Page, prefix: string): Promise<void> {
     // Pin the browser clock so the calendar always renders the same month.
