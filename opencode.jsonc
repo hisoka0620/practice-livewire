@@ -52,31 +52,40 @@
     { "action": "read", "resource": "*auth.json", "effect": "deny" },
     { "action": "read", "resource": "*.sqlite", "effect": "deny" },
 
-    // Shell: ask by default, allow safe routine commands (last match wins).
-    { "action": "shell", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "git status *", "effect": "allow" },
-    { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git log *", "effect": "allow" },
-    { "action": "shell", "resource": "composer test *", "effect": "allow" },
-    { "action": "shell", "resource": "./vendor/bin/pest *", "effect": "allow" },
-    { "action": "shell", "resource": "vendor/bin/pint *", "effect": "allow" },
-    { "action": "shell", "resource": "npm run build *", "effect": "allow" },
-    { "action": "shell", "resource": "npm run test:unit:calendar *", "effect": "allow" },
-    { "action": "shell", "resource": "node -v*", "effect": "allow" },
-    { "action": "shell", "resource": "php artisan serve *", "effect": "allow" },
-
-    // Git staging/inspection/commit: needed for the per-unit commit workflow.
-    { "action": "shell", "resource": "git add *", "effect": "allow" },
-    { "action": "shell", "resource": "git commit *", "effect": "allow" },
-    { "action": "shell", "resource": "git show *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch *", "effect": "allow" },
+    // Shell: allow by default; only dangerous / heavy / network operations ask.
+    // Last match wins, so the ask/deny entries below override the catch-all allow.
+    { "action": "shell", "resource": "*", "effect": "allow" },
 
     // Destructive / heavy operations require explicit approval (per AGENTS.md).
-    { "action": "shell", "resource": "php artisan migrate:fresh *", "effect": "ask" },
-    { "action": "shell", "resource": "php artisan migrate:reset *", "effect": "ask" },
-    { "action": "shell", "resource": "php artisan db:wipe *", "effect": "ask" },
-    { "action": "shell", "resource": "git reset --hard *", "effect": "ask" },
+    { "action": "shell", "resource": "php artisan migrate:fresh*", "effect": "ask" },
+    { "action": "shell", "resource": "php artisan migrate:reset*", "effect": "ask" },
+    { "action": "shell", "resource": "php artisan db:wipe*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean *", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
     { "action": "shell", "resource": "npm run test:e2e *", "effect": "ask" },
+
+    // Irreversible file / data loss.
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "git restore *", "effect": "ask" },
+    { "action": "shell", "resource": "git checkout -- *", "effect": "ask" },
+    { "action": "shell", "resource": "git stash drop *", "effect": "ask" },
+    { "action": "shell", "resource": "git stash clear *", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -D *", "effect": "ask" },
+    { "action": "shell", "resource": "php artisan queue:flush *", "effect": "ask" },
+
+    // History rewrite / dependency & schema changes / remote code execution.
+    { "action": "shell", "resource": "composer update *", "effect": "ask" },
+    { "action": "shell", "resource": "php artisan migrate *", "effect": "ask" },
+    { "action": "shell", "resource": "git rebase *", "effect": "ask" },
+    { "action": "shell", "resource": "git commit --amend *", "effect": "ask" },
+    { "action": "shell", "resource": "chmod *", "effect": "ask" },
+    { "action": "shell", "resource": "chown *", "effect": "ask" },
+    { "action": "shell", "resource": "curl * | *sh", "effect": "ask" },
+
+    // Secrets / credentials access always asks.
+    { "action": "shell", "resource": "*auth.json*", "effect": "ask" },
+    { "action": "shell", "resource": "*.env*", "effect": "ask" },
 
     // Stitch: read-only screen reference (per AGENTS.md "Stitch MCP Usage").
     // Allowed: list_projects, get_project, list_screens, get_screen.
