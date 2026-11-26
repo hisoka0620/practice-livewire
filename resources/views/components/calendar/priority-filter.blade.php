@@ -1,4 +1,4 @@
-<div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:min-w-[7.5rem] sm:gap-1.5 lg:min-w-[6.5rem]">
+<div class="flex min-w-[10rem] flex-1 items-center gap-2 sm:min-w-[6rem] sm:gap-1 lg:min-w-[6.5rem]">
     <flux:icon
         name="flag"
         class="size-4 shrink-0 text-zinc-400 sm:size-3.5"

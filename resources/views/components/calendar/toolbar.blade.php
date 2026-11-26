@@ -20,11 +20,10 @@
         flank the title, Today drops to row 2), the Month/Week toggle is
         hidden (mobile is always the month view), and the filter button
         collapses to its icon.
-      - 640px–767px: three rows (row 1 title, row 2 nav + view toggle,
-       row 3 date picker + filter) so 320px fits without unpredictable
-       flex-wrap behaviour. The filter button collapses to its icon.
-     - 768px–1023px: two rows (row 1 title, row 2 navigation, picker, and
-       view toggle).
+      - 640px–1023px: one row — [nav][title][date picker][view toggle].
+       The picker sits next to the title in the flexible column and the
+       toggle aligns to the right edge; smaller controls keep the row
+       within 640px.
      - 1024px+: one row. The month view uses a reference-style layout with
        navigation and title on the left, and the date picker and view toggle
        on the right; the week view keeps its existing centered title.
@@ -37,7 +36,7 @@
          so prev/next flank the title on row 1 and Today moves to row 2; from
          640px up it is the flex nav group of the classic bar. --}}
     <div
-        class="col-start-1 row-start-2 flex shrink-0 items-center gap-1 lg:row-start-1 calendar-wide:row-start-1 max-sm:contents"
+        class="col-start-1 row-start-2 flex shrink-0 items-center gap-1 sm:row-start-1 lg:row-start-1 calendar-wide:row-start-1 max-sm:contents"
     >
         <button
             type="button"
@@ -78,7 +77,7 @@
     <h2
         data-calendar-period
         x-text="periodTitle"
-        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 md:text-xl lg:col-span-1 lg:col-start-3"
+        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 sm:col-span-1 sm:col-start-2 sm:justify-self-start sm:text-left md:text-xl lg:col-start-3 lg:justify-self-center lg:text-center"
     ></h2>
 
     {{-- Month / Week toggle (Week is disabled on mobile by syncResponsiveView;
@@ -86,7 +85,7 @@
     <div
         role="group"
         aria-label="Calendar view"
-        class="col-start-5 row-start-2 flex items-center justify-self-end rounded-md border border-zinc-300 bg-zinc-100 p-0.5 dark:border-zinc-700/70 dark:bg-zinc-900/90 md:col-start-4 lg:row-start-1 calendar-wide:col-start-4 calendar-wide:row-start-1 max-sm:hidden"
+        class="col-start-5 row-start-2 flex items-center justify-self-end rounded-md border border-zinc-300 bg-zinc-100 p-0.5 dark:border-zinc-700/70 dark:bg-zinc-900/90 sm:col-start-4 sm:row-start-1 lg:row-start-1 calendar-wide:col-start-4 calendar-wide:row-start-1 max-sm:hidden"
     >
         <button
             type="button"

@@ -28,14 +28,14 @@
                     }
                 }"
                 data-calendar-filter-bar
-                class="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-zinc-900 dark:text-zinc-100 max-sm:hidden sm:border-t sm:border-zinc-200 sm:dark:border-zinc-700 lg:flex-nowrap lg:px-2.5"
+                class="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-zinc-900 dark:text-zinc-100 max-sm:hidden sm:flex-nowrap sm:border-t sm:border-zinc-200 sm:dark:border-zinc-700 sm:px-2 md:px-2.5"
             >
-                <div class="flex min-w-0 flex-[1_1_26rem] flex-wrap items-center gap-2 lg:flex-[1_1_auto] lg:flex-nowrap">
+                <div class="flex min-w-0 flex-[1_1_26rem] flex-wrap items-center gap-2 sm:flex-[1_1_auto] sm:flex-nowrap sm:gap-1.5">
                     <x-calendar.filters />
                 </div>
-                {{-- The legend shares the filter row from 1024px up and wraps
-                     to its own row on tablets; it stays visible from 640px. --}}
-                <div class="w-full border-t border-zinc-200 pt-1.5 dark:border-zinc-700 lg:w-auto lg:flex-none lg:border-t-0 lg:border-l lg:pt-0 lg:ps-3">
+                {{-- The filters and the legend share one row from 640px;
+                     below that the filter bar is hidden behind the popover. --}}
+                <div class="w-full border-t border-zinc-200 pt-1.5 dark:border-zinc-700 sm:min-w-0 sm:w-auto sm:max-w-[17.5rem] sm:flex-none sm:border-t-0 sm:border-l sm:pt-0 sm:ps-2 md:max-w-none md:ps-2.5">
                     <x-calendar.legend />
                 </div>
             </div>

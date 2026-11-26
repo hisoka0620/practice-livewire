@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-2.5 text-zinc-900 dark:text-zinc-100 sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap">
+<div class="flex flex-col gap-2.5 text-zinc-900 dark:text-zinc-100 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-1.5">
 
     {{-- Priority filter --}}
     <x-calendar.priority-filter />
