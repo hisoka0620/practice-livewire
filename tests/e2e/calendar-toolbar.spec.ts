@@ -260,13 +260,35 @@ test("keeps calendar controls usable across viewport widths", async ({
                     Number.parseFloat(filterBarStyle.borderTopWidth) === 1 &&
                     filterBarStyle.backgroundColor !== "rgba(0, 0, 0, 0)" &&
                     Number.parseFloat(filterBarStyle.borderTopLeftRadius) > 0,
-                // Filters and legend share one row from 1024px; tablets keep
-                // the legend on its own row. The legend itself is one line
-                // wherever it is visible (Priority and Status side by side).
+                // Filters and legend share one row from 640px. The legend
+                // itself keeps Priority and Status side by side.
                 filterBarRows: visibleRows([...filterBar.children]),
                 legendRows: legendRoot
                     ? visibleRows([...legendRoot.children])
                     : 0,
+                toolbarOverflows:
+                    controls.scrollWidth > controls.clientWidth + 1,
+                filterBarOverflows:
+                    filterBar.scrollWidth > filterBar.clientWidth + 1,
+                oneRowOrderIsPreserved: (() => {
+                    const rowElements = [
+                        leftControls[0].parentElement,
+                        title,
+                        leftControls[3],
+                        rightControls[0].parentElement,
+                    ];
+                    return (
+                        rowElements.every(
+                            (element) => element.getClientRects().length > 0,
+                        ) &&
+                        rowElements.every(
+                            (element, index) =>
+                                index === 0 ||
+                                bounds(rowElements[index - 1]).right <=
+                                    bounds(element).left + 1,
+                        )
+                    );
+                })(),
                 monthDateRowIsRightAligned: Boolean(
                     dateNumber &&
                         getComputedStyle(
@@ -366,25 +388,42 @@ test("keeps calendar controls usable across viewport widths", async ({
             ).toBeHidden();
             expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(1);
             expect(toolbar.legendRows, `legend rows at ${width}px`).toBe(1);
-        } else if (width >= 768) {
-            expect(toolbar.navGridRow).toBe("2");
-            expect(toolbar.toggleGridRow).toBe("2");
-            expect(toolbar.pickerGridRow).toBe("2");
+        } else if (width >= 640) {
+            // Tablets keep the reference one-row command bar followed by a
+            // single row of filters and legend.
+            expect(toolbar.navGridRow).toBe("1");
+            expect(toolbar.toggleGridRow).toBe("1");
+            expect(toolbar.pickerGridRow).toBe("1");
+            expect(
+                toolbar.oneRowOrderIsPreserved,
+                `toolbar order at ${width}px`,
+            ).toBe(true);
+            expect(toolbar.monthTitleFollowsNavigation).toBe(true);
+            expect(toolbar.monthControlsAreRightAligned).toBe(true);
+            expect(toolbar.toolbarOverflows, `toolbar overflow at ${width}px`).toBe(
+                false,
+            );
+            expect(
+                toolbar.filterBarOverflows,
+                `filter bar overflow at ${width}px`,
+            ).toBe(false);
             expect(
                 page.locator("[data-calendar-filter-bar]"),
             ).toBeVisible();
             expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeHidden();
-            expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(2);
+            expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(1);
             expect(toolbar.legendRows, `legend rows at ${width}px`).toBe(1);
-            expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
-                Math.min(...toolbar.controlHeights) + 1,
-            );
             expect(new Set(toolbar.actionFontSizes).size).toBe(1);
             expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
                 parseFloat(toolbar.actionFontSizes[0]),
             );
+            if (width >= 768) {
+                expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
+                    Math.min(...toolbar.controlHeights) + 1,
+                );
+            }
         } else if (width <= 639) {
             // Mobile two-row bar: the nav wrapper dissolves with
             // display:contents, so its buttons own their grid slots and the
@@ -409,20 +448,6 @@ test("keeps calendar controls usable across viewport widths", async ({
             // The title sits between the prev/next flanks on row 1
             expect(toolbar.titleFlanked).toBe(true);
             expect(toolbar.titleCenteredBetweenFlanks).toBe(true);
-        } else {
-            // 640–767px keeps the classic three-row command bar; filters
-            // move into the always-visible bar below it.
-            expect(toolbar.navGridRow).toBe("2");
-            expect(toolbar.toggleGridRow).toBe("2");
-            expect(toolbar.pickerGridRow).toBe("3");
-            expect(
-                page.locator("[data-calendar-filter-bar]"),
-            ).toBeVisible();
-            expect(
-                page.locator("[data-calendar-filter-toggle]"),
-            ).toBeHidden();
-            expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(2);
-            expect(toolbar.legendRows, `legend rows at ${width}px`).toBe(1);
         }
     }
 });
@@ -625,11 +650,13 @@ test("fits the month at 900px, 800px, and 600px", async ({ page }) => {
     }
 });
 
-test("resizes the month grid when the filter bar wraps", async ({ page }) => {
+test("resizes the month grid when the command surface height changes", async ({
+    page,
+}) => {
     await page.clock.install({
         time: new Date("2026-08-01T12:00:00-07:00"),
     });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 768, height: 900 });
     await signInAndOpenCalendar(page);
 
     const measure = () =>
@@ -645,13 +672,19 @@ test("resizes the month grid when the filter bar wraps", async ({ page }) => {
                 .getBoundingClientRect().height,
         }));
 
-    const wide = await measure();
-    await page.setViewportSize({ width: 768, height: 900 });
+    const before = await measure();
+    // Tablets now keep the filter bar on one row, so grow its minimum height
+    // to simulate a command-surface height change without a viewport resize.
+    await page
+        .locator("[data-calendar-filter-bar]")
+        .evaluate((element) => {
+            element.style.minHeight = "60px";
+        });
     await expect(async () => {
-        const wrapped = await measure();
-        expect(wrapped.filterHeight).toBeGreaterThan(wide.filterHeight);
+        const after = await measure();
+        expect(after.filterHeight).toBeGreaterThan(before.filterHeight);
         expect(
-            Math.abs(wrapped.gridHeight - wrapped.containerHeight),
+            Math.abs(after.gridHeight - after.containerHeight),
         ).toBeLessThanOrEqual(1);
     }).toPass();
 });
