@@ -245,22 +245,26 @@ test("keeps calendar controls usable across viewport widths", async ({
                     Number.parseFloat(filterBarStyle.borderTopWidth) === 1 &&
                     filterBarStyle.backgroundColor !== "rgba(0, 0, 0, 0)" &&
                     Number.parseFloat(filterBarStyle.borderTopLeftRadius) > 0,
-                monthDateRowIsLeftAligned: Boolean(
+                monthDateRowIsRightAligned: Boolean(
                     dateNumber &&
                         getComputedStyle(
                             dateNumber.closest(".fc-daygrid-day-top"),
-                        ).flexDirection === "row",
+                        ).flexDirection === "row-reverse",
                 ),
                 monthWeekdaysAreUppercase:
                     monthView !== null &&
                     getComputedStyle(
                         monthView.querySelector(".fc-col-header-cell-cushion"),
                     ).textTransform === "uppercase",
-                monthDateIsOnLeft:
+                monthDateIsOnRight:
                     dateBounds !== undefined &&
                     dateCellBounds !== undefined &&
-                    dateBounds.left - dateCellBounds.left <
+                    dateBounds.left - dateCellBounds.left >
                         dateCellBounds.width / 2,
+                monthDateRightInset:
+                    dateBounds !== undefined && dateCellBounds !== undefined
+                        ? dateCellBounds.right - dateBounds.right
+                        : Number.POSITIVE_INFINITY,
                 titleCenteredBetweenFlanks:
                     middleColumnBounds !== null &&
                     Math.abs(
@@ -309,9 +313,10 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(toolbar.monthTitleFollowsNavigation).toBe(true);
             expect(toolbar.monthControlsAreRightAligned).toBe(true);
             expect(toolbar.filterBarHasOwnSurface).toBe(true);
-            expect(toolbar.monthDateRowIsLeftAligned).toBe(true);
+            expect(toolbar.monthDateRowIsRightAligned).toBe(true);
             expect(toolbar.monthWeekdaysAreUppercase).toBe(true);
-            expect(toolbar.monthDateIsOnLeft).toBe(true);
+            expect(toolbar.monthDateIsOnRight).toBe(true);
+            expect(toolbar.monthDateRightInset).toBeLessThanOrEqual(16);
         } else if (width >= 640) {
             expect(toolbar.gridColumnCount).toBe(5);
         }
@@ -323,8 +328,13 @@ test("keeps calendar controls usable across viewport widths", async ({
                 Math.min(...toolbar.controlHeights) + 1,
             );
             expect(new Set(toolbar.actionFontSizes).size).toBe(1);
-            expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThan(
-                parseFloat(toolbar.actionFontSizes[0]),
+            expect(
+                toolbar.actionFontSizes.every(
+                    (fontSize) => parseFloat(fontSize) >= 12,
+                ),
+            ).toBe(true);
+            expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThanOrEqual(
+                18,
             );
             expect(
                 page.locator("[data-calendar-filter-bar]"),

@@ -60,7 +60,16 @@
     --calendar-command-padding-y: 8px;
     --calendar-filter-padding-y: 6px;
     --calendar-grid-gap: 8px;
-    --calendar-month-date-row-height: 32px;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+    #calendar-container {
+        --calendar-month-date-row-height: 32px;
+    }
+
+    #task-calendar .fc-daygrid-day-events {
+        top: var(--calendar-month-date-row-height);
+    }
 }
 
 @media (min-width: 640px) {
@@ -101,7 +110,6 @@
 
     #task-calendar .fc-daygrid-day-events {
         min-height: 0;
-        top: var(--calendar-month-date-row-height);
     }
 }
 
@@ -262,7 +270,12 @@
         --calendar-command-padding-y: 4px;
         --calendar-filter-padding-y: 4px;
         --calendar-grid-gap: 6px;
-        --calendar-month-date-row-height: 19px;
+    }
+
+    @media (max-width: 1023px) {
+        #calendar-container {
+            --calendar-month-date-row-height: 19px;
+        }
     }
 
     #task-calendar .fc-col-header-cell-cushion {
@@ -292,7 +305,12 @@
         --calendar-command-padding-y: 2px;
         --calendar-filter-padding-y: 2px;
         --calendar-grid-gap: 4px;
-        --calendar-month-date-row-height: 15px;
+    }
+
+    @media (max-width: 1023px) {
+        #calendar-container {
+            --calendar-month-date-row-height: 15px;
+        }
     }
 
     #task-calendar .fc-col-header-cell-cushion {
@@ -332,6 +350,11 @@
 }
 
 @media (min-width: 1024px) {
+    /* Keep FullCalendar's balanced event layer after the date header. */
+    #task-calendar .fc-daygrid-day-frame {
+        display: block;
+    }
+
     #calendar-view-shell.calendar-month-desktop #calendar-command-surface {
         display: grid;
         gap: 0.5rem;
@@ -399,7 +422,7 @@
     }
 
     #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
-        flex-direction: row;
+        flex-direction: row-reverse;
     }
 
     #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-number {
@@ -416,12 +439,6 @@
         }
     }
 
-    @media (max-height: 649px) {
-        #calendar-view-shell.calendar-month-desktop #calendar-container {
-            /* Keep events below the padded, left-aligned date number. */
-            --calendar-month-date-row-height: 24px;
-        }
-    }
 }
 
 

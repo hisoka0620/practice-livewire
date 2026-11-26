@@ -66,7 +66,9 @@ async function findDateEventOverlaps(page: Page) {
 
             const numberRect = dateNumber.getBoundingClientRect();
             return Array.from(
-                cell.querySelectorAll(".fc-daygrid-event"),
+                cell.querySelectorAll(
+                    ".fc-daygrid-event, .fc-daygrid-more-link",
+                ),
             ).flatMap((event) => {
                 const eventRect = event.getBoundingClientRect();
                 if (
@@ -86,6 +88,10 @@ async function findDateEventOverlaps(page: Page) {
                             bottom: numberRect.bottom,
                         },
                         event: {
+                            selector:
+                                event.classList.contains("fc-daygrid-more-link")
+                                    ? "+N more"
+                                    : "event",
                             top: eventRect.top,
                             bottom: eventRect.bottom,
                         },
@@ -391,7 +397,7 @@ test("follows a filter bar height change without a viewport resize", async ({
     expect(after.innerScroll).toBe(false);
 });
 
-test("separates the desktop month command and filter surfaces", async ({
+test("stacks the desktop month toolbar, filters, and calendar in three rows", async ({
     page,
 }) => {
     await page.clock.install({
@@ -399,38 +405,54 @@ test("separates the desktop month command and filter surfaces", async ({
     });
     await page.setViewportSize({ width: 1440, height: 800 });
     await seedAndOpenCalendar(page, TASKS);
-    await page.waitForTimeout(150);
 
-    const frames = await page.evaluate(() => {
-        const surfaces = [
-            "#calendar-view-shell",
-            "#calendar-command-surface",
-            "#calendar-controls",
-            "[data-calendar-filter-bar]",
-            "#calendar-container",
-        ].map((selector) => {
-            const element = document.querySelector(selector);
-            const style = getComputedStyle(element);
-            return {
-                selector,
-                borderTopWidth: Number.parseFloat(style.borderTopWidth),
-                paddingTop: Number.parseFloat(style.paddingTop),
-            };
+    for (const viewport of [
+        { width: 1024, height: 768 },
+        { width: 1440, height: 800 },
+    ]) {
+        await page.setViewportSize(viewport);
+        await page.waitForTimeout(150);
+
+        const frames = await page.evaluate(() => {
+            const surfaces = [
+                "#calendar-view-shell",
+                "#calendar-command-surface",
+                "#calendar-controls",
+                "[data-calendar-filter-bar]",
+                "#calendar-container",
+            ].map((selector) => {
+                const element = document.querySelector(selector);
+                const style = getComputedStyle(element);
+                const bounds = element.getBoundingClientRect();
+                return {
+                    selector,
+                    borderTopWidth: Number.parseFloat(style.borderTopWidth),
+                    paddingTop: Number.parseFloat(style.paddingTop),
+                    top: bounds.top,
+                    bottom: bounds.bottom,
+                };
+            });
+
+            return { surfaces };
         });
 
-        return { surfaces };
-    });
+        const [shell, commandSurface, toolbar, filterBar, container] =
+            frames.surfaces;
 
-    const [shell, commandSurface, toolbar, filterBar, container] =
-        frames.surfaces;
+        // The page-level shell and shared command wrapper are not cards...
+        expect(shell.borderTopWidth).toBe(0);
+        expect(shell.paddingTop).toBe(0);
+        expect(commandSurface.borderTopWidth).toBe(0);
+        // ...the toolbar, filters/legend, and calendar each occupy their own
+        // vertically ordered row and bordered surface.
+        expect(toolbar.borderTopWidth).toBe(1);
+        expect(filterBar.borderTopWidth).toBe(1);
+        expect(container.borderTopWidth).toBe(1);
+        expect(toolbar.bottom).toBeLessThanOrEqual(filterBar.top);
+        expect(filterBar.bottom).toBeLessThanOrEqual(container.top);
 
-    // The page-level shell is no longer a card...
-    expect(shell.borderTopWidth).toBe(0);
-    expect(shell.paddingTop).toBe(0);
-    // ...the month toolbar and filter bar each have their own surface...
-    expect(commandSurface.borderTopWidth).toBe(0);
-    expect(toolbar.borderTopWidth).toBe(1);
-    expect(filterBar.borderTopWidth).toBe(1);
-    // ...and the calendar grid keeps its own bordered surface.
-    expect(container.borderTopWidth).toBe(1);
+        await page.screenshot({
+            path: `test-results/calendar-desktop-month-${viewport.width}x${viewport.height}.png`,
+        });
+    }
 });

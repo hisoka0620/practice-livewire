@@ -272,9 +272,16 @@ including its 104px day-frame minimum and the card frame.
       browser height) the page scrolls while the month grid keeps its
       48px floor and never grows an inner scrollbar.
 - [ ] **H8. Framing** — from 640px up no outer card surrounds the
-      calendar: the toolbar and filter bar share one border, the grid has
-      its own border, and the legend stays visible (same row at 1280px+,
-      second row below 1280px).
+      calendar. At 640–1023px, the toolbar and filter bar share one border;
+      at 1024px+ in month view, the toolbar and filter bar have separate
+      borders. The grid has its own border at both tiers, and the legend
+      stays visible (same row at 1280px+, second row below 1280px).
+- [ ] **H9. Desktop month layout** — at 1024px and 1440px, the toolbar,
+      filter/legend bar, and calendar appear as three ordered rows. Day
+      numbers are at the upper-right of each cell; events start below the
+      date header and dense days fold into FullCalendar's `+N more` link
+      without overlap. E2E screenshots at 1024×768 and 1440×800 cover the
+      rendered layout.
 
 ## I. Week-view drag-to-select creation (≥639px: iPad, landscape phone)
 
