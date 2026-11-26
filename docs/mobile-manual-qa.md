@@ -184,10 +184,13 @@ Filter popover.
       select is focused.
 - [ ] **F5. Always-visible filter bar (640px and wider)** — priority and
       status controls plus the priority/status legend remain visible
-      without opening a popover. From 1280px the legend shares the filter
-      row; below 1280px it wraps to its own row. At 640–768px, when the
-      bar wraps, confirm the month grid resizes to the remaining height
-      and all controls remain usable.
+      without opening a popover. From 1024px the legend shares the filter
+      row, with Priority and Status on one line (their `Priority:` /
+      `Status:` prefixes hide at 1024–1279px to fit); below 1024px it wraps
+      to its own row but stays one line. The compact selects and the
+      icon-only Clear Filters button keep their border and focus ring. At
+      640–768px, when the bar wraps, confirm the month grid resizes to the
+      remaining height and all controls remain usable.
 - [x] **F6. Filters** — changing the priority/status select re-renders
       the calendar, and the Clear Filters button appears only while a
       filter is active.
@@ -275,7 +278,7 @@ including its 104px day-frame minimum and the card frame.
       calendar. At 640–1023px, the toolbar and filter bar share one border;
       at 1024px+ in month view, the toolbar and filter bar have separate
       borders. The grid has its own border at both tiers, and the legend
-      stays visible (same row at 1280px+, second row below 1280px).
+      stays visible (same row at 1024px+, second row below 1024px).
 - [ ] **H9. Desktop month layout** — at 1024px and 1440px, the toolbar,
       filter/legend bar, and calendar appear as three ordered rows. Day
       numbers are at the upper-right of each cell; events start below the
