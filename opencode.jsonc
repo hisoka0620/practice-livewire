@@ -5,6 +5,19 @@
   // Pint runs for .php (built-in detects laravel/pint in composer.json).
   "formatter": true,
 
+  // Keep the active free model's context window explicit for this project.
+  "providers": {
+    "opencode": {
+      "models": {
+        "hy4-flash-free": {
+          "limit": {
+            "context": 1048576,
+          },
+        },
+      },
+    },
+  },
+
   // Skip change detection for generated / binary files.
   "watcher": {
     "ignore": [
