@@ -402,6 +402,15 @@
         box-shadow: var(--shadow-sm);
     }
 
+    /* At the narrowest desktop width the filters and the one-line legend
+       share the row, so reclaim the side padding that the roomier 1440px
+       layout can afford. */
+    @media (max-width: 1279px) {
+        #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
+            padding-inline: 0.625rem;
+        }
+    }
+
     .dark #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
         border-color: var(--color-zinc-700);
         background: var(--color-zinc-800);

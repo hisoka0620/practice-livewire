@@ -7,9 +7,9 @@
      ring tones. The priority swatches resolve from the shared
      `--color-priority-*` theme tokens (resources/css/app.css), matching the
      chip bands and daily-list dots. --}}
-<div class="space-y-2.5 text-xs text-zinc-600 dark:text-zinc-300 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1 sm:space-y-0">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span class="font-medium text-zinc-900 dark:text-zinc-100">Priority:</span>
+<div class="space-y-2.5 text-xs text-zinc-600 dark:text-zinc-300 sm:flex sm:flex-nowrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:space-y-0 sm:whitespace-nowrap">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap sm:gap-x-2">
+        <span class="font-medium text-zinc-900 dark:text-zinc-100 lg:max-xl:hidden">Priority:</span>
         <div class="flex items-center gap-1.5">
             <span class="h-3 w-1 rounded-full bg-priority-high"></span>
             <span class="text-zinc-900 dark:text-zinc-100">High</span>
@@ -24,8 +24,8 @@
         </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span class="font-medium text-zinc-900 dark:text-zinc-100">Status:</span>
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap sm:gap-x-2">
+        <span class="font-medium text-zinc-900 dark:text-zinc-100 lg:max-xl:hidden">Status:</span>
         <div class="flex items-center gap-1.5">
             <span class="h-2.5 w-2.5 rounded-[2px] border border-sky-700 bg-white dark:bg-zinc-800/90"></span>
             <span class="text-zinc-900 dark:text-zinc-100">In Progress</span>
