@@ -149,12 +149,11 @@ uses two rows, and from 1024px it fits one row. The filter bar and its
 legend are always visible from 640px up; only narrower screens use the
 Filter popover.
 
-- [ ] **F1. Tablet command bar (768px–1023px)** — the period title
-      ("October 2026" in month view, the week's range in week view) is on
-      the upper row, fully visible and centered. The lower row keeps
-      previous/next, Today, and date picker on the left, with Month/Week
-      on the right. Controls do not overlap; the date-picker value is
-      fully visible in its compact control, with no extra Flux input frame.
+- [ ] **F1. Tablet command bar (768px–1023px)** — one row in the order
+      previous/next + Today, the period title ("October 2026" in month view,
+      the week's range in week view), the date picker, then Month/Week at
+      the right edge. The title and date-picker value are fully visible;
+      controls do not overlap and the picker has no extra Flux input frame.
 - [ ] **F2. Desktop month layout (1024px and wider)** — navigation and the
       displayed month sit on the left of the command bar; the date picker and
       Month/Week switch sit on the right. The existing filters and legend are
@@ -169,11 +168,11 @@ Filter popover.
       icon-only Filter button. The title shows the displayed period in
       full, wrapping if needed rather than truncating, and Filter's funnel
       icon is still large enough to tap.
-- [x] **F3b. Tablet three-row bar (640–767px)** — the classic layout is
-      retained between the mobile two-row bar and the 768px two-row bar:
-      title on top, prev/next/Today with the view toggle in the second
-      row, date picker + icon-only Filter in the third row. Controls do
-      not overlap at either width edge (640px / 767px).
+- [ ] **F3b. Tablet narrow command bar (640–767px)** — the same one-row
+      order as at 768px fits at both width edges (640px / 767px): compact
+      navigation, title, date picker, and Month/Week. Controls do not
+      overlap, and the filters below stay on one row with the full
+      "All Priorities" / "All Statuses" labels visible.
 - [x] **F4. Filter bottom sheet (below 640px)** — the Filter button opens
       the legend/filters as a bottom sheet pinned to the viewport bottom
       (full width with side margins); it stays inside the viewport at
@@ -183,14 +182,14 @@ Filter popover.
       it. The sheet does not hide behind or above the keyboard when a
       select is focused.
 - [ ] **F5. Always-visible filter bar (640px and wider)** — priority and
-      status controls plus the priority/status legend remain visible
-      without opening a popover. From 1024px the legend shares the filter
-      row, with Priority and Status on one line (their `Priority:` /
-      `Status:` prefixes hide at 1024–1279px to fit); below 1024px it wraps
-      to its own row but stays one line. The compact selects and the
-      icon-only Clear Filters button keep their border and focus ring. At
-      640–768px, when the bar wraps, confirm the month grid resizes to the
-      remaining height and all controls remain usable.
+      status controls plus the priority/status legend share one row
+      without opening a popover. Their `Priority:` / `Status:` prefixes
+      hide at 640–1279px to fit; at 640–767px the legend groups may wrap
+      inside that row (as in the tablet design) while the selects keep
+      their full labels, and from 768px they stay on one line. The compact
+      selects and the icon-only Clear Filters button keep their border and
+      focus ring. Confirm the month grid resizes when the bar height
+      changes and all controls remain usable.
 - [x] **F6. Filters** — changing the priority/status select re-renders
       the calendar, and the Clear Filters button appears only while a
       filter is active.
@@ -278,7 +277,7 @@ including its 104px day-frame minimum and the card frame.
       calendar. At 640–1023px, the toolbar and filter bar share one border;
       at 1024px+ in month view, the toolbar and filter bar have separate
       borders. The grid has its own border at both tiers, and the legend
-      stays visible (same row at 1024px+, second row below 1024px).
+      stays visible on the same row as the filters from 640px.
 - [ ] **H9. Desktop month layout** — at 1024px and 1440px, the toolbar,
       filter/legend bar, and calendar appear as three ordered rows. Day
       numbers are at the upper-right of each cell; events start below the
