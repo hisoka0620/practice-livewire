@@ -155,10 +155,13 @@ Filter popover.
       previous/next, Today, and date picker on the left, with Month/Week
       on the right. Controls do not overlap; the date-picker value is
       fully visible in its compact control, with no extra Flux input frame.
-- [ ] **F2. Desktop command bar (1024px and wider)** — all command
-      controls fit on one row without overlap; the title stays readable
-      between the controls at 1024–1439px and is centered on the whole bar
-      at 1440px and wider.
+- [ ] **F2. Desktop month layout (1024px and wider)** — navigation and the
+      displayed month sit on the left of the command bar; the date picker and
+      Month/Week switch sit on the right. The existing filters and legend are
+      in their own framed row below it. Weekday labels are uppercase and day
+      numbers are left-aligned in the month grid. Controls do not overlap at
+      1024px or 1440px; six equal week rows still fit the viewport. Switch to
+      Week and confirm its existing centered-title layout remains unchanged.
 - [x] **F3. Mobile command bar (below 640px)** — the two-row layout is
       stable at 320px and 390px: row 1 holds previous / the period title /
       next (the title centers inside its middle column between the

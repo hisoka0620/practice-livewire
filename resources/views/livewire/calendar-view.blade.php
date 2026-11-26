@@ -3,13 +3,16 @@
         id="calendar-view-shell"
         class="flex flex-col text-zinc-900 dark:text-zinc-100 max-sm:rounded-xl max-sm:border max-sm:border-zinc-200 max-sm:bg-white/90 max-sm:p-2 max-sm:shadow-sm max-sm:dark:border-zinc-700 max-sm:dark:bg-zinc-800/90 sm:h-[calc(100dvh-56px)] sm:min-h-0"
         x-data="taskCalendar($wire)"
+        :class="{
+            'calendar-month-desktop': activeView === 'dayGridMonth',
+            'calendar-week-desktop': activeView === 'timeGridWeek'
+        }"
     >
 
-        {{-- Toolbar and the always-visible filter bar share one bordered
-             surface from 640px up; the inner bars drop their own frames.
-             Below 640px the wrapper is display:contents so the toolbar keeps
-             its mobile card and the filter bar stays hidden behind the
-             Filters popover. --}}
+        {{-- The toolbar and filter bar share a bordered surface except in
+             desktop month view, where they get separate frames. Below 640px
+             the wrapper is display:contents so the toolbar keeps its mobile
+             card and the filter bar stays hidden behind the Filters popover. --}}
         <div
             id="calendar-command-surface"
             class="max-sm:contents sm:rounded-lg sm:border sm:border-zinc-200 sm:bg-white/90 sm:shadow-sm sm:dark:border-zinc-700 sm:dark:bg-zinc-800/90"

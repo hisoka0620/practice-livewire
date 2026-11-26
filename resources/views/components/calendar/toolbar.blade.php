@@ -5,9 +5,13 @@
      handler keeps the title, the picker, the toggle state, and the event
      fetch in sync.
 
-     The bar is one grid whose column template is shared by every breakpoint:
+     The bar uses one base grid whose column template is shared by every
+     breakpoint:
 
      [nav auto] [picker auto] [title 1fr] [toggle auto] [filter auto]
+
+     At ≥1024px in month view, calendar.css switches to
+     [nav auto] [title 1fr] [picker auto] [toggle auto].
 
      Each breakpoint only re-places the five items:
            - ≤ 639px (mobile): two rows — row 1 prev / title / next, row 2
@@ -21,7 +25,9 @@
        flex-wrap behaviour. The filter button collapses to its icon.
      - 768px–1023px: two rows (row 1 title, row 2 navigation, picker, and
        view toggle).
-     - 1024px+: one row with the title centered in the bar.
+     - 1024px+: one row. The month view uses a reference-style layout with
+       navigation and title on the left, and the date picker and view toggle
+       on the right; the week view keeps its existing centered title.
      The mobile filter popover stays a bottom sheet below 640px. --}}
 <div
     id="calendar-controls"
@@ -66,13 +72,13 @@
     <x-calendar.date-picker />
 
     {{-- Period title — mirrors calendar.view.title ("October 2026" in month
-         view, the week's date range in week view). It spans the full grid so
-         its centered box is exactly centered at every breakpoint; on mobile
-         it sits in the middle column between prev/next instead. --}}
+         view, the week's date range in week view). The default grid centers
+         it; desktop month view places it after navigation, and mobile keeps
+         it between prev/next. --}}
     <h2
         data-calendar-period
         x-text="periodTitle"
-        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 md:text-xl lg:col-span-1 lg:col-start-3 min-[1440px]:col-span-full! min-[1440px]:col-start-1! min-[1440px]:absolute min-[1440px]:left-1/2 min-[1440px]:top-1/2 min-[1440px]:-translate-x-1/2 min-[1440px]:-translate-y-1/2"
+        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 md:text-xl lg:col-span-1 lg:col-start-3"
     ></h2>
 
     {{-- Month / Week toggle (Week is disabled on mobile by syncResponsiveView;

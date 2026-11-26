@@ -331,6 +331,99 @@
     }
 }
 
+@media (min-width: 1024px) {
+    #calendar-view-shell.calendar-month-desktop #calendar-command-surface {
+        display: grid;
+        gap: 0.5rem;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        border: 1px solid var(--color-zinc-200);
+        border-radius: 0.5rem;
+        background: var(--color-white);
+        padding-inline: 1rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .dark #calendar-view-shell.calendar-month-desktop #calendar-controls {
+        border-color: var(--color-zinc-700);
+        background: var(--color-zinc-800);
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls > [data-calendar-period] {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: start;
+        text-align: left;
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls > [data-calendar-date-picker] {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls > [role="group"] {
+        grid-column: 4;
+        grid-row: 1;
+    }
+
+    #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
+        border: 1px solid var(--color-zinc-200);
+        border-radius: 0.5rem;
+        background: var(--color-white);
+        padding: 0.5rem 1rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .dark #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
+        border-color: var(--color-zinc-700);
+        background: var(--color-zinc-800);
+    }
+
+    #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] > div:last-child {
+        border: 0;
+        padding: 0;
+    }
+
+    #task-calendar .fc-dayGridMonth-view {
+        --fc-border-color: var(--cal-grid-border);
+        --fc-page-bg-color: var(--cal-panel-bg);
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
+        text-transform: uppercase;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
+        flex-direction: row;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-number {
+        padding: 0.5rem 0.5rem 0;
+    }
+
+    @media (min-width: 1440px) {
+        #calendar-view-shell.calendar-week-desktop [data-calendar-period] {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            grid-column: 1 / -1;
+            transform: translate(-50%, -50%);
+        }
+    }
+
+    @media (max-height: 649px) {
+        #calendar-view-shell.calendar-month-desktop #calendar-container {
+            /* Keep events below the padded, left-aligned date number. */
+            --calendar-month-date-row-height: 24px;
+        }
+    }
+}
+
 
 /* Adjacent-month dates and all their contents are subdued as one unit. */
 #task-calendar .fc-daygrid-day.fc-day-other .fc-daygrid-day-frame {

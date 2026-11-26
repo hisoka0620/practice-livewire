@@ -391,7 +391,9 @@ test("follows a filter bar height change without a viewport resize", async ({
     expect(after.innerScroll).toBe(false);
 });
 
-test("removes the outer card frame above 640px", async ({ page }) => {
+test("separates the desktop month command and filter surfaces", async ({
+    page,
+}) => {
     await page.clock.install({
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
@@ -400,28 +402,35 @@ test("removes the outer card frame above 640px", async ({ page }) => {
     await page.waitForTimeout(150);
 
     const frames = await page.evaluate(() => {
-        const surfaces = ["#calendar-view-shell", "#calendar-command-surface", "#calendar-container"].map(
-            (selector) => {
-                const element = document.querySelector(selector);
-                const style = getComputedStyle(element);
-                return {
-                    selector,
-                    borderTopWidth: Number.parseFloat(style.borderTopWidth),
-                    paddingTop: Number.parseFloat(style.paddingTop),
-                };
-            },
-        );
+        const surfaces = [
+            "#calendar-view-shell",
+            "#calendar-command-surface",
+            "#calendar-controls",
+            "[data-calendar-filter-bar]",
+            "#calendar-container",
+        ].map((selector) => {
+            const element = document.querySelector(selector);
+            const style = getComputedStyle(element);
+            return {
+                selector,
+                borderTopWidth: Number.parseFloat(style.borderTopWidth),
+                paddingTop: Number.parseFloat(style.paddingTop),
+            };
+        });
 
         return { surfaces };
     });
 
-    const [shell, commandSurface, container] = frames.surfaces;
+    const [shell, commandSurface, toolbar, filterBar, container] =
+        frames.surfaces;
 
     // The page-level shell is no longer a card...
     expect(shell.borderTopWidth).toBe(0);
     expect(shell.paddingTop).toBe(0);
-    // ...the toolbar + filter bar share one border...
-    expect(commandSurface.borderTopWidth).toBe(1);
-    // ...and the grid keeps its own bordered surface.
+    // ...the month toolbar and filter bar each have their own surface...
+    expect(commandSurface.borderTopWidth).toBe(0);
+    expect(toolbar.borderTopWidth).toBe(1);
+    expect(filterBar.borderTopWidth).toBe(1);
+    // ...and the calendar grid keeps its own bordered surface.
     expect(container.borderTopWidth).toBe(1);
 });

@@ -132,6 +132,30 @@ test("keeps calendar controls usable across viewport widths", async ({
             const title = controls.querySelector("[data-calendar-period]");
             const titleBounds = bounds(title);
             const controlsBounds = bounds(controls);
+            const navBounds = bounds(
+                controls.querySelector('[data-calendar-nav="prev"]')
+                    .parentElement,
+            );
+            const pickerBounds = bounds(
+                controls.querySelector("[data-calendar-date-picker]"),
+            );
+            const viewToggleBounds = bounds(
+                controls.querySelector('[data-calendar-view="dayGridMonth"]')
+                    .parentElement,
+            );
+            const filterBar = document.querySelector(
+                "[data-calendar-filter-bar]",
+            );
+            const filterBarStyle = getComputedStyle(filterBar);
+            const monthView = document.querySelector(
+                "#task-calendar .fc-dayGridMonth-view",
+            );
+            const dateNumber = monthView?.querySelector(
+                ".fc-daygrid-day-number",
+            );
+            const dateCell = dateNumber?.closest(".fc-daygrid-day");
+            const dateBounds = dateNumber?.getBoundingClientRect();
+            const dateCellBounds = dateCell?.getBoundingClientRect();
             const filterButton = controls.querySelector(
                 "[data-calendar-filter-toggle]",
             );
@@ -211,6 +235,32 @@ test("keeps calendar controls usable across viewport widths", async ({
                         (titleBounds.left + titleBounds.right) / 2 -
                             (controlsBounds.left + controlsBounds.right) / 2,
                     ) <= 1,
+                monthTitleFollowsNavigation:
+                    titleBounds.left >= navBounds.right - 1 &&
+                    titleBounds.right <= pickerBounds.left + 1,
+                monthControlsAreRightAligned:
+                    pickerBounds.left >= titleBounds.right - 1 &&
+                    viewToggleBounds.left >= pickerBounds.right - 1,
+                filterBarHasOwnSurface:
+                    Number.parseFloat(filterBarStyle.borderTopWidth) === 1 &&
+                    filterBarStyle.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+                    Number.parseFloat(filterBarStyle.borderTopLeftRadius) > 0,
+                monthDateRowIsLeftAligned: Boolean(
+                    dateNumber &&
+                        getComputedStyle(
+                            dateNumber.closest(".fc-daygrid-day-top"),
+                        ).flexDirection === "row",
+                ),
+                monthWeekdaysAreUppercase:
+                    monthView !== null &&
+                    getComputedStyle(
+                        monthView.querySelector(".fc-col-header-cell-cushion"),
+                    ).textTransform === "uppercase",
+                monthDateIsOnLeft:
+                    dateBounds !== undefined &&
+                    dateCellBounds !== undefined &&
+                    dateBounds.left - dateCellBounds.left <
+                        dateCellBounds.width / 2,
                 titleCenteredBetweenFlanks:
                     middleColumnBounds !== null &&
                     Math.abs(
@@ -252,12 +302,16 @@ test("keeps calendar controls usable across viewport widths", async ({
         expect(toolbar.rightOrderIsPreserved).toBe(true);
         expect(toolbar.titleGridRow).toBe("1");
         // The title centers on the full bar only when it spans all five
-        // columns; ≤ 639px it centers inside the middle column between the
-        // prev/next flanks instead (grid columns are shared across rows, so
-        // the middle column's center is not the bar's center there).
-        if (width >= 1440) {
-            expect(toolbar.gridColumnCount).toBe(5);
-            expect(toolbar.titleCentered).toBe(true);
+        // columns in the existing tablet/week layouts; desktop month mode
+        // places it between navigation and the right-aligned controls.
+        if (width >= 1024) {
+            expect(toolbar.gridColumnCount).toBe(4);
+            expect(toolbar.monthTitleFollowsNavigation).toBe(true);
+            expect(toolbar.monthControlsAreRightAligned).toBe(true);
+            expect(toolbar.filterBarHasOwnSurface).toBe(true);
+            expect(toolbar.monthDateRowIsLeftAligned).toBe(true);
+            expect(toolbar.monthWeekdaysAreUppercase).toBe(true);
+            expect(toolbar.monthDateIsOnLeft).toBe(true);
         } else if (width >= 640) {
             expect(toolbar.gridColumnCount).toBe(5);
         }
@@ -333,6 +387,36 @@ test("keeps calendar controls usable across viewport widths", async ({
             ).toBeHidden();
         }
     }
+});
+
+test("keeps the centered desktop toolbar layout in week view", async ({
+    page,
+}) => {
+    await signInAndOpenCalendar(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
+    await expect(
+        page.locator("#task-calendar .fc-timeGridWeek-view"),
+    ).toBeVisible();
+
+    const toolbar = await page.locator("#calendar-controls").evaluate((controls) => {
+        const title = controls.querySelector("[data-calendar-period]");
+        const controlsBounds = controls.getBoundingClientRect();
+        const titleBounds = title.getBoundingClientRect();
+
+        return {
+            gridColumnCount: getComputedStyle(controls)
+                .gridTemplateColumns.split(" ").length,
+            titleCentered:
+                Math.abs(
+                    (titleBounds.left + titleBounds.right) / 2 -
+                        (controlsBounds.left + controlsBounds.right) / 2,
+                ) <= 1,
+        };
+    });
+
+    expect(toolbar.gridColumnCount).toBe(5);
+    expect(toolbar.titleCentered).toBe(true);
 });
 
 test("fits a six-week month on mobile and preserves desktop sizing", async ({
@@ -670,6 +754,9 @@ test("keeps the date picker synchronized across calendar views and jumps", async
                     .querySelector("#calendar-controls")
                     .getBoundingClientRect();
                 const titleStyle = getComputedStyle(title);
+                const navigationBounds = document
+                    .querySelector('[data-calendar-nav="prev"]')
+                    .parentElement.getBoundingClientRect();
 
                 return {
                     titleCentered:
@@ -678,6 +765,8 @@ test("keeps the date picker synchronized across calendar views and jumps", async
                                 (controlsBounds.left + controlsBounds.right) /
                                     2,
                         ) <= 1,
+                    monthTitleFollowsNavigation:
+                        titleBounds.left >= navigationBounds.right - 1,
                     titleFits:
                         title.scrollWidth <= title.clientWidth &&
                         titleStyle.textOverflow !== "ellipsis",
@@ -698,8 +787,9 @@ test("keeps the date picker synchronized across calendar views and jumps", async
 
             if (width >= 1440) {
                 expect(layout.titleCentered, `title center at ${width}px`).toBe(
-                    true,
+                    false,
                 );
+                expect(layout.monthTitleFollowsNavigation).toBe(true);
             }
             expect(
                 layout.titleFits,
