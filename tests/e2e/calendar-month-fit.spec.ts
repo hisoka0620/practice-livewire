@@ -363,19 +363,17 @@ test("follows a filter bar height change without a viewport resize", async ({
     expect(filtered.pageScrolls).toBe(false);
     expect(filtered.innerScroll).toBe(false);
 
-    // Height change with no viewport resize: collapse the legend row (the
-    // ~20px the bar gains/loses when it wraps). Only the command-surface
-    // observer can notice this, and updateSize() must give the freed height
-    // to the week rows.
+    // Height change with no viewport resize: at 1024px the filters and
+    // legend already share one row, so shrinking the bar's vertical padding
+    // stands in for the old wrapped-row height change. Only the command-
+    // surface observer can notice this, and updateSize() must give the freed
+    // height to the week rows.
     const filterHeightBefore = await filterBar.evaluate(
         (element) => element.getBoundingClientRect().height,
     );
-    await filterBar
-        .locator("> div")
-        .last()
-        .evaluate((element) => {
-            element.style.display = "none";
-        });
+    await filterBar.evaluate((element) => {
+        element.style.paddingBlock = "0px";
+    });
     await expect
         .poll(() =>
             filterBar.evaluate(

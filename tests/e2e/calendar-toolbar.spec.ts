@@ -147,6 +147,21 @@ test("keeps calendar controls usable across viewport widths", async ({
                 "[data-calendar-filter-bar]",
             );
             const filterBarStyle = getComputedStyle(filterBar);
+            // Compare vertical centers, not tops: siblings on the same flex
+            // row are center-aligned, so controls of different heights have
+            // different tops even though they share one row.
+            const visibleRows = (elements) =>
+                new Set(
+                    elements
+                        .filter(
+                            (element) => element.getClientRects().length > 0,
+                        )
+                        .map((element) => {
+                            const box = element.getBoundingClientRect();
+                            return Math.round(box.top + box.height / 2);
+                        }),
+                ).size;
+            const legendRoot = filterBar.lastElementChild?.firstElementChild;
             const monthView = document.querySelector(
                 "#task-calendar .fc-dayGridMonth-view",
             );
@@ -245,6 +260,13 @@ test("keeps calendar controls usable across viewport widths", async ({
                     Number.parseFloat(filterBarStyle.borderTopWidth) === 1 &&
                     filterBarStyle.backgroundColor !== "rgba(0, 0, 0, 0)" &&
                     Number.parseFloat(filterBarStyle.borderTopLeftRadius) > 0,
+                // Filters and legend share one row from 1024px; tablets keep
+                // the legend on its own row. The legend itself is one line
+                // wherever it is visible (Priority and Status side by side).
+                filterBarRows: visibleRows([...filterBar.children]),
+                legendRows: legendRoot
+                    ? visibleRows([...legendRoot.children])
+                    : 0,
                 monthDateRowIsRightAligned: Boolean(
                     dateNumber &&
                         getComputedStyle(
@@ -342,6 +364,8 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeHidden();
+            expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(1);
+            expect(toolbar.legendRows, `legend rows at ${width}px`).toBe(1);
         } else if (width >= 768) {
             expect(toolbar.navGridRow).toBe("2");
             expect(toolbar.toggleGridRow).toBe("2");
@@ -352,6 +376,8 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeHidden();
+            expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(2);
+            expect(toolbar.legendRows, `legend rows at ${width}px`).toBe(1);
             expect(Math.max(...toolbar.controlHeights)).toBeLessThanOrEqual(
                 Math.min(...toolbar.controlHeights) + 1,
             );
@@ -395,6 +421,8 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeHidden();
+            expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(2);
+            expect(toolbar.legendRows, `legend rows at ${width}px`).toBe(1);
         }
     }
 });
