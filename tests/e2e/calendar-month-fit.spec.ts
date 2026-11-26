@@ -275,6 +275,34 @@ test("keeps month events below date numbers across desktop and tablet sizes", as
     }
 });
 
+test("keeps the shared main area free of padding across supported widths", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(page, []);
+
+    for (const width of [320, 768, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect
+            .poll(() =>
+                page.locator("#calendar-view-shell")
+                    .locator("xpath=../../..")
+                    .evaluate((main) => {
+                        const style = getComputedStyle(main);
+                        return [
+                            style.paddingTop,
+                            style.paddingRight,
+                            style.paddingBottom,
+                            style.paddingLeft,
+                        ];
+                    }),
+            )
+            .toEqual(["0px", "0px", "0px", "0px"]);
+    }
+});
+
 test("page-scrolls below the 48px cell floor without an inner scrollbar", async ({
     page,
 }) => {
