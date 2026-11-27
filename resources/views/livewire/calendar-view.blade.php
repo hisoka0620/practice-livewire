@@ -45,15 +45,17 @@
         <div
             id="calendar-container"
             wire:ignore
-            class="relative mt-3 min-h-0 flex-1 sm:mt-2 sm:rounded-lg sm:border sm:border-zinc-200 sm:dark:border-zinc-700"
+            class="relative mt-3 min-h-0 flex-1 max-sm:rounded-xl max-sm:bg-white max-sm:pb-2 max-sm:dark:bg-zinc-900/90 sm:mt-2 sm:rounded-lg sm:border sm:border-zinc-200 sm:dark:border-zinc-700"
         >
 
             <x-calendar.loading-spinner />
 
             <div
                 id="task-calendar"
-                class="rounded-xl bg-white text-zinc-900 sm:rounded-lg dark:bg-zinc-900/90 dark:text-zinc-100"
+                class="rounded-xl bg-white text-zinc-900 max-sm:rounded-none max-sm:bg-transparent sm:rounded-lg dark:bg-zinc-900/90 dark:text-zinc-100 max-sm:dark:bg-transparent"
             ></div>
+
+            <x-calendar.mobile-legend />
         </div>
 
         {{-- Mobile daily task list for the selected day (≤ 639px) --}}

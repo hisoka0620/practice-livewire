@@ -30,7 +30,7 @@
      The mobile filter popover stays a bottom sheet below 640px. --}}
 <div
     id="calendar-controls"
-    class="relative grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:shadow-none sm:dark:bg-transparent md:gap-x-3 md:gap-y-2"
+    class="relative grid w-full min-w-0 grid-cols-[minmax(0,auto)_minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] max-sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)_minmax(0,auto)_minmax(0,auto)] items-center gap-x-2 gap-y-2 rounded-lg border border-zinc-200 bg-white/90 px-2 py-2 text-zinc-900 shadow-sm dark:border-zinc-700 dark:bg-zinc-800/90 dark:text-zinc-100 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:shadow-none sm:dark:bg-transparent md:gap-x-3 md:gap-y-2"
 >
     {{-- Period navigation. ≤ 639px the wrapper dissolves (display:contents)
          so prev/next flank the title on row 1 and Today moves to row 2; from
@@ -52,7 +52,7 @@
             data-calendar-nav="next"
             aria-label="Next period"
             x-on:click="goNext()"
-            class="flex size-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end dark:text-zinc-400 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 md:size-9"
+            class="flex size-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-3 max-sm:row-start-1 dark:text-zinc-400 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 md:size-9"
         >
             <flux:icon name="chevron-right" class="size-4 md:size-5" />
         </button>
@@ -60,7 +60,7 @@
             type="button"
             data-calendar-nav="today"
             x-on:click="goToday()"
-            class="flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-1 max-sm:row-start-2 max-sm:justify-self-start dark:text-zinc-300 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 md:h-9 md:text-sm"
+            class="flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200/70 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 max-sm:col-start-1 max-sm:row-start-2 max-sm:justify-self-start max-sm:text-sky-600 dark:text-zinc-300 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100 max-sm:dark:text-sky-300 md:h-9 md:text-sm"
         >
             Today
         </button>
@@ -77,8 +77,15 @@
     <h2
         data-calendar-period
         x-text="periodTitle"
-        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 dark:text-zinc-100 sm:col-span-1 sm:col-start-2 sm:justify-self-start sm:text-left md:text-xl lg:col-start-3 lg:justify-self-center lg:text-center"
+        class="col-span-full row-start-1 max-sm:col-span-1 max-sm:col-start-2 min-w-0 max-w-full justify-self-center text-center text-base font-semibold leading-tight text-zinc-900 max-sm:whitespace-nowrap max-[360px]:text-sm dark:text-zinc-100 sm:col-span-1 sm:col-start-2 sm:justify-self-start sm:text-left md:text-xl lg:col-start-3 lg:justify-self-center lg:text-center"
     ></h2>
+
+    {{-- Static view label on mobile: the Month/Week toggle is hidden there,
+         so the target layout keeps a lightweight "Month" badge on row 1. --}}
+    <span
+        data-calendar-mobile-view-label
+        class="hidden max-sm:col-start-4 max-sm:row-start-1 max-sm:block max-sm:justify-self-end rounded-lg bg-zinc-100 px-2 py-0.5 text-xs font-medium text-sky-600 dark:bg-zinc-900/90 dark:text-sky-300"
+    >Month</span>
 
     {{-- Month / Week toggle (Week is disabled on mobile by syncResponsiveView;
          the whole toggle is hidden ≤ 639px where the month view is forced) --}}
@@ -128,7 +135,7 @@
                 )
             }
         }"
-        class="relative col-start-5 row-start-3 justify-self-end max-sm:col-start-3 max-sm:row-start-2 md:col-start-5 md:row-start-2 calendar-wide:col-start-5 calendar-wide:row-start-1 sm:hidden"
+        class="relative col-start-5 row-start-3 justify-self-end max-sm:col-start-4 max-sm:row-start-2 md:col-start-5 md:row-start-2 calendar-wide:col-start-5 calendar-wide:row-start-1 sm:hidden"
         x-on:click.outside="open = false"
     >
         <button
@@ -137,10 +144,16 @@
             aria-label="Filters"
             :aria-expanded="open ? 'true' : 'false'"
             x-on:click="open = !open"
-            class="flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-zinc-100 px-2.5 text-xs font-medium text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-zinc-700/70 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-100 md:h-9 md:text-sm"
+            class="relative flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-zinc-100 px-2.5 text-xs font-medium text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-zinc-700/70 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:text-zinc-100 md:h-9 md:text-sm"
         >
             <flux:icon name="funnel" class="size-3.5 md:size-4" />
-            <span class="max-md:hidden">Filter</span>
+            <span data-calendar-filter-label class="hidden max-sm:inline lg:inline">Filter</span>
+            <span
+                x-cloak
+                x-show="hasFilter"
+                class="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-priority-high"
+                aria-hidden="true"
+            ></span>
         </button>
 
         <div
