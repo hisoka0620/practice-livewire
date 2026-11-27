@@ -40,17 +40,18 @@ them.
 
 ## A. Month view "+N more" label (container-query boundary)
 
-Mobile (≤ 639px) month cells render priority dots (max 3 dot rows per
-cell, `MOBILE_DOT_MAX_EVENTS`), so a "+N more" link exists whenever a day
-holds 4+ events. Above 639px the fit-based fold (`true`) applies and chips
-render as before. The label visibility is driven by a container query on
-the link's row wrapper (`.fc-daygrid-day-bottom`): hidden while the row is
-under 65px (the widest realistic label, "+99 more", measures ≈63.5px),
+Mobile (≤ 639px) month cells render priority dots in one horizontal row
+(max 3 dots, `MOBILE_DOT_MAX_EVENTS`), so a "+N more" link exists whenever
+a day holds 4+ events. Above 639px the fit-based fold (`true`) applies and
+chips render as before. The label visibility is driven by a container query
+on the link's row wrapper (`.fc-daygrid-day-bottom`): hidden while the row
+is under 65px (the widest realistic label, "+99 more", measures ≈63.5px),
 visible above. On a month grid the row is (viewport − chrome) / 7 − 5, so
 the boundary sits near a 528px viewport.
 
-- [ ] **A1. Portrait (390px)** — the day shows 3 dots + a "+N" link (no
-      " more" suffix) and neither bleeds into the adjacent cell.
+- [ ] **A1. Portrait (390px)** — the day shows 3 dots side by side + a
+      "+N" link (no " more" suffix) and neither bleeds into the adjacent
+      cell.
 - [ ] **A2. Rotate to landscape (844px)** — the label switches to the
       full "+N more" form (rotation crosses the ≈528px boundary).
 - [ ] **A3. Rotate back to portrait** — the label returns to "+N" only
@@ -143,9 +144,9 @@ the boundary sits near a 528px viewport.
 
 The command bar is a fixed grid per breakpoint (not flex-wrap): row 1 =
 period title, row 2 = navigation + view toggle, row 3 = date picker at
-640–767px; below 640px it becomes a two-row bar (row 1 = prev / title /
-next, row 2 = Today + date picker + icon-only Filter). At 768–1023px it
-uses two rows, and from 1024px it fits one row. The filter bar and its
+640–767px; below 640px it is a two-row bar (row 1 = prev / title / next /
+static "Month" badge, row 2 = Today + date picker + Filter). At 768–1023px
+it uses two rows, and from 1024px it fits one row. The filter bar and its
 legend are always visible from 640px up; only narrower screens use the
 Filter popover.
 
@@ -163,11 +164,11 @@ Filter popover.
       Week and confirm its existing centered-title layout remains unchanged.
 - [x] **F3. Mobile command bar (below 640px)** — the two-row layout is
       stable at 320px and 390px: row 1 holds previous / the period title /
-      next (the title centers inside its middle column between the
-      prev/next flanks), row 2 holds Today, the date picker, and the
-      icon-only Filter button. The title shows the displayed period in
-      full, wrapping if needed rather than truncating, and Filter's funnel
-      icon is still large enough to tap.
+      next / a static "Month" badge, row 2 holds Today (sky-colored), the
+      date picker, and the Filter button with its label and an orange dot
+      while a filter is active. The title shows the displayed period in
+      full (smaller type only at ≤360px, never wrapped), and Filter's
+      funnel icon is still large enough to tap.
 - [ ] **F3b. Tablet narrow command bar (640–767px)** — the same one-row
       order as at 768px fits at both width edges (640px / 767px): compact
       navigation, title, date picker, and Month/Week. Controls do not
@@ -246,8 +247,9 @@ Fit guarantee: 1024px and wider with a height of 500px or more, and
 never scrolls (no second scroll area); below the guarantee the page
 scrolls instead. From 640px up the outer card is gone: the toolbar and
 the filter bar share one bordered surface, and the grid is its own
-bordered surface. The narrow-mobile layout (≤639px) is unchanged,
-including its 104px day-frame minimum and the card frame.
+bordered surface. The narrow-mobile layout (≤639px) uses a compact
+40px day-frame floor, no cell separators, and a card frame with an
+in-card priority legend.
 
 - [ ] **H1. Uniform week-row heights** — including weeks holding event
       dots/chips and a "+N more" row next to completely empty weeks: no
@@ -262,9 +264,9 @@ including its 104px day-frame minimum and the card frame.
       re-sizes the auto container without clipping the last row; page
       scrolling on short viewports is expected (never an inner scroll).
 - [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
-      events than fit renders 3 dot rows + the "+N more" link ending close
-      to the cell bottom (~16px strip). Real font metrics can add a few px
-      over the headless calibration values.
+      events than fit renders 3 dots in one row + the "+N more" link,
+      all inside the 40px cell without touching the next week's row. Real
+      font metrics can add a few px over the headless calibration values.
 - [ ] **H6. Short-height tiers (desktop/tablet, ≥640px)** — at 500–649px
       tall the densest tier shows the date number, one event row, and
       "+N more" without clipping; at 650–799px the mid tier stays legible;
@@ -335,22 +337,25 @@ the mobile fold instantly overflows the month grid.
 ## K. Mobile month dots and the selected-day task list (≤ 639px)
 
 The mobile month view replaces chips with one priority dot per event
-(max 3 dot rows per cell + a "+N more" link) and adds a task list panel
-under the grid: the initially selected day (today) is highlighted in the
-grid and its tasks are listed below. Real-device checks cover what
-emulation cannot: dot tap targets with real fingers, highlight legibility
-on the real screen, and the panel's behavior under the dynamic viewport.
+(up to 3 dots in a horizontal row + a "+N more" link), with a compact
+flat grid and a priority legend inside the card. It also adds a task list
+panel under the grid: the initially selected day (today) is highlighted
+as a rounded tile and its tasks are listed below. Real-device checks
+cover what emulation cannot: dot tap targets with real fingers, highlight
+legibility on the real screen, and the panel's behavior under the dynamic
+viewport.
 
 - [ ] **K1. Dot tap targets** — each dot is comfortably tappable with a
       finger; tapping a dot opens the action menu (Edit / Mark as
       Complete / Delete) at the tap point, and the menu paints above an
       open "+N more" popover.
 - [ ] **K2. Day-number taps move the selection** — tapping a date number
-      highlights that cell (sky wash) and swaps the list below to that
-      day's tasks; the previously selected cell loses its highlight.
+      highlights that cell with the rounded sky ring/fill and swaps the
+      list below to that day's tasks; the previously selected cell loses
+      its highlight.
 - [ ] **K3. Initial selection = today** — opening the calendar selects
-      today, lists today's tasks under the grid, and the heading shows
-      the full weekday ("Thursday, Oct 15").
+      today with the rounded tile, lists today's tasks under the grid,
+      and the heading shows the full weekday ("Thursday, Oct 15").
 - [ ] **K4. List ordering** — rows sort by time; same-instant tasks show
       the higher priority first. Each row shows its priority dot, the
       time, and the title (wrapping, not truncated).
@@ -394,3 +399,27 @@ switch crossing the OS setting, so check the light theme on-device.
 - [ ] **L5. Tasks, Dashboard, and toasts in light** — row borders, the
       priority badge, deadline colors, the Undo toast, and the overdue
       banner remain readable when the OS is in light mode.
+
+## M. Compact month grid (target design, ≤ 639px)
+
+The mobile month card intentionally departs from FullCalendar's default
+grid: no cell borders or weekend/today wash, ~40px rows, centered date
+numbers, dots in one horizontal row, a rounded selected-day tile, and a
+priority legend at the bottom-right of the card.
+
+- [ ] **M1. Flat grid** — no vertical/horizontal cell lines, no weekend
+      tint, no today wash; only the card surface and the in-card legend
+      divider are visible.
+- [ ] **M2. Compact rows** — all six week rows are the same height on a
+      real phone, with the date number centered above the dots; adjacent
+      months are clearly faded but their dates are still readable.
+- [ ] **M3. Dot colors and legend** — High / Medium / Low dots match the
+      High / Medium / Low entries in the card's legend on the real screen,
+      including the overdue ring on an overdue dot.
+- [ ] **M4. Selected tile** — the selected day shows a rounded tile with
+      a 1px sky ring and a readable sky date number, not a full-cell fill;
+      it remains visible at night brightness and in light mode.
+- [ ] **M5. Real-font overflow** — long month names and a "+99 more" link
+      do not overlap adjacent columns at 320px and 390px; the period title
+      stays on one line.
+

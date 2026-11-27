@@ -174,17 +174,16 @@ test("keeps calendar controls usable across viewport widths", async ({
             const filterButton = controls.querySelector(
                 "[data-calendar-filter-toggle]",
             );
-            // The middle grid column's bounds (≤ 639px the bar is a 3-column
-            // grid; the title centers inside the middle column, whose edges
-            // — not the flanking buttons — are the symmetric reference,
-            // because the side columns' widths differ (Today is wider than
-            // the filter icon))
+            // The middle grid column's bounds (≤ 639px the bar is a 4-column
+            // grid with a static Month badge after Next; the title centers
+            // inside the flexible second column, whose edges — not the
+            // flanking buttons — are the symmetric reference)
             const controlStyle = getComputedStyle(controls);
             const middleColumnBounds = (() => {
                 const tracks = controlStyle.gridTemplateColumns
                     .split(" ")
                     .map(Number.parseFloat);
-                if (tracks.length !== 3) {
+                if (tracks.length < 2) {
                     return null;
                 }
                 const left =
@@ -233,8 +232,14 @@ test("keeps calendar controls usable across viewport widths", async ({
                 pickerGridRow: gridRow(leftControls[3]),
                 filterGridRow: gridRow(rightControls[2].parentElement),
                 filterLabelDisplay: getComputedStyle(
-                    filterButton.querySelector("span"),
+                    filterButton.querySelector("[data-calendar-filter-label]"),
                 ).display,
+                viewLabelDisplay: getComputedStyle(
+                    controls.querySelector("[data-calendar-mobile-view-label]"),
+                ).display,
+                viewLabelGridRow: gridRow(
+                    controls.querySelector("[data-calendar-mobile-view-label]"),
+                ),
                 leftPositions: [
                     ...leftControls,
                     ...rightControls,
@@ -354,6 +359,7 @@ test("keeps calendar controls usable across viewport widths", async ({
         // places it between navigation and the right-aligned controls.
         if (width >= 1024) {
             expect(toolbar.gridColumnCount).toBe(4);
+            expect(toolbar.viewLabelDisplay).toBe("none");
             expect(toolbar.monthTitleFollowsNavigation).toBe(true);
             expect(toolbar.monthControlsAreRightAligned).toBe(true);
             expect(toolbar.filterBarHasOwnSurface).toBe(true);
@@ -363,6 +369,7 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(toolbar.monthDateRightInset).toBeLessThanOrEqual(16);
         } else if (width >= 640) {
             expect(toolbar.gridColumnCount).toBe(5);
+            expect(toolbar.viewLabelDisplay).toBe("none");
         }
         if (width >= 1024) {
             expect(toolbar.navGridRow).toBe("1");
@@ -427,8 +434,11 @@ test("keeps calendar controls usable across viewport widths", async ({
         } else if (width <= 639) {
             // Mobile two-row bar: the nav wrapper dissolves with
             // display:contents, so its buttons own their grid slots and the
-            // wrapper itself carries no meaningful row.
-            expect(toolbar.gridColumnCount).toBe(3);
+            // wrapper itself carries no meaningful row. The static Month
+            // badge occupies the fourth column on row 1.
+            expect(toolbar.gridColumnCount).toBe(4);
+            expect(toolbar.viewLabelDisplay).toBe("block");
+            expect(toolbar.viewLabelGridRow).toBe("1");
             expect(toolbar.prevGridRow).toBe("1");
             expect(toolbar.nextGridRow).toBe("1");
             expect(toolbar.todayGridRow).toBe("2");
@@ -443,8 +453,12 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeVisible();
-            // Filter is icon-only below md
-            expect(toolbar.filterLabelDisplay).toBe("none");
+            // Mobile keeps the Filter label beside its funnel icon. As a
+            // flex item its computed display is blockified to "block".
+            expect(toolbar.filterLabelDisplay).toBe("block");
+            await expect(
+                page.locator("[data-calendar-filter-label]"),
+            ).toBeVisible();
             // The title sits between the prev/next flanks on row 1
             expect(toolbar.titleFlanked).toBe(true);
             expect(toolbar.titleCenteredBetweenFlanks).toBe(true);
@@ -534,11 +548,11 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
     // The mobile container is auto-sized (the FullCalendar height option is
     // "auto" there, see getCalendarHeight), so its height is whatever the six
     // uniform rows need — the contract is "no in-calendar clipping and equal
-    // week rows", not a fixed container height. Rows sit above the calibrated
-    // 104px frame minimum with only sub-pixel rounding left, so allow the
-    // ±1px a table row layout produces while forbidding the visible spread
-    // (~31px between event and empty weeks) that this calibration removes.
-    expect(mobileSize.minCellHeight).toBe("104px");
+    // week rows", not a fixed container height. Rows sit above the compact
+    // 40px frame minimum with only sub-pixel rounding left, so allow the
+    // ±1px a table row layout produces while forbidding a visible spread
+    // between event and empty weeks.
+    expect(mobileSize.minCellHeight).toBe("40px");
     const mobileRowSpread =
         Math.max(...mobileSize.weekRowHeights) -
         Math.min(...mobileSize.weekRowHeights);
@@ -735,8 +749,7 @@ test("preserves mobile calendar layout at 639px", async ({ page }) => {
     }));
 
     expect(layout.height).toBe("auto");
-    expect(layout.cellMinHeight).toBe("104px");
-    expect(layout.pageScrolls).toBe(true);
+    expect(layout.cellMinHeight).toBe("40px");
 });
 
 test("closes the date picker on outside clicks in month and week views", async ({
