@@ -7,15 +7,12 @@ test.use({
     hasTouch: true,
 });
 
-// Whether the full "+N more" label fits is a property of the day cell's
-// width, not the viewport: a container query on the link's row wrapper
-// (.fc-daygrid-day-bottom, ~5px narrower than the day cell) hides the
-// " more" suffix while the row is under 65px — the widest realistic label
-// ("+99 more") measures ~63.5px, and the compact "+N" (~21px) always fits.
-// On a month grid the row is (viewport - chrome) / 7 - 5, so the boundary
-// sits near a 530px viewport: hidden at 479px (~58px row), visible at 560px
-// (~70px row).
-test("toggles the +N more label visibility at the mobile container-query boundary", async ({
+// Mobile keeps the compact "+N" while the day is narrow and reveals the
+// full "+N more" label once the row can fit it: a container query on the
+// row wrapper (.fc-daygrid-day-bottom, ~5px narrower than the day cell)
+// hides " more" below 55px. Rows measure ~37/47/52px at 320/390/424px and
+// ~59/71px at 479/560px, so the visible side starts at 479px.
+test("toggles the +N more label at the mobile row-width boundary", async ({
     page,
 }) => {
     await page.clock.install({
@@ -37,26 +34,26 @@ test("toggles the +N more label visibility at the mobile container-query boundar
 
     await expect(moreLink).toBeVisible();
 
-    // Narrow rows: the container query hides the " more" suffix, showing only
-    // "+N". The toHaveCSS retries absorb FullCalendar's debounced re-render
-    // after each resize, which is what flips the queried row width.
-    for (const width of [320, 390, 424, 479]) {
+    // Narrow rows: only "+N" is painted. The toHaveCSS retries absorb
+    // FullCalendar's debounced re-render after each resize, which is what
+    // flips the queried row width.
+    for (const width of [320, 390, 424]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "none");
         await expect(moreLink).toHaveText(/^\+\d+ more$/);
+        expect(await moreLink.innerText()).toMatch(/^\+\d+$/);
     }
 
-    // Wider rows: the full "+N more" label is shown. (640 is no longer
-    // sampled: with the ⋮ trigger hidden on touch the chips are ~18px
-    // instead of the old 24px tap-target height, so beyond 639px the
-    // fit-based fold (dayMaxEvents true) fits all five events and renders
-    // no link at all — the label assertion there would assert nothing.)
-    for (const width of [560]) {
+    // Wider rows: the full "+N more" label fits and is shown. 640 is not
+    // sampled: past 639px the fit-based fold keeps all five events visible
+    // and renders no link at all.
+    for (const width of [479, 560]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "inline");
         await expect(moreLink).toHaveText(/^\+\d+ more$/);
+        expect(await moreLink.innerText()).toMatch(/^\+\d+ more$/);
     }
 });
 

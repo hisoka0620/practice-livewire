@@ -61,34 +61,37 @@ test.describe("dense mobile month calendar", () => {
             await expect(moreLink).toBeVisible();
 
             // The " more" label must be a real <span> (string content is escaped
-            // text for FullCalendar, so the HTML form is required), and a
-            // container query on the link's row wrapper (.fc-daygrid-day-bottom)
-            // hides it while the row (< 65px) cannot fit the widest realistic
-            // label ("+99 more", ~63.5px)
+            // text for FullCalendar, so the HTML form is required). A container
+            // query on the row wrapper hides it below 55px: compact "+N" at
+            // 320/390px, full "+N more" at 479px where the row has room.
             const moreLinkHtml = await moreLink.evaluate(
                 (link) => link.innerHTML,
             );
             expect(moreLinkHtml).toContain("<span");
             expect(moreLinkHtml).not.toContain("&lt;");
-            const labelDisplay = await moreLink
-                .locator(".fc-more-link-label")
-                .evaluate((label) => getComputedStyle(label).display);
-            // The row is ~35/46/58px at 320/390/479px — all below the 65px
-            // threshold, so the label stays hidden here. The visible side of
-            // the boundary is pinned in calendar-css-more-link.spec.ts
-            expect(labelDisplay, `label at ${width}px`).toBe("none");
+            // FullCalendar re-renders after a debounced resize, so use the
+            // retrying assertion instead of a one-shot computed-style read.
+            await expect(moreLink.locator(".fc-more-link-label")).toHaveCSS(
+                "display",
+                width >= 479 ? "inline" : "none",
+            );
             // The visible text must be the clean "+N more" label — an escaped
             // markup regression would surface "<span ...>" characters here
             await expect(moreLink).toHaveText(/^\+\d+ more$/);
 
-            // The "+N more" link must stay inside its day cell (a ~40-44px cell
-            // cannot fit the full label, which would bleed over the next cell)
+            // The link must stay inside its day cell, including where the
+            // full label is shown (it must not bleed over the next cell).
             const dayRect = await day.boundingBox();
             const moreRect = await moreLink.boundingBox();
             expect(
                 moreRect.x + moreRect.width,
                 `more-link right edge at ${width}px`,
             ).toBeLessThanOrEqual(dayRect.x + dayRect.width + 1);
+            // A 2-digit fold count must still render whole at 479px.
+            const clipped = await moreLink.evaluate(
+                (link) => link.scrollWidth > link.clientWidth + 1,
+            );
+            expect(clipped, `label clipped at ${width}px`).toBe(false);
         }
 
         const visibleEvent = day.locator(".fc-event:visible").first();

@@ -12,9 +12,9 @@ Playwright emulation cannot reproduce:
 | Gap | Why it matters |
 | --- | --- |
 | iOS Safari dynamic viewport | The address bar expands/collapses during use, changing the viewport height while the calendar is mounted. Affects `getCalendarHeight()` and the bottom-sheet popover placement. |
-| Real font metrics | The measured "+N more" label widths (worst case "+99 more" ≈ 63.5px, hide threshold 65px row width, display boundary ≈ 528px viewport) were taken with headless Chromium fonts. Device fonts (San Francisco) may differ, and the ~2px slack is thin. |
+| Real font metrics | The measured "+N more" label widths (worst case "+99 more" at the compact 0.6rem font, hide threshold 55px row width, display boundary ≈460px viewport) were taken with headless Chromium fonts. Device fonts (San Francisco) may differ, so check both sides of the boundary on-device. |
 | Real touch | `hasTouch` synthesizes the event sequence but not finger hit areas, sticky hover states, or double-tap zoom. |
-| Orientation change | Emulation substitutes `setViewportSize`; real rotation triggers relayout plus address-bar movement. Rotation is also the only way to cross the container-query boundaries on a fixed-width phone (portrait 390px → hidden side, landscape 844px → visible side for both the ≈528px label boundary and the 639px view-switch boundary). |
+| Orientation change | Emulation substitutes `setViewportSize`; real rotation triggers relayout plus address-bar movement. Rotation is also the only way to cross the container-query boundaries on a fixed-width phone (portrait 390px → compact "+N", landscape 844px → full "+N more" and the 639px view-switch boundary). |
 
 ## Setup
 
@@ -38,28 +38,29 @@ version, orientation, and `window.innerWidth` at the time. The width and
 orientation are required for any NG — boundary bugs are diagnosed from
 them.
 
-## A. Month view "+N more" label (container-query boundary)
+## A. Month view "+N more" label (row-width boundary)
 
 Mobile (≤ 639px) month cells render priority dots in one horizontal row
 (max 3 dots, `MOBILE_DOT_MAX_EVENTS`), so a "+N more" link exists whenever
 a day holds 4+ events. Above 639px the fit-based fold (`true`) applies and
-chips render as before. The label visibility is driven by a container query
-on the link's row wrapper (`.fc-daygrid-day-bottom`): hidden while the row
-is under 65px (the widest realistic label, "+99 more", measures ≈63.5px),
-visible above. On a month grid the row is (viewport − chrome) / 7 − 5, so
-the boundary sits near a 528px viewport.
+chips render as before. The compact "+N" is the default on mobile: a
+container query on the link's row wrapper (`.fc-daygrid-day-bottom`) reveals
+the " more" suffix only when the row is at least 55px wide. On a month grid
+the row is (viewport − chrome) / 7 − 5, so the boundary sits near a
+460px viewport (~52px row at 424px, ~59px at 479px).
 
-- [ ] **A1. Portrait (390px)** — the day shows 3 dots side by side + a
-      "+N" link (no " more" suffix) and neither bleeds into the adjacent
-      cell.
-- [ ] **A2. Rotate to landscape (844px)** — the label switches to the
-      full "+N more" form (rotation crosses the ≈528px boundary).
+- [ ] **A1. Portrait (390px)** — the day shows 3 dots side by side + the
+      compact "+N" link (no " more" suffix) and neither bleeds into the
+      adjacent cell.
+- [ ] **A2. Wider phone / landscape (≥479px)** — the same day now shows
+      "+N more" on one line inside the cell (the 0.6rem font keeps a 2-digit
+      count from clipping).
 - [ ] **A3. Rotate back to portrait** — the label returns to "+N" only
       (the container query re-evaluates in both directions).
 - [ ] **A4. Tap the "+N" link** — the popover opens; every folded event
       is reachable and its row shows the priority dot + time + title.
 - [ ] **A5. iPad (768px)** — the full label renders and stays inside its
-      cell (this is the real-font check of the 65px threshold).
+      cell (this is the real-font check of the 55px threshold).
 
 ## B. Week view chips and badges (P1–P4) — iPad or phone landscape (>639px)
 
