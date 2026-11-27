@@ -1173,3 +1173,10 @@
         box-shadow: 0 0 0 1px #b91c1c, 0 0 0 2px var(--cal-panel-bg);
     }
 }
+
+/* Small phones show the three-letter weekday names in caps (SUN, MON, …). */
+@media (max-width: 375px) {
+    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
+        text-transform: uppercase;
+    }
+}

@@ -55,9 +55,10 @@ test("uses auto calendar height only on mobile widths", () => {
     assert.equal(getCalendarHeight(1200), "100%");
 });
 
-test("uses narrow weekday labels at widths up to 375px", () => {
-    assert.deepEqual(getDayHeaderFormat(375), { weekday: "narrow" });
-    assert.deepEqual(getDayHeaderFormat(376), { weekday: "short" });
+test("uses short weekday labels at every width", () => {
+    // The format no longer depends on the viewport; the ≤375px difference is
+    // uppercase styling in calendar.css, not a different FullCalendar format.
+    assert.deepEqual(getDayHeaderFormat(), { weekday: "short" });
 });
 
 test("detects the touch pointer through the shared media query", () => {
@@ -247,7 +248,7 @@ test("fixes the month grid to six week rows", () => {
     assert.equal(options.expandRows, true);
 });
 
-test("uses narrow weekday labels in initial options on narrow screens", () => {
+test("uses short weekday labels in initial options on narrow screens", () => {
     const previousWindow = globalThis.window;
     setGlobalWindow({ innerWidth: 375, innerHeight: 768 });
 
@@ -266,7 +267,7 @@ test("uses narrow weekday labels in initial options on narrow screens", () => {
         setGlobalWindow(previousWindow);
     }
 
-    assert.deepEqual(options.dayHeaderFormat, { weekday: "narrow" });
+    assert.deepEqual(options.dayHeaderFormat, { weekday: "short" });
 });
 
 test("tailors the week view for compact, readable deadline chips", () => {

@@ -4,9 +4,12 @@ import { signInAndOpenCalendar } from "./support/calendar";
 // Visual baselines of the month calendar at common mobile widths.
 // Regenerate after intentional UI changes with:
 //   npm run test:e2e -- tests/e2e/calendar-screenshots.spec.ts --update-snapshots
-const widths = [320, 390, 480, 640] as const;
+const widths = [320, 375, 390, 480, 640] as const;
 
-async function assertMobileMonthStructure(page: Page): Promise<void> {
+async function assertMobileMonthStructure(
+    page: Page,
+    width: number,
+): Promise<void> {
     const styles = await page.evaluate(() => {
         const computed = (selector: string) => {
             const element = document.querySelector(selector);
@@ -26,6 +29,14 @@ async function assertMobileMonthStructure(page: Page): Promise<void> {
             viewLabelDisplay: computed(
                 "[data-calendar-mobile-view-label]",
             )?.display,
+            weekdayLabels: Array.from(
+                document.querySelectorAll(
+                    "#task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion",
+                ),
+            ).map((element) => element.textContent),
+            weekdayTransform: computed(
+                "#task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion",
+            )?.textTransform,
         };
     });
 
@@ -34,6 +45,19 @@ async function assertMobileMonthStructure(page: Page): Promise<void> {
     expect(styles.selectedRadius).toBe("8px");
     expect(styles.legendDisplay).toBe("flex");
     expect(styles.viewLabelDisplay).toBe("block");
+    // Three-letter labels everywhere on mobile; only ≤375px is uppercased.
+    expect(styles.weekdayLabels).toEqual([
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+    ]);
+    expect(styles.weekdayTransform).toBe(
+        width <= 375 ? "uppercase" : "none",
+    );
 }
 
 async function assertStableMonth(page: Page, prefix: string): Promise<void> {
@@ -53,7 +77,7 @@ async function assertStableMonth(page: Page, prefix: string): Promise<void> {
         await page.evaluate(() => document.fonts.ready);
 
         if (width < 640) {
-            await assertMobileMonthStructure(page);
+            await assertMobileMonthStructure(page, width);
         } else {
             // The compact grid is mobile-only; the tablet layout keeps its
             // toolbar filter bar and hides the in-card legend/view label.

@@ -16,7 +16,6 @@ export const MOBILE_CALENDAR_MAX_WIDTH = 639;
 // (resolveSelectionDeadline in calendar.js).
 export const WEEK_SNAP_DURATION = "00:05:00";
 export const WEEK_SNAP_MS = 5 * 60 * 1000;
-export const NARROW_DAY_HEADER_MAX_WIDTH = 375;
 // Mobile month view renders one priority dot per event (the dot branch of
 // eventContent below) instead of title chips, so the per-day fold cap is
 // three dot rows + the "+N more" row. Keep in sync with the dot styles in
@@ -52,12 +51,12 @@ export function getDayMaxEvents(
     return width <= MOBILE_CALENDAR_MAX_WIDTH ? 2 : true;
 }
 
-export function getDayHeaderFormat(
-    width = globalThis.window?.innerWidth ?? 1024,
-) {
-    /** @type {"narrow" | "short"} */
-    const weekday =
-        width <= NARROW_DAY_HEADER_MAX_WIDTH ? "narrow" : "short";
+export function getDayHeaderFormat() {
+    // Three-letter weekday names fit every supported month cell (down to
+    // 320px), and the ≤375px tier uppercases them in calendar.css ("SUN").
+    // One shared format keeps resize handling in calendar.js a no-op here.
+    /** @type {"short"} */
+    const weekday = "short";
 
     return {
         weekday,
