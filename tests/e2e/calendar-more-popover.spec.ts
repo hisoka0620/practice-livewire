@@ -53,7 +53,7 @@ test.describe("dense mobile month calendar", () => {
         );
         const moreLink = day.locator(".fc-daygrid-more-link");
 
-        for (const width of [320, 390, 479]) {
+        for (const width of [320, 390, 424, 479]) {
             await page.setViewportSize({ width, height: 844 });
             const visibleEvent = day.locator(".fc-event:visible").first();
             await expect(visibleEvent).toBeVisible();
@@ -62,8 +62,8 @@ test.describe("dense mobile month calendar", () => {
 
             // The " more" label must be a real <span> (string content is escaped
             // text for FullCalendar, so the HTML form is required). A container
-            // query on the row wrapper hides it below 55px: compact "+N" at
-            // 320/390px, full "+N more" at 479px where the row has room.
+            // query on the row wrapper hides it below 50px: compact "+N" at
+            // 320/390px, full "+N more" from 424px where the row has room.
             const moreLinkHtml = await moreLink.evaluate(
                 (link) => link.innerHTML,
             );
@@ -73,7 +73,7 @@ test.describe("dense mobile month calendar", () => {
             // retrying assertion instead of a one-shot computed-style read.
             await expect(moreLink.locator(".fc-more-link-label")).toHaveCSS(
                 "display",
-                width >= 479 ? "inline" : "none",
+                width >= 424 ? "inline" : "none",
             );
             // The visible text must be the clean "+N more" label — an escaped
             // markup regression would surface "<span ...>" characters here
@@ -87,11 +87,31 @@ test.describe("dense mobile month calendar", () => {
                 moreRect.x + moreRect.width,
                 `more-link right edge at ${width}px`,
             ).toBeLessThanOrEqual(dayRect.x + dayRect.width + 1);
-            // A 2-digit fold count must still render whole at 479px.
-            const clipped = await moreLink.evaluate(
-                (link) => link.scrollWidth > link.clientWidth + 1,
-            );
-            expect(clipped, `label clipped at ${width}px`).toBe(false);
+            // A 2-digit fold count must still render whole, and the link
+            // must finish inside the fixed 40px frame rather than be clipped.
+            const geometry = await moreLink.evaluate((link) => {
+                const frame = link.closest(".fc-daygrid-day-frame");
+                const rect = link.getBoundingClientRect();
+                const dots = Array.from(
+                    frame?.querySelectorAll(".fc-priority-dot") ?? [],
+                ).map((dot) => dot.getBoundingClientRect());
+                return {
+                    clipped: link.scrollWidth > link.clientWidth + 1,
+                    insideFrame: frame
+                        ? rect.bottom <= frame.getBoundingClientRect().bottom + 1
+                        : false,
+                    overlapsDots: dots.some(
+                        (dot) =>
+                            dot.bottom > rect.top &&
+                            dot.top < rect.bottom &&
+                            dot.right > rect.left &&
+                            dot.left < rect.right,
+                    ),
+                };
+            });
+            expect(geometry.clipped, `label clipped at ${width}px`).toBe(false);
+            expect(geometry.insideFrame, `link inside cell at ${width}px`).toBe(true);
+            expect(geometry.overlapsDots, `link overlaps dots at ${width}px`).toBe(false);
         }
 
         const visibleEvent = day.locator(".fc-event:visible").first();

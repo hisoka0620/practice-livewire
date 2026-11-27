@@ -724,17 +724,17 @@
    narrower than the td):
 
    - Mobile keeps the compact "+N" as the default and only shows " more"
-     once the row can fit it. The 55px threshold sits between the ~52px row at
-     424px (compact) and the ~59px row at 479px (full label) — the mobile
-     font is reduced to 0.6rem in the override block below so even "+99 more"
-     fits there. Above 639px the rows are wider and always show the label.
+     once the row can fit it. The 50px threshold sits between the ~47px row at
+     390px (compact) and the ~52px row at 424px (full label) — the mobile
+     font is reduced to 0.6rem in the override block below. Above 639px the
+     rows are wider and always show the label.
    - FullCalendar writes no inline styles on this link, so plain rules are
      enough (no !important). */
 #task-calendar .fc-daygrid-day-bottom {
     container-type: inline-size;
 }
 
-@container (max-width: 55px) {
+@container (max-width: 50px) {
     #task-calendar .fc-daygrid-more-link .fc-more-link-label {
         display: none;
     }
@@ -1103,7 +1103,9 @@
         flex-wrap: wrap;
         gap: 2px;
         justify-content: center;
-        margin-top: 2px;
+        /* No top margin: the harness row + more link must finish inside the
+           40px frame, which is only ~1px of slack after the date number. */
+        margin-top: 0;
         min-height: 0;
         padding: 0;
     }
@@ -1112,6 +1114,17 @@
         display: inline-flex;
         height: 8px;
         width: auto;
+    }
+
+    /* FullCalendar sizes event harnesses at 24px; collapse them to the dot
+       height so the harness row + more link stay inside the 40px cell. The
+       harness must itself be a flex container: as an inline-flex child the
+       event is baseline-aligned ~11px lower and overlaps the more link. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-events > .fc-daygrid-event-harness {
+        align-items: center;
+        display: flex;
+        height: 8px;
+        min-height: 8px;
     }
 
     /* The more-link row is a flex sibling of the dot row now: without an

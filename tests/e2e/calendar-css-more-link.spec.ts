@@ -1,5 +1,31 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { seedAndOpenCalendar } from "./support/seed";
+
+// The mobile frame is a fixed 40px with overflow:hidden, so a link can be
+// "visible" to Playwright yet painted outside the cell or behind the dots.
+async function linkGeometry(link: Locator): Promise<{
+    insideFrame: boolean;
+    overlapsDots: boolean;
+}> {
+    return link.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const frame = element.closest(".fc-daygrid-day-frame");
+        const frameRect = frame?.getBoundingClientRect();
+        const dots = Array.from(
+            frame?.querySelectorAll(".fc-priority-dot") ?? [],
+        ).map((dot) => dot.getBoundingClientRect());
+        return {
+            insideFrame: frameRect ? rect.bottom <= frameRect.bottom + 1 : false,
+            overlapsDots: dots.some(
+                (dot) =>
+                    dot.bottom > rect.top &&
+                    dot.top < rect.bottom &&
+                    dot.right > rect.left &&
+                    dot.left < rect.right,
+            ),
+        };
+    });
+}
 
 test.use({
     viewport: { width: 390, height: 844 },
@@ -10,8 +36,8 @@ test.use({
 // Mobile keeps the compact "+N" while the day is narrow and reveals the
 // full "+N more" label once the row can fit it: a container query on the
 // row wrapper (.fc-daygrid-day-bottom, ~5px narrower than the day cell)
-// hides " more" below 55px. Rows measure ~37/47/52px at 320/390/424px and
-// ~59/71px at 479/560px, so the visible side starts at 479px.
+// hides " more" below 50px. Rows measure ~37/47px at 320/390px and
+// ~52/59/71px at 424/479/560px, so the visible side starts at 424px.
 test("toggles the +N more label at the mobile row-width boundary", async ({
     page,
 }) => {
@@ -37,23 +63,29 @@ test("toggles the +N more label at the mobile row-width boundary", async ({
     // Narrow rows: only "+N" is painted. The toHaveCSS retries absorb
     // FullCalendar's debounced re-render after each resize, which is what
     // flips the queried row width.
-    for (const width of [320, 390, 424]) {
+    for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "none");
         await expect(moreLink).toHaveText(/^\+\d+ more$/);
         expect(await moreLink.innerText()).toMatch(/^\+\d+$/);
+        const geometry = await linkGeometry(moreLink);
+        expect(geometry.insideFrame, `link inside cell at ${width}px`).toBe(true);
+        expect(geometry.overlapsDots, `link overlaps dots at ${width}px`).toBe(false);
     }
 
     // Wider rows: the full "+N more" label fits and is shown. 640 is not
     // sampled: past 639px the fit-based fold keeps all five events visible
     // and renders no link at all.
-    for (const width of [479, 560]) {
+    for (const width of [424, 479, 560]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(moreLink).toBeVisible();
         await expect(label).toHaveCSS("display", "inline");
         await expect(moreLink).toHaveText(/^\+\d+ more$/);
         expect(await moreLink.innerText()).toMatch(/^\+\d+ more$/);
+        const geometry = await linkGeometry(moreLink);
+        expect(geometry.insideFrame, `link inside cell at ${width}px`).toBe(true);
+        expect(geometry.overlapsDots, `link overlaps dots at ${width}px`).toBe(false);
     }
 });
 
