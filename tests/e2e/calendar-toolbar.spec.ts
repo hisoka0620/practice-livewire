@@ -364,14 +364,15 @@ test("keeps calendar controls usable across viewport widths", async ({
         expect(toolbar.leftOrderIsPreserved).toBe(true);
         expect(toolbar.rightOrderIsPreserved).toBe(true);
         expect(toolbar.titleGridRow).toBe("1");
+        // Month weekdays are uppercase short labels at every width.
+        expect(toolbar.monthWeekdaysAreUppercase).toBe(true);
         // The title centers on the full bar only when it spans all five
         // columns in the existing tablet/week layouts; desktop month mode
         // places it between navigation and the right-aligned controls.
         if (width >= 640) {
-            // The month grid itself is identical from tablet up: uppercase
-            // weekdays, upper-right date numbers, natural event flow, and
-            // themed grid lines. Only the command surface differs.
-            expect(toolbar.monthWeekdaysAreUppercase).toBe(true);
+            // The month grid itself is identical from tablet up:
+            // upper-right date numbers, natural event flow, and themed
+            // grid lines. Only the command surface differs.
             expect(toolbar.monthDateRowIsRightAligned).toBe(true);
             expect(toolbar.monthDateIsOnRight).toBe(true);
             expect(toolbar.monthDateRightInset).toBeLessThanOrEqual(16);
