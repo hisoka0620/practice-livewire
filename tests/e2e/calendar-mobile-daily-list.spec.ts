@@ -83,7 +83,8 @@ test("selects today, follows day taps, and clears on month navigation", async ({
     await expect(page.locator("[data-calendar-day-tasks]")).toHaveCount(0);
 
     // Today brings the October view back and re-selects today
-    await page.locator('[data-calendar-nav="today"]').click();
+    // The mobile row uses its own Today button; the desktop one is hidden.
+    await page.getByRole("button", { name: "Today" }).click();
     await expect(page.locator("[data-calendar-period]")).toContainText(
         "October 2026",
     );

@@ -107,7 +107,9 @@ test("keeps calendar controls usable across viewport widths", async ({
             const leftControls = [
                 controls.querySelector('[data-calendar-nav="prev"]'),
                 controls.querySelector('[data-calendar-nav="next"]'),
-                controls.querySelector('[data-calendar-nav="today"]'),
+                window.innerWidth <= 639
+                    ? controls.querySelector('[data-calendar-nav-mobile="today"]')
+                    : controls.querySelector('[data-calendar-nav="today"]'),
                 controls.querySelector("[data-calendar-date-picker]"),
             ];
             const rightControls = [
@@ -138,6 +140,10 @@ test("keeps calendar controls usable across viewport widths", async ({
             );
             const pickerBounds = bounds(
                 controls.querySelector("[data-calendar-date-picker]"),
+            );
+            const todayBounds = bounds(leftControls[2]);
+            const viewLabelBounds = bounds(
+                controls.querySelector("[data-calendar-mobile-view-label]"),
             );
             const viewToggleBounds = bounds(
                 controls.querySelector('[data-calendar-view="dayGridMonth"]')
@@ -174,10 +180,10 @@ test("keeps calendar controls usable across viewport widths", async ({
             const filterButton = controls.querySelector(
                 "[data-calendar-filter-toggle]",
             );
-            // The middle grid column's bounds (≤ 639px the bar is a 4-column
-            // grid with a static Month badge after Next; the title centers
-            // inside the flexible second column, whose edges — not the
-            // flanking buttons — are the symmetric reference)
+            // The middle grid column's bounds (≤ 639px the bar is a
+            // 5-column grid with a 1fr spacer before the Month badge; the
+            // title occupies the second column, whose edges are the
+            // symmetric reference)
             const controlStyle = getComputedStyle(controls);
             const middleColumnBounds = (() => {
                 const tracks = controlStyle.gridTemplateColumns
@@ -223,14 +229,23 @@ test("keeps calendar controls usable across viewport widths", async ({
                 // display:contents so its buttons carry their own grid slots
                 prevGridRow: gridRow(leftControls[0]),
                 nextGridRow: gridRow(leftControls[1]),
-                todayGridRow: gridRow(leftControls[2]),
+                todayGridRow:
+                    window.innerWidth <= 639
+                        ? gridRow(leftControls[2].parentElement)
+                        : gridRow(leftControls[2]),
                 navGridRow: gridRow(leftControls[0].parentElement),
                 toggleGridRow: gridRow(rightControls[0].parentElement),
                 toggleDisplay: getComputedStyle(
                     rightControls[0].parentElement,
                 ).display,
-                pickerGridRow: gridRow(leftControls[3]),
-                filterGridRow: gridRow(rightControls[2].parentElement),
+                pickerGridRow:
+                    window.innerWidth <= 639
+                        ? gridRow(leftControls[3].parentElement)
+                        : gridRow(leftControls[3]),
+                filterGridRow:
+                    window.innerWidth <= 639
+                        ? gridRow(rightControls[2].parentElement.parentElement)
+                        : gridRow(rightControls[2].parentElement),
                 filterLabelDisplay: getComputedStyle(
                     filterButton.querySelector("[data-calendar-filter-label]"),
                 ).display,
@@ -240,6 +255,17 @@ test("keeps calendar controls usable across viewport widths", async ({
                 viewLabelGridRow: gridRow(
                     controls.querySelector("[data-calendar-mobile-view-label]"),
                 ),
+                mobileLeftGroupInset:
+                    bounds(leftControls[0]).left - controlsBounds.left,
+                mobileGapBeforeTitle:
+                    titleBounds.left - bounds(leftControls[0]).right,
+                mobileGapAfterTitle:
+                    bounds(leftControls[1]).left - titleBounds.right,
+                mobileBadgeRightInset:
+                    controlsBounds.right - viewLabelBounds.right,
+                mobilePickerWidth: pickerBounds.right - pickerBounds.left,
+                mobilePickerFollowsToday:
+                    pickerBounds.left >= todayBounds.right - 1,
                 leftPositions: [
                     ...leftControls,
                     ...rightControls,
@@ -456,7 +482,7 @@ test("keeps calendar controls usable across viewport widths", async ({
             // display:contents, so its buttons own their grid slots and the
             // wrapper itself carries no meaningful row. The static Month
             // badge occupies the fourth column on row 1.
-            expect(toolbar.gridColumnCount).toBe(4);
+            expect(toolbar.gridColumnCount).toBe(5);
             expect(toolbar.viewLabelDisplay).toBe("block");
             expect(toolbar.viewLabelGridRow).toBe("1");
             expect(toolbar.prevGridRow).toBe("1");
@@ -479,9 +505,20 @@ test("keeps calendar controls usable across viewport widths", async ({
             await expect(
                 page.locator("[data-calendar-filter-label]"),
             ).toBeVisible();
-            // The title sits between the prev/next flanks on row 1
+            // Row 1: prev / title / next stay anchored left with equal gaps,
+            // while the Month badge is pushed to the right edge.
             expect(toolbar.titleFlanked).toBe(true);
             expect(toolbar.titleCenteredBetweenFlanks).toBe(true);
+            expect(toolbar.mobileLeftGroupInset).toBeLessThanOrEqual(12);
+            expect(
+                Math.abs(
+                    toolbar.mobileGapBeforeTitle - toolbar.mobileGapAfterTitle,
+                ),
+            ).toBeLessThanOrEqual(1);
+            expect(toolbar.mobileBadgeRightInset).toBeLessThanOrEqual(12);
+            // Row 2: the picker stays text-sized and starts beside Today.
+            expect(toolbar.mobilePickerWidth).toBeLessThanOrEqual(150);
+            expect(toolbar.mobilePickerFollowsToday).toBe(true);
         }
     }
 });
