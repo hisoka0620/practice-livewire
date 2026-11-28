@@ -62,6 +62,12 @@
     --calendar-grid-gap: 8px;
 }
 
+/* Month-view weekdays are uppercase short labels (SUN, MON, …) at every
+   width. The scoping keeps FullCalendar's locale short labels in week view. */
+#task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
+    text-transform: uppercase;
+}
+
 @media (min-width: 640px) {
     #calendar-container {
         margin-top: var(--calendar-grid-gap);
@@ -102,16 +108,12 @@
         min-height: 0;
     }
 
-    /* Month-grid skin (internal grid lines, page fill, uppercase weekdays,
-       and upper-right date numbers) is identical from tablet up. Week view
-       keeps its own --fc-* block below and is unaffected by the scoping. */
+    /* Month-grid skin (internal grid lines, page fill, and upper-right date
+       numbers) is identical from tablet up. Week view keeps its own --fc-*
+       block below and is unaffected by the scoping. */
     #task-calendar .fc-dayGridMonth-view {
         --fc-border-color: var(--cal-grid-border);
         --fc-page-bg-color: var(--cal-panel-bg);
-    }
-
-    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
-        text-transform: uppercase;
     }
 
     #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
@@ -1033,8 +1035,9 @@
         --fc-page-bg-color: var(--cal-panel-bg);
     }
 
-    /* Flat weekday row: no panel fill, no separators, title case. The grid's
-       sticky header <th> is outside .fc-col-header, so clear it too. */
+    /* Flat weekday row: no panel fill, no separators; uppercase short labels
+       come from the shared month-view rule. The grid's sticky header <th>
+       is outside .fc-col-header, so clear it too. */
     #task-calendar .fc-scrollgrid-section-header th,
     #task-calendar .fc-col-header,
     #task-calendar .fc-col-header-cell,
@@ -1048,7 +1051,6 @@
         font-weight: 500;
         line-height: 1.2;
         padding: 6px 0 4px;
-        text-transform: none;
     }
 
     /* 40px rows: date number centered at the top, dots immediately below. */
@@ -1161,12 +1163,5 @@
     /* Overdue ring follows the smaller dot: 1px red + 1px card-colored gap. */
     #task-calendar .fc-daygrid-day .fc-dot-event.fc-status--overdue .fc-priority-dot {
         box-shadow: 0 0 0 1px #b91c1c, 0 0 0 2px var(--cal-panel-bg);
-    }
-}
-
-/* Small phones show the three-letter weekday names in caps (SUN, MON, …). */
-@media (max-width: 375px) {
-    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
-        text-transform: uppercase;
     }
 }
