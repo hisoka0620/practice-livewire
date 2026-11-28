@@ -62,16 +62,6 @@
     --calendar-grid-gap: 8px;
 }
 
-@media (min-width: 640px) and (max-width: 1023px) {
-    #calendar-container {
-        --calendar-month-date-row-height: 32px;
-    }
-
-    #task-calendar .fc-daygrid-day-events {
-        top: var(--calendar-month-date-row-height);
-    }
-}
-
 @media (min-width: 640px) {
     #calendar-container {
         margin-top: var(--calendar-grid-gap);
@@ -97,12 +87,12 @@
     }
 
     /* Rows are stretched by FullCalendar's expandRows over the sized
-       container. Content must never grow a row: the day frame is a column
-       that clips at the row boundary, so dense days fold into "+N more"
-       instead of making their week taller than the others. */
+       container. Content must never grow a row: the day frame clips at the
+       row boundary, so dense days fold into "+N more" instead of making
+       their week taller than the others. Tablet and desktop share the same
+       natural event flow below the date header (no fixed event offset). */
     #task-calendar .fc-daygrid-day-frame {
-        display: flex;
-        flex-direction: column;
+        display: block;
         height: 100%;
         min-height: var(--calendar-month-cell-min-height);
         overflow: hidden;
@@ -110,6 +100,26 @@
 
     #task-calendar .fc-daygrid-day-events {
         min-height: 0;
+    }
+
+    /* Month-grid skin (internal grid lines, page fill, uppercase weekdays,
+       and upper-right date numbers) is identical from tablet up. Week view
+       keeps its own --fc-* block below and is unaffected by the scoping. */
+    #task-calendar .fc-dayGridMonth-view {
+        --fc-border-color: var(--cal-grid-border);
+        --fc-page-bg-color: var(--cal-panel-bg);
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
+        text-transform: uppercase;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
+        flex-direction: row-reverse;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-number {
+        padding: 0.5rem 0.5rem 0;
     }
 }
 
@@ -258,10 +268,10 @@
 }
 
 /* Height tiers (desktop and tablet only). The month view must fit the
-   viewport from 500px up at 1024px+ widths (600px up at 640–1023px). Below
-   the 48px cell floor the whole page scrolls; the month view itself never
-   scrolls. Type and padding shrink with the cell so the date number, one
-   event row, and "+N more" stay visible. */
+   viewport from 500px up at every width from 640px. Below the 48px cell
+   floor the whole page scrolls; the month view itself never scrolls. Type
+   and padding shrink with the cell so the date number, one event row, and
+   "+N more" stay visible. */
 @media (min-width: 640px) and (max-height: 799px) {
     #calendar-container {
         --calendar-month-cell-min-height: 70px;
@@ -269,12 +279,6 @@
         --calendar-command-padding-y: 4px;
         --calendar-filter-padding-y: 4px;
         --calendar-grid-gap: 6px;
-    }
-
-    @media (max-width: 1023px) {
-        #calendar-container {
-            --calendar-month-date-row-height: 19px;
-        }
     }
 
     #task-calendar .fc-col-header-cell-cushion {
@@ -304,12 +308,6 @@
         --calendar-command-padding-y: 2px;
         --calendar-filter-padding-y: 2px;
         --calendar-grid-gap: 4px;
-    }
-
-    @media (max-width: 1023px) {
-        #calendar-container {
-            --calendar-month-date-row-height: 15px;
-        }
     }
 
     #task-calendar .fc-col-header-cell-cushion {
@@ -349,11 +347,6 @@
 }
 
 @media (min-width: 1024px) {
-    /* Keep FullCalendar's balanced event layer after the date header. */
-    #task-calendar .fc-daygrid-day-frame {
-        display: block;
-    }
-
     #calendar-view-shell.calendar-month-desktop #calendar-command-surface {
         display: grid;
         gap: 0.5rem;
@@ -418,23 +411,6 @@
     #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] > div:last-child {
         border: 0;
         padding: 0;
-    }
-
-    #task-calendar .fc-dayGridMonth-view {
-        --fc-border-color: var(--cal-grid-border);
-        --fc-page-bg-color: var(--cal-panel-bg);
-    }
-
-    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
-        text-transform: uppercase;
-    }
-
-    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
-        flex-direction: row-reverse;
-    }
-
-    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-number {
-        padding: 0.5rem 0.5rem 0;
     }
 
     @media (min-width: 1440px) {
