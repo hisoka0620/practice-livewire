@@ -166,12 +166,15 @@ Filter popover.
       1024px or 1440px; six equal week rows still fit the viewport. Switch to
       Week and confirm its existing centered-title layout remains unchanged.
 - [x] **F3. Mobile command bar (below 640px)** — the two-row layout is
-      stable at 320px and 390px: row 1 holds previous / the period title /
-      next / a static "Month" badge, row 2 holds Today (sky-colored), the
-      date picker, and the Filter button with its label and an orange dot
+      stable at 320px and 390px: row 1 anchors previous / the period title /
+      next at the left with equal gaps, while the static "Month" badge sits
+      at the right edge; the trio keeps its position as the width changes.
+      Row 2 holds Today (sky-colored), a text-sized date picker left-aligned
+      beside it, and the Filter button with its label and an orange dot
       while a filter is active. The title shows the displayed period in
-      full (smaller type only at ≤360px, never wrapped), and Filter's
-      funnel icon is still large enough to tap.
+      full (smaller type only at ≤360px, never wrapped), the picker frame
+      does not stretch past its label, and Filter's funnel icon is still
+      large enough to tap.
 - [ ] **F3b. Tablet narrow command bar (640–767px)** — the same one-row
       order as at 768px fits at both width edges (640px / 767px): compact
       navigation, title, date picker, and Month/Week. Controls do not
