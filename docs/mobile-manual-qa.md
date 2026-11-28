@@ -245,14 +245,16 @@ a CSS concern (max-height media queries in `calendar.css`):
   and "+N more" remain visible.
 - Below 500px: the 48px floor holds and the whole page scrolls.
 
-Fit guarantee: 1024px and wider with a height of 500px or more, and
-640–1023px wide with a height of 600px or more. The month view itself
-never scrolls (no second scroll area); below the guarantee the page
-scrolls instead. From 640px up the outer card is gone: the toolbar and
-the filter bar share one bordered surface, and the grid is its own
-bordered surface. The narrow-mobile layout (≤639px) uses a compact
-40px day-frame floor, no cell separators, and a card frame with an
-in-card priority legend.
+Fit guarantee: every width from 640px with a height of 500px or more.
+The month grid itself is identical from tablet to desktop: uppercase
+weekdays, upper-right date numbers, natural event flow below the date
+header, and themed internal grid lines; only the toolbar/filter framing
+differs (shared surface at 640–1023px, separate surfaces at 1024px+).
+The month view never scrolls (no second scroll area); below the
+guarantee the page scrolls instead. From 640px up the outer card is
+gone: the grid is its own bordered surface. The narrow-mobile layout
+(≤639px) uses a compact 40px day-frame floor, no cell separators, and a
+card frame with an in-card priority legend.
 
 - [ ] **H1. Uniform week-row heights** — including weeks holding event
       dots/chips and a "+N more" row next to completely empty weeks: no
@@ -273,8 +275,8 @@ in-card priority legend.
 - [ ] **H6. Short-height tiers (desktop/tablet, ≥640px)** — at 500–649px
       tall the densest tier shows the date number, one event row, and
       "+N more" without clipping; at 650–799px the mid tier stays legible;
-      at 800px+ the 88px floor applies. The page does not scroll at the
-      guaranteed heights (1024px+ from 500px; 640–1023px from 600px).
+      at 800px+ the 88px floor applies. The page does not scroll at any
+      guaranteed height (500px and taller from 640px up).
 - [ ] **H7. Below the floor** — below the guarantee (for example a 450px
       browser height) the page scrolls while the month grid keeps its
       48px floor and never grows an inner scrollbar.
@@ -289,6 +291,15 @@ in-card priority legend.
       date header and dense days fold into FullCalendar's `+N more` link
       without overlap. E2E screenshots at 1024×768 and 1440×800 cover the
       rendered layout.
+
+- [ ] **H10. Tablet month grid matches desktop (640–1023px)** — at 640px,
+      768px, and 1023px the grid uses the same uppercase weekday header,
+      upper-right date numbers, natural event flow, and themed internal
+      grid lines as at 1024px/1440px (only the toolbar/filter framing
+      differs), with event times hidden per the tablet rule. Check both
+      light and dark themes: the grid lines and today wash must be the
+      same tones as on desktop, and dense cells must still fold into
+      `+N more` inside the 48px floor at 500px tall.
 
 ## I. Week-view drag-to-select creation (≥639px: iPad, landscape phone)
 
