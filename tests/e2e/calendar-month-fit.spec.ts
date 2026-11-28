@@ -4,8 +4,8 @@ import { seedAndOpenCalendar, type SeedTask } from "./support/seed";
 
 /**
  * Month-view fit contract (requirements §4.7 "Height"):
- * - 1024px and wider, 500px tall or more: the whole month fits the viewport.
- * - 640–1023px wide, 600px tall or more: the whole month fits the viewport.
+ * - Every width from 640px, 500px tall or more: the whole month fits the
+ *   viewport with the same grid layout (tablet and desktop are identical).
  * - Below those bounds the page may scroll; the month view itself never
  *   scrolls (no second scroll area).
  * Every viewport keeps six equal week rows, even when one day holds 3+
@@ -20,8 +20,11 @@ const FIT_VIEWPORTS = [
     { width: 1280, height: 720 },
     { width: 1024, height: 768 },
     { width: 1024, height: 600 },
+    { width: 1023, height: 500 },
     { width: 768, height: 600 },
+    { width: 768, height: 500 },
     { width: 768, height: 1024 },
+    { width: 640, height: 500 },
 ] as const;
 
 const DATE_EVENT_OVERLAP_VIEWPORTS = [

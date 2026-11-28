@@ -305,6 +305,16 @@ test("keeps calendar controls usable across viewport widths", async ({
                     getComputedStyle(
                         monthView.querySelector(".fc-col-header-cell-cushion"),
                     ).textTransform === "uppercase",
+                monthGridBorderColor: monthView
+                    ? getComputedStyle(monthView)
+                        .getPropertyValue("--fc-border-color")
+                        .trim()
+                    : null,
+                calendarGridBorder: getComputedStyle(
+                    document.querySelector("#task-calendar"),
+                )
+                    .getPropertyValue("--cal-grid-border")
+                    .trim(),
                 monthDateIsOnRight:
                     dateBounds !== undefined &&
                     dateCellBounds !== undefined &&
@@ -357,16 +367,25 @@ test("keeps calendar controls usable across viewport widths", async ({
         // The title centers on the full bar only when it spans all five
         // columns in the existing tablet/week layouts; desktop month mode
         // places it between navigation and the right-aligned controls.
+        if (width >= 640) {
+            // The month grid itself is identical from tablet up: uppercase
+            // weekdays, upper-right date numbers, natural event flow, and
+            // themed grid lines. Only the command surface differs.
+            expect(toolbar.monthWeekdaysAreUppercase).toBe(true);
+            expect(toolbar.monthDateRowIsRightAligned).toBe(true);
+            expect(toolbar.monthDateIsOnRight).toBe(true);
+            expect(toolbar.monthDateRightInset).toBeLessThanOrEqual(16);
+            expect(toolbar.monthGridBorderColor).toBe(
+                toolbar.calendarGridBorder,
+            );
+            expect(toolbar.monthGridBorderColor).not.toBe("");
+        }
         if (width >= 1024) {
             expect(toolbar.gridColumnCount).toBe(4);
             expect(toolbar.viewLabelDisplay).toBe("none");
             expect(toolbar.monthTitleFollowsNavigation).toBe(true);
             expect(toolbar.monthControlsAreRightAligned).toBe(true);
             expect(toolbar.filterBarHasOwnSurface).toBe(true);
-            expect(toolbar.monthDateRowIsRightAligned).toBe(true);
-            expect(toolbar.monthWeekdaysAreUppercase).toBe(true);
-            expect(toolbar.monthDateIsOnRight).toBe(true);
-            expect(toolbar.monthDateRightInset).toBeLessThanOrEqual(16);
         } else if (width >= 640) {
             expect(toolbar.gridColumnCount).toBe(5);
             expect(toolbar.viewLabelDisplay).toBe("none");
