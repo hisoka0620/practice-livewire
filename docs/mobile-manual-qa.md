@@ -436,7 +436,9 @@ priority legend at the bottom-right of the card.
 - [ ] **M5. Real-font overflow** — long month names and a "+99 more" link
       do not overlap adjacent columns at 320px and 390px; the period title
       stays on one line.
-- [ ] **M6. Small-phone weekdays (≤ 375px)** — the header shows three-letter
-      names in caps ("SUN MON TUE WED THU FRI SAT") without clipping or
-      touching adjacent columns; above 375px they stay title-case ("Sun"…).
+- [ ] **M6. Uppercase weekdays at every width** — the month header shows
+      three-letter names in caps ("SUN MON TUE WED THU FRI SAT") at 320px,
+      390px, 480px, and every wider width without clipping or touching
+      adjacent columns. Week view keeps the locale's title-case short
+      labels ("Sun"…).
 
