@@ -20,7 +20,7 @@ Personal Todo application with calendar view and web-push notifications.
 - `docs/design/screenshot/*.png` are layout, structure, and proportion references only. Follow `DESIGN.md` when visual styling differs.
 - Read only design files relevant to the screen. Do not read `docs/design/stitch/*.html` unless asked.
 - Recreate designs using Flux UI and the project Tailwind setup; never copy Stitch HTML or its Tailwind configuration.
-- After implementing a screen, compare it with its reference at 320px, 768px, and 1440px.
+- After implementing a screen, compare it with its reference at 320px, 768px, and 1440px using the `chrome-devtools-cli` skill (see "UI verification with chrome-devtools-cli").
 
 ### Stitch MCP
 
@@ -54,6 +54,14 @@ Personal Todo application with calendar view and web-push notifications.
 - Frontend build: `npm run build` after Blade, JavaScript, or CSS changes
 - JavaScript lint and type check: `npm run lint` and `npm run typecheck` after project JavaScript/TypeScript changes
 - After significant calendar UI changes, update `docs/mobile-manual-qa.md` with real-device checks. Keep its checklist in sync with calendar UI changes.
+
+### UI verification with chrome-devtools-cli
+
+- When implementing or reviewing UI in `resources/views/`, `resources/css/`, or `resources/js/` (especially responsive and calendar work), load the `chrome-devtools-cli` skill before iterating on markup or styles.
+- Drive the live dev server with the CLI: `chrome-devtools start`, `new_page`, `resize_page`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
+- Diagnose layout and cascade problems in the live browser with `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) instead of adding throwaway E2E specs or repeating full rebuild/test cycles.
+- Keep Playwright E2E for behavior contracts and screenshot baselines; refresh baselines only for intentional visual changes.
+- The CLI is deliberately not registered as an MCP server and no extra skills are added; invoke it through the skill and shell commands only.
 
 ### Commits
 
