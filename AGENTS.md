@@ -58,6 +58,7 @@ Personal Todo application with calendar view and web-push notifications.
 ### UI verification with chrome-devtools-cli
 
 - When implementing or reviewing UI in `resources/views/`, `resources/css/`, or `resources/js/` (especially responsive and calendar work), load the `chrome-devtools-cli` skill before iterating on markup or styles.
+- A project `postToolUse` hook injects this reminder after a UI file edit; when it appears, load the skill immediately.
 - Drive the live dev server with the CLI: `chrome-devtools start`, `new_page`, `resize_page`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
 - Diagnose layout and cascade problems in the live browser with `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) instead of adding throwaway E2E specs or repeating full rebuild/test cycles.
 - Keep Playwright E2E for behavior contracts and screenshot baselines; refresh baselines only for intentional visual changes.

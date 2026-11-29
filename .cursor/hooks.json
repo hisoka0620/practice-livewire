@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "command": ".cursor/hooks/ui-verify-reminder.sh",
+        "matcher": "Write|Edit|MultiEdit"
+      }
+    ]
+  }
+}
