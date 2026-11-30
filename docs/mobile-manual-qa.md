@@ -47,7 +47,7 @@ chips render as before. The compact "+N" is the default on mobile: a
 container query on the link's row wrapper (`.fc-daygrid-day-bottom`) reveals
 the " more" suffix only when the row is at least 50px wide. On a month grid
 the row is (viewport − chrome) / 7 − 5, so the boundary sits near a
-420px viewport (~47px row at 390px, ~52px at 424px). The compact 40px cell
+420px viewport (~47px row at 390px, ~52px at 424px). The compact 44px cell
 also keeps the harness row short so the link is painted inside the cell,
 not clipped by its overflow.
 
@@ -256,7 +256,7 @@ differs (shared surface at 640–1023px, separate surfaces at 1024px+).
 The month view never scrolls (no second scroll area); below the
 guarantee the page scrolls instead. From 640px up the outer card is
 gone: the grid is its own bordered surface. The narrow-mobile layout
-(≤639px) uses a compact 40px day-frame floor, no cell separators, and a
+(≤639px) uses a compact 44px day-frame floor, no cell separators, and a
 card frame with an in-card priority legend.
 
 - [ ] **H1. Uniform week-row heights** — including weeks holding event
@@ -273,7 +273,7 @@ card frame with an in-card priority legend.
       scrolling on short viewports is expected (never an inner scroll).
 - [ ] **H5. Dense-cell fill** — on portrait phones, a day with more
       events than fit renders 3 dots in one row + the "+N more" link,
-      all inside the 40px cell without touching the next week's row. Real
+      all inside the 44px cell without touching the next week's row. Real
       font metrics can add a few px over the headless calibration values.
 - [ ] **H6. Short-height tiers (desktop/tablet, ≥640px)** — at 500–649px
       tall the densest tier shows the date number, one event row, and
@@ -420,7 +420,7 @@ switch crossing the OS setting, so check the light theme on-device.
 ## M. Compact month grid (target design, ≤ 639px)
 
 The mobile month card intentionally departs from FullCalendar's default
-grid: no cell borders or weekend/today wash, ~40px rows, centered date
+grid: no cell borders or weekend/today wash, ~44px rows, centered date
 numbers, dots in one horizontal row, a rounded selected-day tile, and a
 priority legend at the bottom-right of the card.
 
@@ -444,4 +444,8 @@ priority legend at the bottom-right of the card.
       390px, 480px, and every wider width without clipping or touching
       adjacent columns. Week view keeps the locale's title-case short
       labels ("Sun"…).
+- [ ] **M7. More link and dot spacing** — a folded `+N` / `+N more` link is
+      centered in its day cell at 320px, 390px, 480px and 639px, the first
+      dot row sits a few pixels below the date number, and tapping a day to
+      select it does not move the dots or the link (no selection gap jump).
 
