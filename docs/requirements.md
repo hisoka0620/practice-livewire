@@ -144,7 +144,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 |---|---|---|---|
 | Views | Month / Week | Month / Week | Month only (dot style) |
 | Events in the month view | Priority dot, time, and title | Priority dot and title (no time) | Priority dot only |
-| Days with many tasks | Collapse what does not fit into "+n more"; clicking opens a list popover | Same as desktop | Show as many dots as fit in the cell height, and show the rest as "+n more"; dots and the more link are visual only and open no popover or action menu |
+| Days with many tasks | Collapse what does not fit into "+n more"; clicking opens a list popover | Same as desktop | Show as many dots as fit in the cell height, and show the rest as "+n more"; dots and the more link are visual only and open no popover or action menu, but tapping anywhere in the cell selects that day |
 | Toolbar | One row | May wrap | Row 1: Previous / year and month / Next. Row 2: Today / Jump to date / Filters |
 | Filter bar | Always visible | Always visible | Collapsed behind a "Filters" button |
 
@@ -152,7 +152,7 @@ From top to bottom: toolbar (Previous / Today / Next, year and month, Jump to da
 
 - Completed tasks are dimmed.
 - Days of the previous and next month are dimmed to distinguish them from the current month.
-- Clicking an event opens the edit modal. Clicking a date follows the existing implemented behavior. On mobile, month-cell dots and the `+n more` link are visual only; tapping a date selects the day and shows its tasks in the list below the grid.
+- Clicking an event opens the edit modal. Clicking a date follows the existing implemented behavior. On mobile, month-cell dots and the `+n more` link are visual only; tapping anywhere in the day cell selects the day and shows its tasks in the list below the grid. The right-click context menu is not shown on mobile.
 - Use the existing date jump as it is (also on mobile).
 - On desktop and tablet, the month view fits the whole calendar in the viewport height. Divide the height below the header evenly by the number of week rows so that all cells have the same height.
 - Set a minimum cell height for short viewports. When the height falls below it, allow the whole page to scroll. In the month view, do not create a second scroll area inside the calendar.

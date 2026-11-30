@@ -60,8 +60,9 @@ not clipped by its overflow.
 - [ ] **A3. Rotate back to portrait** — the label returns to "+N" only
       (the container query re-evaluates in both directions).
 - [ ] **A4. Tap the "+N" link** — nothing opens: no popover, no action menu
-      and no modal. Tapping the date number selects the day and shows every
-      folded task in the list below the grid.
+      and no modal. The date cell becomes selected (sky tile) and every
+      folded task appears in the list below the grid. The same happens when
+      tapping a dot or empty space in any cell.
 - [ ] **A5. iPad (768px)** — the full label renders and stays inside its
       cell (this is the real-font check of the 50px threshold).
 
@@ -363,10 +364,12 @@ cover what emulation cannot: dot tap targets with real fingers, highlight
 legibility on the real screen, and the panel's behavior under the dynamic
 viewport.
 
-- [ ] **K1. Dots are visual only** — each dot is large enough to see and
-      tap, but tapping a dot (or `+N more`) opens nothing: no action menu,
-      popover, or modal. The day list below the grid is the only place to
-      inspect and edit tasks. Long-press drag still works; check J2/J3.
+- [ ] **K1. Dots are visual only, the cell selects** — each dot is large
+      enough to see and tap, but tapping a dot (or `+N more`) opens nothing:
+      no action menu, popover, or modal. It does select the day (sky tile)
+      and the day list below the grid is the only place to inspect and edit
+      tasks. Right-click also shows no context menu on mobile. Long-press
+      drag still works; check J2/J3.
 - [ ] **K2. Day-number taps move the selection** — tapping a date number
       highlights that cell with the rounded sky ring/fill and swaps the
       list below to that day's tasks; the previously selected cell loses
