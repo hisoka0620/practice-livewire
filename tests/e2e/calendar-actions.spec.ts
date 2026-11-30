@@ -66,24 +66,44 @@ test("routes touch event taps through the action menu and the task modal", async
         .filter({ hasText: "Touch action test task" });
     await expect(dayCard).toBeVisible();
 
-    // The month cell is visual only: tapping a dot opens no menu, popover
-    // or modal. The day list below the grid owns task inspection.
+    // Any part of the cell selects the day: a dot tap keeps the selection
+    // but never opens a menu, popover or modal.
     await task.tap();
+    await expect(
+        page.locator('#task-calendar .fc-daygrid-day[data-date="2026-10-02"]'),
+    ).toHaveClass(/fc-day-selected/);
     await expect(
         page.getByRole("button", { name: "Edit", exact: true }),
     ).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
 
-    // The right-click menu (desktop parity) still opens over the dot event.
-    await task.click({ button: "right" });
+    // Empty space in a cell is also a selection target.
+    await page
+        .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-16"] .fc-daygrid-day-frame')
+        .tap({ position: { x: 20, y: 30 } });
+    await expect(
+        page.locator('#task-calendar .fc-daygrid-day[data-date="2026-10-16"]'),
+    ).toHaveClass(/fc-day-selected/);
+    await expect(page.locator("[data-calendar-day-heading]")).toHaveText(
+        "Friday, Oct 16",
+    );
+
+    // Right-click does not open the context menu on mobile.
+    await page
+        .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-02"]')
+        .locator(".fc-event")
+        .first()
+        .click({ button: "right" });
     await expect(
         page.getByRole("button", { name: "Edit", exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(
-        page.getByRole("button", { name: "Edit", exact: true }),
-    ).toBeHidden();
+    ).toHaveCount(0);
+
+    // Back to the task's day: its day-list card opens the edit modal.
+    await page
+        .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-02"] .fc-daygrid-day-number')
+        .tap();
+    await expect(dayCard).toBeVisible();
 
     // The day-list card opens the modal, where completion and deletion work.
     await dayCard.click();
@@ -179,23 +199,29 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     });
     await expect(actions).toBeHidden();
 
+    const day = page.locator(
+        '#task-calendar .fc-daygrid-day[data-date="2026-10-02"]',
+    );
+
+    // A dot tap selects the day without opening a menu, popover or modal.
     await event.tap();
     await expect(
         page.getByRole("button", { name: "Mark as Complete" }),
     ).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
+    await expect(day).toHaveClass(/fc-day-selected/);
 
-    const day = page.locator(
-        '#task-calendar .fc-daygrid-day[data-date="2026-10-02"]',
-    );
+    // The "+N more" link selects the day too (and stays visual only).
     await day.locator(".fc-daygrid-more-link").click();
     await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-
-    // The date cell is the inspection entry point: the day list shows every
-    // folded task and its cards open the edit modal.
-    await day.locator(".fc-daygrid-day-number").tap();
     await expect(day).toHaveClass(/fc-day-selected/);
+    await expect(page.locator("[data-calendar-day-tasks]")).toContainText(
+        "Popover event three",
+    );
+
+    // The day list shows every folded task and its cards open the edit modal.
     const dayCard = page
         .locator("[data-calendar-day-tasks] button")
         .filter({ hasText: "Popover event three" });

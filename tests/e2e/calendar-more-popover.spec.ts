@@ -124,16 +124,14 @@ test.describe("dense mobile month calendar", () => {
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
 
-        // "+N more" is visual only too.
+        // "+N more" is visual only too, but both taps select the day.
+        await expect(day).toHaveClass(/fc-day-selected/);
         await moreLink.tap();
         await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
         await expect(page.getByRole("dialog")).toHaveCount(0);
-
-        // The date cell owns inspection: tapping the number reveals every
-        // folded task in the day list below the grid.
-        await day.locator(".fc-daygrid-day-number").tap();
-        await page.clock.runFor(100);
         await expect(day).toHaveClass(/fc-day-selected/);
+
+        // The day below the grid lists every folded task.
         const dayTasks = page.locator("[data-calendar-day-tasks]");
         for (const title of titles) {
             await expect(dayTasks).toContainText(title);
@@ -180,9 +178,7 @@ test.describe("dense mobile month calendar", () => {
         await expect(popover).toBeHidden();
         await expect(page.getByRole("dialog")).toHaveCount(0);
 
-        // Tapping the date still selects the day and lists its tasks.
-        await day.locator(".fc-daygrid-day-number").tap();
-        await page.clock.runFor(100);
+        // Tapping a dot or the link selects the day and lists its tasks.
         await expect(day).toHaveClass(/fc-day-selected/);
         for (const title of titles) {
             await expect(page.locator("[data-calendar-day-tasks]")).toContainText(
