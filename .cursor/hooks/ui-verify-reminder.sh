@@ -9,12 +9,13 @@ input=$(cat)
 path=$(printf '%s' "$input" | jq -r '[.. | strings | select(test("^resources/(views|css|js)/"))] | .[0] // empty' 2>/dev/null || true)
 
 if [ -n "$path" ]; then
+    # Keep details in AGENTS.md so there is a single source of truth. The hook
+    # only signals that a UI file changed; no hook runs before build or E2E.
     jq -n --arg path "$path" '{
         additional_context: (
             "UI file changed: " + $path + ". "
-            + "Load the chrome-devtools-cli skill and verify the affected breakpoints in a live browser "
-            + "(320, 375, 390, 480, 639, 768, 1024, 1440) with resize_page, take_screenshot, "
-            + "get_css_styles, and evaluate_script before iterating on build/E2E cycles."
+            + "Follow the AGENTS.md UI verification rule: load the chrome-devtools-cli "
+            + "skill and verify the live browser after this change."
         )
     }'
 else

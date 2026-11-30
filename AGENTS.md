@@ -20,7 +20,7 @@ Personal Todo application with calendar view and web-push notifications.
 - `docs/design/screenshot/*.png` are layout, structure, and proportion references only. Follow `DESIGN.md` when visual styling differs.
 - Read only design files relevant to the screen. Do not read `docs/design/stitch/*.html` unless asked.
 - Recreate designs using Flux UI and the project Tailwind setup; never copy Stitch HTML or its Tailwind configuration.
-- After implementing a screen, compare it with its reference at 320px, 768px, and 1440px using the `chrome-devtools-cli` skill (see "UI verification with chrome-devtools-cli").
+- After implementing a screen, compare it with its reference in a live browser using the `chrome-devtools-cli` skill; use the widths listed in "UI verification with chrome-devtools-cli".
 
 ### Stitch MCP
 
@@ -58,7 +58,7 @@ Personal Todo application with calendar view and web-push notifications.
 ### UI verification with chrome-devtools-cli
 
 - When implementing or reviewing UI in `resources/views/`, `resources/css/`, or `resources/js/` (especially responsive and calendar work), load the `chrome-devtools-cli` skill before iterating on markup or styles.
-- A project `postToolUse` hook injects this reminder after a UI file edit; when it appears, load the skill immediately.
+- A project `postToolUse` hook injects a short reminder only after a UI file edit; when it appears, load the skill immediately. No hook runs before build or E2E commands.
 - Drive the live dev server with the CLI: `chrome-devtools start`, `new_page`, `resize_page`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
 - Diagnose layout and cascade problems in the live browser with `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) instead of adding throwaway E2E specs or repeating full rebuild/test cycles.
 - Keep Playwright E2E for behavior contracts and screenshot baselines; refresh baselines only for intentional visual changes.
