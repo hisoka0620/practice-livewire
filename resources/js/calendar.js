@@ -252,6 +252,7 @@ export default (wire) => ({
         this._eventTooltipController?.destroy();
         this._eventTooltipController = null;
         this.removeCalendarMouseDownListener();
+        this.removeCalendarDayClickListener();
         this._moreBadgeObserver?.disconnect();
         this._moreBadgeObserver = null;
 
@@ -271,6 +272,20 @@ export default (wire) => ({
             this._onCalendarMouseDown,
             true,
         );
+
+        // Mobile month cells are visual only, but the whole cell is the day
+        // selection target: a tap on a dot, the "+N more" link, the date
+        // number or empty space selects the day for the list below the grid.
+        // Only click is handled here, so long-press drag still works.
+        this._onCalendarDayClick = (jsEvent) => {
+            if (!this.isMobile || this.calendar?.view.type !== "dayGridMonth") {
+                return;
+            }
+            const cell = jsEvent.target.closest(".fc-daygrid-day[data-date]");
+            if (!cell) return;
+            this.selectDay(cell.getAttribute("data-date"));
+        };
+        calendarEl.addEventListener("click", this._onCalendarDayClick, true);
 
         this._eventTooltipController = createEventTooltipController({
             userTimeZone: this.userTimeZone,
@@ -446,6 +461,8 @@ export default (wire) => ({
                     });
                 },
                 onEventContextMenu: (jsEvent, event) => {
+                    // Mobile cells are visual only: no right-click menu.
+                    if (this.isMobile) return;
                     this.openContextMenu(jsEvent, event);
                 },
             }),
@@ -591,6 +608,17 @@ export default (wire) => ({
         wire.$dispatchTo("task-modal", "open-task-modal", {
             taskId: Number(taskId),
         });
+    },
+
+    removeCalendarDayClickListener() {
+        if (!this._calendarEl || !this._onCalendarDayClick) return;
+
+        this._calendarEl.removeEventListener(
+            "click",
+            this._onCalendarDayClick,
+            true,
+        );
+        this._onCalendarDayClick = null;
     },
 
     removeCalendarMouseDownListener() {
