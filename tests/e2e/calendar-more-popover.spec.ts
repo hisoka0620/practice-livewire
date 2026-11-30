@@ -114,100 +114,35 @@ test.describe("dense mobile month calendar", () => {
             expect(geometry.overlapsDots, `link overlaps dots at ${width}px`).toBe(false);
         }
 
+        // Mobile cells are visual only: a dot tap must not open the action
+        // menu or the task modal.
         const visibleEvent = day.locator(".fc-event:visible").first();
-        // Mobile cells render the priority dot markup (the title node is
-        // display:none inside the cell), so tap the event anchor; touch hides
-        // the ⋮ trigger, so the event tap opens the action menu; its Edit
-        // item opens the task modal (see calendar-actions.spec.ts)
         await visibleEvent.tap();
         await expect(
-            page.getByRole("button", { name: "Edit", exact: true }),
-        ).toBeVisible();
-        await page.getByRole("button", { name: "Edit", exact: true }).click();
-        const editDialog = page.getByRole("dialog");
-        await expect(editDialog).toBeVisible();
-        await editDialog.getByRole("button", { name: "Close modal" }).click();
+            page.getByRole("button", { name: "Mark as Complete" }),
+        ).toHaveCount(0);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
 
-        await moreLink.click();
+        // "+N more" is visual only too.
+        await moreLink.tap();
+        await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
 
-        const popover = page.locator("#task-calendar .fc-popover");
-        await expect(popover).toBeVisible();
-        await expect(page.locator(".fc-priority-badge")).toHaveCount(0);
-        const popoverEvents = popover.locator(".fc-daygrid-event");
-        expect(await popoverEvents.count()).toBeGreaterThanOrEqual(
-            titles.length,
-        );
-        for (const event of await popoverEvents.all()) {
-            // The popover rows keep the priority dot (un-hidden with the time
-            // and title nodes), but touch hides the ⋮ everywhere — the row
-            // tap opens the action menu instead
-            await expect(event.locator(".fc-priority-dot")).toBeVisible();
-            await expect(
-                event.locator(".fc-event-actions-trigger"),
-            ).toBeHidden();
-        }
+        // The date cell owns inspection: tapping the number reveals every
+        // folded task in the day list below the grid.
+        await day.locator(".fc-daygrid-day-number").tap();
+        await page.clock.runFor(100);
+        await expect(day).toHaveClass(/fc-day-selected/);
+        const dayTasks = page.locator("[data-calendar-day-tasks]");
         for (const title of titles) {
-            await expect(popover).toContainText(title);
+            await expect(dayTasks).toContainText(title);
         }
-
-        const popoverBody = popover.locator(".fc-popover-body");
-        const scrollMetrics = await popoverBody.evaluate((element) => ({
-            clientHeight: element.clientHeight,
-            scrollHeight: element.scrollHeight,
-        }));
-        expect(scrollMetrics.scrollHeight).toBeGreaterThan(
-            scrollMetrics.clientHeight,
-        );
-        await popoverBody.evaluate((element) => {
-            element.scrollTop = element.scrollHeight;
-        });
-        await expect(
-            popover.getByText(longTitle, { exact: true }),
-        ).toBeVisible();
-
-        const longTitleLayout = await popover
-            .getByText(longTitle, { exact: true })
-            .evaluate((element) => {
-                const style = getComputedStyle(element);
-                return {
-                    clientHeight: element.clientHeight,
-                    scrollHeight: element.scrollHeight,
-                    clientWidth: element.clientWidth,
-                    scrollWidth: element.scrollWidth,
-                    whiteSpace: style.whiteSpace,
-                    textOverflow: style.textOverflow,
-                };
-            });
-        expect(longTitleLayout.scrollHeight).toBeLessThanOrEqual(
-            longTitleLayout.clientHeight + 1,
-        );
-        expect(longTitleLayout.whiteSpace).toBe("nowrap");
-        expect(longTitleLayout.textOverflow).toBe("ellipsis");
-        expect(longTitleLayout.scrollWidth).toBeGreaterThan(
-            longTitleLayout.clientWidth,
-        );
-
-        const bounds = await popover.evaluate((element) => {
-            const { left, right } = element.getBoundingClientRect();
-            return { left, right, viewportWidth: window.innerWidth };
-        });
-        expect(bounds.left).toBeGreaterThanOrEqual(0);
-        expect(bounds.right).toBeLessThanOrEqual(bounds.viewportWidth + 1);
         expect(
             await page.evaluate(
                 () => document.documentElement.scrollWidth <= window.innerWidth,
             ),
         ).toBe(true);
-
-        // The popover row tap opens the action menu; Edit reaches the modal
-        // even for the longest, truncated title
-        await popover.getByText(longTitle, { exact: true }).tap();
-        await expect(
-            page.getByRole("button", { name: "Edit", exact: true }),
-        ).toBeVisible();
-        await page.getByRole("button", { name: "Edit", exact: true }).tap();
-        const taskDialog = page.getByRole("dialog");
-        await expect(taskDialog.getByLabel("Title")).toHaveValue(longTitle);
     });
 
     test("closes the more popover with the close button and outside taps", async ({
@@ -238,28 +173,24 @@ test.describe("dense mobile month calendar", () => {
 
         const popover = page.locator("#task-calendar .fc-popover");
 
+        // Neither a dot nor the more link opens a popover on mobile.
+        await day.locator(".fc-event:visible").first().tap();
+        await expect(popover).toBeHidden();
         await moreLink.tap();
-        await expect(popover).toBeVisible();
+        await expect(popover).toBeHidden();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+
+        // Tapping the date still selects the day and lists its tasks.
+        await day.locator(".fc-daygrid-day-number").tap();
+        await page.clock.runFor(100);
+        await expect(day).toHaveClass(/fc-day-selected/);
         for (const title of titles) {
-            await expect(popover).toContainText(title);
+            await expect(page.locator("[data-calendar-day-tasks]")).toContainText(
+                title,
+            );
         }
 
-        // The ✕ button in the popover header closes it
-        await popover.locator(".fc-popover-close").tap();
-        await expect(popover).toBeHidden();
-
-        // The popover can be reopened and closed again
-        await moreLink.tap();
-        await expect(popover).toBeVisible();
-
-        // A tap on the inert date-picker wrapper (outside the popover) closes
-        // it — the command bar's padding is too tight to tap safely at 320px
-        await page
-            .locator("[data-calendar-date-picker]")
-            .tap({ position: { x: 2, y: 2 } });
-        await expect(popover).toBeHidden();
-
-        // FullCalendar's render pipeline must still work after the popover closed
+        // FullCalendar's render pipeline must still work after these taps
         await page.locator('[data-calendar-nav="next"]').click();
         await expect(
             page.locator('input[type="text"][placeholder="Select Date.."]'),

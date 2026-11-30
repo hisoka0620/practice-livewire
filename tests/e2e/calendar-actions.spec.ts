@@ -20,7 +20,7 @@ test("routes touch event taps through the action menu and the task modal", async
     });
     await signInAndOpenCalendar(page);
 
-    await page.getByRole("button", { name: "Create Task" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Add task" }).click();
     const createDialog = page.getByRole("dialog");
     await createDialog.getByLabel("Title").fill("Touch action test task");
     await createDialog.getByLabel("Priority").selectOption("high");
@@ -54,18 +54,44 @@ test("routes touch event taps through the action menu and the task modal", async
     // surface (the mobile month view renders priority dots, not chips)
     await expect(task.locator(".fc-event-actions-trigger")).toBeHidden();
 
-    // Dot tap → action menu; the menu's Edit item opens the task modal
+    // Tapping the date number selects the day and lists its tasks.
+    await page
+        .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-02"] .fc-daygrid-day-number')
+        .tap();
+    await expect(
+        page.locator('#task-calendar .fc-daygrid-day[data-date="2026-10-02"]'),
+    ).toHaveClass(/fc-day-selected/);
+    const dayCard = page
+        .locator("[data-calendar-day-tasks] button")
+        .filter({ hasText: "Touch action test task" });
+    await expect(dayCard).toBeVisible();
+
+    // The month cell is visual only: tapping a dot opens no menu, popover
+    // or modal. The day list below the grid owns task inspection.
     await task.tap();
     await expect(
         page.getByRole("button", { name: "Edit", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
+
+    // The right-click menu (desktop parity) still opens over the dot event.
+    await task.click({ button: "right" });
+    await expect(
+        page.getByRole("button", { name: "Edit", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Edit", exact: true }).tap();
+    await page.keyboard.press("Escape");
+    await expect(
+        page.getByRole("button", { name: "Edit", exact: true }),
+    ).toBeHidden();
+
+    // The day-list card opens the modal, where completion and deletion work.
+    await dayCard.click();
     const editDialog = page.getByRole("dialog");
     await expect(editDialog.getByLabel("Title")).toHaveValue(
         "Touch action test task",
     );
 
-    // Completion still works through the modal's own buttons
     const modalCompletion = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
@@ -74,14 +100,8 @@ test("routes touch event taps through the action menu and the task modal", async
     await expect(
         editDialog.getByRole("button", { name: "Mark incomplete" }),
     ).toBeVisible();
-    // Completion is signaled by the dot row's completed class (muted title in
-    // the popover, dimmed dot in the cell) — the dot fill keeps its color
     await expect(task.locator(".fc-dot-event")).toHaveClass(
         /fc-event-completed/,
-    );
-    await expect(task.locator(".fc-event-title")).toHaveCSS(
-        "text-decoration-line",
-        "line-through",
     );
 
     const modalIncompletion = page.waitForResponse((response) =>
@@ -94,60 +114,15 @@ test("routes touch event taps through the action menu and the task modal", async
     await expect(task.locator(".fc-dot-event")).not.toHaveClass(
         /fc-event-completed/,
     );
-    await editDialog.getByRole("button", { name: "Close modal" }).click();
-    await expect(editDialog).toBeHidden();
 
-    // Mark as Complete / Incomplete directly from the action menu
-    await task.tap();
-    const markComplete = page.getByRole("button", { name: "Mark as Complete" });
-    await expect(markComplete).toBeVisible();
-    const menuCompletion = page.waitForResponse((response) =>
+    const deletePrompt = page.waitForResponse((response) =>
         response.url().includes("/livewire/update"),
     );
-    await markComplete.tap();
-    await menuCompletion;
-    await expect(task.locator(".fc-dot-event")).toHaveClass(
-        /fc-event-completed/,
-    );
-
-    await task.tap();
-    const markIncomplete = page.getByRole("button", {
-        name: "Mark as Incomplete",
-    });
-    await expect(markIncomplete).toBeVisible();
-    const menuIncompletion = page.waitForResponse((response) =>
-        response.url().includes("/livewire/update"),
-    );
-    await markIncomplete.tap();
-    await menuIncompletion;
-    await expect(task.locator(".fc-dot-event")).not.toHaveClass(
-        /fc-event-completed/,
-    );
-
-    // The right-click menu (desktop parity) still opens over the dot event
-    await task.click({ button: "right" });
-    await expect(
-        page.getByRole("button", { name: "Edit", exact: true }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(
-        page.getByRole("button", { name: "Edit", exact: true }),
-    ).toBeHidden();
-
-    // Delete through the menu's confirm dialog
-    await task.tap();
-    await page.getByRole("button", { name: "Delete", exact: true }).tap();
-    await expect(
-        page.getByRole("heading", { name: "Delete Task" }),
-    ).toBeVisible();
-    const deletion = page.waitForResponse((response) =>
-        response.url().includes("/livewire/update"),
-    );
-    await page
-        .getByRole("button", { name: "Delete", exact: true })
-        .last()
-        .tap();
-    await deletion;
+    await editDialog
+        .getByRole("button", { name: "Delete task", exact: true })
+        .click();
+    await deletePrompt;
+    // The modal's danger button deletes immediately (no extra confirmation).
     await expect(task).toHaveCount(0);
 });
 
@@ -161,7 +136,7 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     await signInAndOpenCalendar(page);
 
     const title = "Mobile event opens action menu";
-    await page.getByRole("button", { name: "Create Task" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Add task" }).click();
     const createDialog = page.getByRole("dialog");
     await createDialog.getByLabel("Title").fill(title);
     await createDialog.getByLabel("Deadline").fill("2026-10-02T10:00");
@@ -179,7 +154,7 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
         // = 3 dot rows, so a fourth event is what renders the "+N more" link
         ["Popover event four", "13:00"],
     ]) {
-        await page.getByRole("button", { name: "Create Task" }).click();
+        await page.getByRole("banner").getByRole("button", { name: "Add task" }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Title").fill(additionalTitle);
         await dialog.getByLabel("Deadline").fill(`2026-10-02T${hour}`);
@@ -197,9 +172,8 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     await expect(event.locator(".fc-priority-dot")).toBeVisible();
     await expect(event.locator(".fc-event-title")).toHaveText(title);
 
-    // Touch hides the in-cell ⋮ at every width — the dot event tap opens
-    // the action menu (the title assertion above still reads the hidden
-    // node's text; the mobile cell renders dots, not chips)
+    // Touch hides the in-cell ⋮ at every width — and in the mobile month
+    // view the whole cell is visual only.
     const actions = event.getByRole("button", {
         name: `Actions for ${title}`,
     });
@@ -208,41 +182,27 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     await event.tap();
     await expect(
         page.getByRole("button", { name: "Mark as Complete" }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(
-        page.getByRole("button", { name: "Mark as Complete" }),
-    ).toBeHidden();
-
-    // Edit through the menu opens the task modal
-    await event.tap();
-    await page.getByRole("button", { name: "Edit", exact: true }).tap();
-    const editDialog = page.getByRole("dialog");
-    await expect(editDialog.getByLabel("Title")).toHaveValue(title);
-    await editDialog.getByRole("button", { name: "Close modal" }).click();
-    await expect(editDialog).toBeHidden();
+    ).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     const day = page.locator(
         '#task-calendar .fc-daygrid-day[data-date="2026-10-02"]',
     );
     await day.locator(".fc-daygrid-more-link").click();
-    const popover = page.locator("#task-calendar .fc-popover");
-    await expect(popover).toBeVisible();
-    const popoverEvent = popover
-        .locator(".fc-event")
+    await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // The date cell is the inspection entry point: the day list shows every
+    // folded task and its cards open the edit modal.
+    await day.locator(".fc-daygrid-day-number").tap();
+    await expect(day).toHaveClass(/fc-day-selected/);
+    const dayCard = page
+        .locator("[data-calendar-day-tasks] button")
         .filter({ hasText: "Popover event three" });
-    // The popover row's ⋮ is hidden on touch too; the row tap opens the
-    // same action menu
-    await expect(
-        popoverEvent.locator(".fc-event-actions-trigger"),
-    ).toBeHidden();
-    await popoverEvent.tap();
-    await expect(
-        page.getByRole("button", { name: "Mark as Complete" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Edit", exact: true }).tap();
-    const popoverDialog = page.getByRole("dialog");
-    await expect(popoverDialog.getByLabel("Title")).toHaveValue(
+    await expect(dayCard).toBeVisible();
+    await dayCard.click();
+    const editDialog = page.getByRole("dialog");
+    await expect(editDialog.getByLabel("Title")).toHaveValue(
         "Popover event three",
     );
 });
@@ -256,7 +216,7 @@ test("routes landscape tablet-width touch taps through the action menu", async (
     });
     await signInAndOpenCalendar(page);
 
-    await page.getByRole("button", { name: "Create Task" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Add task" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Title").fill("Landscape touch action task");
     await dialog.getByLabel("Priority").selectOption("high");
@@ -336,7 +296,7 @@ test("preserves selected priorities, event bands, and full legend labels", async
     ];
 
     for (const priority of priorities) {
-        await page.getByRole("button", { name: "Create Task" }).click();
+        await page.getByRole("banner").getByRole("button", { name: "Add task" }).click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Title").fill(priority.title);
         await dialog.getByLabel("Priority").selectOption(priority.value);
@@ -360,7 +320,13 @@ test("preserves selected priorities, event bands, and full legend labels", async
             .filter({ hasText: priority.title });
         await expect(event.locator(".fc-priority-badge")).toHaveCount(0);
         await expect(event.locator(".fc-priority-dot")).toHaveCount(1);
-        const legend = page.getByText("Priority:", { exact: true }).locator("..");
+        // Scope to the filter popover: the always-visible bar is still in
+        // the DOM at this width but hidden.
+        const legend = page
+            .locator("[data-calendar-filter-toggle]")
+            .locator("xpath=following-sibling::div")
+            .getByText("Priority:", { exact: true })
+            .locator("..");
         const legendLabel = legend.getByText(priority.label, { exact: true });
         await expect(legendLabel).toBeVisible();
         const legendItem = legendLabel.locator("..");

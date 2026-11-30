@@ -635,11 +635,19 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
             fullPage: true,
         });
 
-        // Mobile month view renders the priority dot markup (the title node
-        // is display:none inside the cell), so tap the event anchor itself —
-        // it carries the fc-daygrid-event class, its tap routes to the task
-        // modal, and the hidden title nodes keep it matched by hasText.
-        await event.click();
+        // The month cell is visual only: the date tap selects the day and
+        // the day-list card below the grid opens the task modal.
+        await page
+            .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-01"] .fc-daygrid-day-number')
+            .click();
+        // FullCalendar queues the date-click callback through a timer; the
+        // pinned clock needs one flush before the day list updates.
+        await page.clock.runFor(100);
+        const dayCard = page
+            .locator("[data-calendar-day-tasks] button")
+            .filter({ hasText: "Timezone boundary task" });
+        await expect(dayCard).toBeVisible();
+        await dayCard.click();
         const editDialog = page.getByRole("dialog");
         await expect(editDialog.getByLabel("Title")).toHaveValue(
             "Timezone boundary task",

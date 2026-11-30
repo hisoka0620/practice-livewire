@@ -125,17 +125,16 @@ test("caps the day cell at three priority dots and folds the rest into +N more",
     await expect(moreLink).toBeVisible();
     await expect(moreLink).toHaveText(/^\+\d+ more$/);
 
-    // The hidden events stay reachable through the "+N more" popover, whose
-    // rows un-hide the dot markup's time and title nodes
+    // The link is visual only: it never opens a popover. Tapping the date
+    // reveals every folded task in the list below the grid instead.
     await moreLink.tap();
-    const popover = page.locator("#task-calendar .fc-popover");
-    await expect(popover).toBeVisible();
+    await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
+    await day.locator(".fc-daygrid-day-number").tap();
+    await expect(day).toHaveClass(/fc-day-selected/);
     for (const title of titles) {
-        await expect(popover).toContainText(title);
-    }
-    for (const row of await popover.locator(".fc-daygrid-event").all()) {
-        await expect(row.locator(".fc-priority-dot")).toBeVisible();
-        await expect(row.locator(".fc-event-title")).toBeVisible();
+        await expect(page.locator("[data-calendar-day-tasks]")).toContainText(
+            title,
+        );
     }
 });
 
