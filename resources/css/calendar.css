@@ -144,7 +144,7 @@
     #calendar-container {
         /* Sized by the grid itself: the FullCalendar height option is "auto"
            here (getCalendarHeight), so the container must not force a height.
-           The compact 40px day-frame floor keeps all six week rows equal
+           The compact 44px day-frame floor keeps all six week rows equal
            whether or not a week holds event dots, and the page scrolls on
            short phones instead of opening an inner calendar scrollbar. */
         height: auto;
@@ -154,7 +154,7 @@
        The compact target grid is finished in the override block at the end
        of this file (after the shared month-view rules). */
     #task-calendar .fc-daygrid-day-frame {
-        min-height: 40px;
+        min-height: 44px;
     }
 
     /* Mobile month view renders one priority dot per event (the dot branch
@@ -1053,12 +1053,14 @@
         padding: 6px 0 4px;
     }
 
-    /* 40px rows: date number centered at the top, dots immediately below. */
+    /* 44px rows: date number centered at the top, then a small gap before
+       the dots. The extra 4px over the old 40px floor hosts the dot-row top
+       margin while keeping the "+N more" row inside the fixed cell. */
     #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
         /* Fixed, not just a minimum: a "+N more" row must not make its week
            taller than the five empty ones. */
-        height: 40px;
-        min-height: 40px;
+        height: 44px;
+        min-height: 44px;
         overflow: hidden;
     }
 
@@ -1081,9 +1083,9 @@
         flex-wrap: wrap;
         gap: 2px;
         justify-content: center;
-        /* No top margin: the harness row + more link must finish inside the
-           40px frame, which is only ~1px of slack after the date number. */
-        margin-top: 0;
+        /* Dots sit a little below the date number instead of touching it.
+           44px frame leaves room for this margin plus the more-link row. */
+        margin-top: 2px;
         min-height: 0;
         padding: 0;
     }
@@ -1095,7 +1097,7 @@
     }
 
     /* FullCalendar sizes event harnesses at 24px; collapse them to the dot
-       height so the harness row + more link stay inside the 40px cell. The
+       height so the harness row + more link stay inside the 44px cell. The
        harness must itself be a flex container: as an inline-flex child the
        event is baseline-aligned ~11px lower and overlaps the more link. */
     #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-events > .fc-daygrid-event-harness {
@@ -1109,7 +1111,11 @@
        explicit basis it shrinks to 0px and its container query hides the
        label at every width. */
     #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-bottom {
+        /* FullCalendar renders the link as a block; a flex row centers the
+           link box itself, not just the text inside it. */
+        display: flex;
         flex: 1 1 100%;
+        justify-content: center;
         min-width: 0;
         text-align: center;
         width: 100%;
@@ -1118,10 +1124,6 @@
     #task-calendar .fc-daygrid-day .fc-priority-dot {
         height: 6px;
         width: 6px;
-    }
-
-    #task-calendar .fc-daygrid-day.fc-day-selected .fc-daygrid-day-events {
-        gap: 4px;
     }
 
     /* Adjacent-month days fade as a whole, including their dots. */
