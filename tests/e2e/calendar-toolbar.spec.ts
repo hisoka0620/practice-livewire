@@ -606,10 +606,10 @@ test("fits a six-week month on mobile and preserves desktop sizing", async ({
     // "auto" there, see getCalendarHeight), so its height is whatever the six
     // uniform rows need — the contract is "no in-calendar clipping and equal
     // week rows", not a fixed container height. Rows sit above the compact
-    // 40px frame minimum with only sub-pixel rounding left, so allow the
+    // 44px frame minimum with only sub-pixel rounding left, so allow the
     // ±1px a table row layout produces while forbidding a visible spread
     // between event and empty weeks.
-    expect(mobileSize.minCellHeight).toBe("40px");
+    expect(mobileSize.minCellHeight).toBe("44px");
     const mobileRowSpread =
         Math.max(...mobileSize.weekRowHeights) -
         Math.min(...mobileSize.weekRowHeights);
@@ -806,7 +806,7 @@ test("preserves mobile calendar layout at 639px", async ({ page }) => {
     }));
 
     expect(layout.height).toBe("auto");
-    expect(layout.cellMinHeight).toBe("40px");
+    expect(layout.cellMinHeight).toBe("44px");
 });
 
 test("closes the date picker on outside clicks in month and week views", async ({

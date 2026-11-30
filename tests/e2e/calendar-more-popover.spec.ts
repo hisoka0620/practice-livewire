@@ -88,7 +88,7 @@ test.describe("dense mobile month calendar", () => {
                 `more-link right edge at ${width}px`,
             ).toBeLessThanOrEqual(dayRect.x + dayRect.width + 1);
             // A 2-digit fold count must still render whole, and the link
-            // must finish inside the fixed 40px frame rather than be clipped.
+            // must finish inside the fixed 44px frame rather than be clipped.
             const geometry = await moreLink.evaluate((link) => {
                 const frame = link.closest(".fc-daygrid-day-frame");
                 const rect = link.getBoundingClientRect();

@@ -1,11 +1,12 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { seedAndOpenCalendar } from "./support/seed";
 
-// The mobile frame is a fixed 40px with overflow:hidden, so a link can be
+// The mobile frame is a fixed 44px with overflow:hidden, so a link can be
 // "visible" to Playwright yet painted outside the cell or behind the dots.
 async function linkGeometry(link: Locator): Promise<{
     insideFrame: boolean;
     overlapsDots: boolean;
+    centerDelta: number | null;
 }> {
     return link.evaluate((element) => {
         const rect = element.getBoundingClientRect();
@@ -23,6 +24,9 @@ async function linkGeometry(link: Locator): Promise<{
                     dot.right > rect.left &&
                     dot.left < rect.right,
             ),
+            centerDelta: frameRect
+                ? rect.left + rect.width / 2 - (frameRect.left + frameRect.width / 2)
+                : null,
         };
     });
 }
@@ -72,6 +76,10 @@ test("toggles the +N more label at the mobile row-width boundary", async ({
         const geometry = await linkGeometry(moreLink);
         expect(geometry.insideFrame, `link inside cell at ${width}px`).toBe(true);
         expect(geometry.overlapsDots, `link overlaps dots at ${width}px`).toBe(false);
+        expect(
+            Math.abs(geometry.centerDelta ?? 100),
+            `link centered at ${width}px`,
+        ).toBeLessThanOrEqual(2);
     }
 
     // Wider rows: the full "+N more" label fits and is shown. 640 is not
@@ -86,6 +94,10 @@ test("toggles the +N more label at the mobile row-width boundary", async ({
         const geometry = await linkGeometry(moreLink);
         expect(geometry.insideFrame, `link inside cell at ${width}px`).toBe(true);
         expect(geometry.overlapsDots, `link overlaps dots at ${width}px`).toBe(false);
+        expect(
+            Math.abs(geometry.centerDelta ?? 100),
+            `link centered at ${width}px`,
+        ).toBeLessThanOrEqual(2);
     }
 });
 
@@ -188,4 +200,65 @@ test("keeps the +N more link and its text inside the day cell at all widths", as
             expect(geometry.clipped, `text clipped at ${width}px`).toBe(false);
         }).toPass();
     }
+});
+
+test("keeps the more link and dots in place when the day is selected", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(
+        page,
+        [1, 2, 3, 4, 5].map((i) => ({
+            title: `Selected day event ${i}`,
+            deadline: "2026-10-06T10:00:00-07:00",
+        })),
+    );
+
+    const day = page.locator(
+        '#task-calendar .fc-daygrid-day[data-date="2026-10-06"]',
+    );
+    const moreLink = day.locator(".fc-daygrid-more-link");
+    await expect(moreLink).toBeVisible();
+
+    const measure = () =>
+        page.evaluate(() => {
+            const cell = document.querySelector(
+                '#task-calendar .fc-daygrid-day[data-date="2026-10-06"]',
+            )!;
+            const link = cell.querySelector(".fc-daygrid-more-link")!;
+            const number = cell.querySelector(".fc-daygrid-day-number")!;
+            const dot = cell.querySelector(".fc-priority-dot")!;
+            const linkRect = link.getBoundingClientRect();
+            const cellRect = cell.getBoundingClientRect();
+            const dotRect = dot.getBoundingClientRect();
+            return {
+                centerDelta:
+                    linkRect.left +
+                    linkRect.width / 2 -
+                    (cellRect.left + cellRect.width / 2),
+                dotX: dotRect.x,
+                dotY: dotRect.y,
+                dotGap: dotRect.top - number.getBoundingClientRect().bottom,
+                gap: getComputedStyle(
+                    cell.querySelector(".fc-daygrid-day-events")!,
+                ).gap,
+            };
+        });
+
+    const before = await measure();
+    expect(Math.abs(before.centerDelta)).toBeLessThanOrEqual(2);
+    // The date number and the first dot must not touch.
+    expect(before.dotGap).toBeGreaterThanOrEqual(2);
+
+    await day.locator(".fc-daygrid-day-number").tap();
+    await expect(day).toHaveClass(/fc-day-selected/);
+
+    const after = await measure();
+    // Selecting a day must not move the dots or the folded-events link.
+    expect(Math.abs(after.centerDelta - before.centerDelta)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.dotX - before.dotX)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.dotY - before.dotY)).toBeLessThanOrEqual(1);
+    expect(after.gap).toBe("2px");
 });
