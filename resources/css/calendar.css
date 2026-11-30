@@ -211,7 +211,13 @@
         opacity: 0.45;
     }
 
+    /* Mobile dots and "+N more" are visual only: the day list below the grid
+       owns inspection. Keep FullCalendar's click pipeline intact (so date
+       taps still work) and simply never paint the folded-events popover. */
     #task-calendar .fc-popover {
+        /* Keep the box measurable for FullCalendar's placement code, but
+           never paint it: the day list below the grid owns inspection. */
+        visibility: hidden;
         /* Placement follows FullCalendar's default (cell-anchored via its inline
            top/left — never override those, a fixed/own value breaks Popover.updateSize()).
            Only the width needs a fit guard on narrow screens: nowrap event rows give

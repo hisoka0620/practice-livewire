@@ -164,6 +164,7 @@ export default (wire) => ({
             this._onWindowResize = null;
         }
         this.removeCalendarMouseDownListener();
+        this.removeCalendarClickListener();
         this._layoutResizeObserver?.disconnect();
         this._commandSurfaceResizeObserver?.disconnect();
         this._commandSurfaceResizeObserver = null;
@@ -412,6 +413,9 @@ export default (wire) => ({
                 },
                 onEventClick: (info) => {
                     info.jsEvent.preventDefault();
+                    // In the mobile month view dots are visual only; the
+                    // day list below the grid owns task inspection/actions.
+                    if (this.isMobile) return;
                     // Touch devices hide the ⋮ trigger (calendar.css hides it
                     // under the shared touch rule): the chip tap itself opens
                     // the action menu at the tap point, whose Edit item opens
