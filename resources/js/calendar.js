@@ -67,7 +67,9 @@ export default (wire) => ({
     _onWindowResize: null,
     _calendarEl: null,
     _onCalendarMouseDown: null,
-    _wasMobile: null, // Last breakpoint state; a change closes any open popover
+    _wasMobile: null, // Last breakpoint state; entering mobile closes the popover
+    _lastViewportWidth: null, // Last measured width, used to reposition popovers
+    _popoverRepositionTimer: null, // Deferred second pass after FullCalendar re-renders
     _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
     _commandSurfaceResizeObserver: null, // ResizeObserver watching the toolbar + filter bar; triggers FullCalendar updateSize()
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
@@ -165,7 +167,11 @@ export default (wire) => ({
             this._onWindowResize = null;
         }
         this.removeCalendarMouseDownListener();
-        this.removeCalendarClickListener();
+        this.removeCalendarDayClickListener();
+        if (this._popoverRepositionTimer) {
+            globalThis.clearTimeout(this._popoverRepositionTimer);
+            this._popoverRepositionTimer = null;
+        }
         this._layoutResizeObserver?.disconnect();
         this._commandSurfaceResizeObserver?.disconnect();
         this._commandSurfaceResizeObserver = null;
@@ -254,6 +260,10 @@ export default (wire) => ({
         this._eventTooltipController = null;
         this.removeCalendarMouseDownListener();
         this.removeCalendarDayClickListener();
+        if (this._popoverRepositionTimer) {
+            globalThis.clearTimeout(this._popoverRepositionTimer);
+            this._popoverRepositionTimer = null;
+        }
         this._moreBadgeObserver?.disconnect();
         this._moreBadgeObserver = null;
 
@@ -482,15 +492,18 @@ export default (wire) => ({
     },
 
     syncResponsiveView() {
-        const isMobile = window.innerWidth <= MOBILE_CALENDAR_MAX_WIDTH;
-        const breakpointChanged =
-            this._wasMobile !== null && this._wasMobile !== isMobile;
+        const viewportWidth = window.innerWidth;
+        const isMobile = viewportWidth <= MOBILE_CALENDAR_MAX_WIDTH;
+        const widthChanged =
+            this._lastViewportWidth !== null &&
+            this._lastViewportWidth !== viewportWidth;
+        const enteredMobile = widthChanged && !this._wasMobile && isMobile;
         this._wasMobile = isMobile;
-        // A popover keeps the inline coordinates computed for the width where
-        // it opened. Closing it on every breakpoint change prevents a stale
-        // desktop popover from overflowing the mobile viewport (and vice
-        // versa).
-        if (breakpointChanged) {
+        this._lastViewportWidth = viewportWidth;
+
+        // Mobile has no popover role: close it when the viewport crosses into
+        // mobile, and do not restore it when returning to a wider width.
+        if (enteredMobile) {
             this.closeOpenPopover();
         }
 
@@ -523,6 +536,23 @@ export default (wire) => ({
 
         if (isMobile && this.calendar.view.type === "timeGridWeek") {
             this.calendar.changeView("dayGridMonth");
+        }
+
+        // Between widths where popovers are allowed, keep an open one anchored
+        // to its source cell instead of leaving stale inline coordinates that
+        // would overflow the narrower viewport.
+        if (!isMobile && widthChanged) {
+            // First pass keeps the popover inside the new viewport right
+            // away; the deferred pass runs after FullCalendar's own resize
+            // re-render so the final cell coordinates are used.
+            this.repositionOpenPopover();
+            if (this._popoverRepositionTimer) {
+                globalThis.clearTimeout(this._popoverRepositionTimer);
+            }
+            this._popoverRepositionTimer = globalThis.setTimeout(() => {
+                this._popoverRepositionTimer = null;
+                this.repositionOpenPopover();
+            }, 150);
         }
     },
 
@@ -620,6 +650,43 @@ export default (wire) => ({
         wire.$dispatchTo("task-modal", "open-task-modal", {
             taskId: Number(taskId),
         });
+    },
+
+    repositionOpenPopover() {
+        const popover = /** @type {HTMLElement | null} */ (
+            document.querySelector("#task-calendar .fc-popover")
+        );
+        if (!popover) return;
+
+        // FullCalendar tags the popover with the day it belongs to. Without a
+        // source cell there is no reliable anchor, so leave it untouched.
+        const date = popover.getAttribute("data-date");
+        if (!date) return;
+        const cell = /** @type {HTMLElement | null} */ (
+            document.querySelector(
+                `#task-calendar [data-date="${date}"].fc-daygrid-day, ` +
+                    `#task-calendar [data-date="${date}"].fc-timegrid-col`,
+            )
+        );
+        if (!cell) {
+            this.closeOpenPopover();
+            return;
+        }
+
+        const parent = popover.offsetParent;
+        if (!parent) return;
+
+        const parentRect = parent.getBoundingClientRect();
+        const cellRect = cell.getBoundingClientRect();
+        const width = popover.getBoundingClientRect().width;
+        const maxLeft = window.innerWidth - parentRect.left - width - 8;
+        const left = Math.max(
+            0,
+            Math.min(cellRect.left - parentRect.left, maxLeft),
+        );
+        const top = cellRect.top - parentRect.top - 2;
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
     },
 
     closeOpenPopover() {
