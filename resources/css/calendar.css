@@ -1166,6 +1166,10 @@
         letter-spacing: -0.01em;
         line-height: 1;
         margin: 0;
+        /* Visual only: never let FullCalendar's more-link handler see the
+           click, so no popover DOM is created at mobile widths. The click
+           reaches the day cell instead and selects it for the day list. */
+        pointer-events: none;
     }
 
     /* Overdue ring follows the smaller dot: 1px red + 1px card-colored gap. */
