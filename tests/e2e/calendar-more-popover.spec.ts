@@ -126,7 +126,7 @@ test.describe("dense mobile month calendar", () => {
 
         // "+N more" is visual only too, but both taps select the day.
         await expect(day).toHaveClass(/fc-day-selected/);
-        await moreLink.tap();
+        await day.locator(".fc-daygrid-day-bottom").tap();
         await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect(day).toHaveClass(/fc-day-selected/);
@@ -174,7 +174,7 @@ test.describe("dense mobile month calendar", () => {
         // Neither a dot nor the more link opens a popover on mobile.
         await day.locator(".fc-event:visible").first().tap();
         await expect(popover).toBeHidden();
-        await moreLink.tap();
+        await day.locator(".fc-daygrid-day-bottom").tap();
         await expect(popover).toBeHidden();
         await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -194,6 +194,41 @@ test.describe("dense mobile month calendar", () => {
         await expect(
             page.locator("[data-calendar-period]"),
         ).toContainText("November 2026");
+    });
+
+    test("never carries a mobile popover to desktop width", async ({ page }) => {
+        await page.clock.install({
+            time: new Date("2026-10-01T12:00:00-07:00"),
+        });
+        await seedAndOpenCalendar(
+            page,
+            Array.from({ length: 14 }, (_, index) => ({
+                title: `Resize event ${index + 1}`,
+                deadline: `2026-10-06T${8 + index}:00:00-07:00`,
+            })),
+        );
+
+        const day = page.locator(
+            '#task-calendar .fc-daygrid-day[data-date="2026-10-06"]',
+        );
+        const moreLink = day.locator(".fc-daygrid-more-link");
+        const popover = page.locator("#task-calendar .fc-popover");
+
+        // Mobile: the link is visual only. Clicking its row selects the day
+        // but creates no popover DOM at all.
+        await expect(moreLink).toBeVisible();
+        await day.locator(".fc-daygrid-day-bottom").tap();
+        await expect(popover).toHaveCount(0);
+        await expect(day).toHaveClass(/fc-day-selected/);
+
+        // Resizing to tablet width must not reveal a stale popover.
+        await page.setViewportSize({ width: 768, height: 844 });
+        await expect(popover).toHaveCount(0);
+
+        // A fresh desktop click still opens the popover as before.
+        await expect(moreLink).toBeVisible();
+        await moreLink.click();
+        await expect(popover).toBeVisible();
     });
 });
 

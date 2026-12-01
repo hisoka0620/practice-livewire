@@ -127,7 +127,7 @@ test("caps the day cell at three priority dots and folds the rest into +N more",
 
     // The link is visual only: it never opens a popover, but it selects the
     // day and reveals every folded task in the list below the grid.
-    await moreLink.tap();
+    await day.locator(".fc-daygrid-day-bottom").tap();
     await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
     await expect(day).toHaveClass(/fc-day-selected/);
     for (const title of titles) {

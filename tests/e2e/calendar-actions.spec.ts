@@ -213,7 +213,7 @@ test("opens the action menu for mobile taps in cells and the more popover", asyn
     await expect(day).toHaveClass(/fc-day-selected/);
 
     // The "+N more" link selects the day too (and stays visual only).
-    await day.locator(".fc-daygrid-more-link").click();
+    await day.locator(".fc-daygrid-day-bottom").click();
     await expect(page.locator("#task-calendar .fc-popover")).toBeHidden();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(day).toHaveClass(/fc-day-selected/);
