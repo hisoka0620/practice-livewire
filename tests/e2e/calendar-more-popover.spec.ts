@@ -229,6 +229,19 @@ test.describe("dense mobile month calendar", () => {
         await expect(moreLink).toBeVisible();
         await moreLink.click();
         await expect(popover).toBeVisible();
+        // Between widths where popovers are allowed it stays open and its
+        // box must remain inside the narrower viewport.
+        await page.setViewportSize({ width: 640, height: 844 });
+        await expect(popover).toBeVisible();
+        const bounds = await popover.boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.x).toBeGreaterThanOrEqual(0);
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(641);
+        expect(
+            await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth + 1,
+            ),
+        ).toBe(true);
 
         // Shrinking back to mobile closes it: the desktop inline coordinates
         // must not survive as a horizontally overflowing hidden element.
