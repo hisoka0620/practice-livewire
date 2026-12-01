@@ -65,6 +65,10 @@ export default (wire) => ({
     _offCommitHook: null,
     _onScroll: null, // Function reference passed to document.addEventListener("scroll", ...) (kept so removeEventListener gets the same reference)
     _onWindowResize: null,
+    _onOrientationChange: null,
+    _responsiveFrame: null, // Debounced resize/orientation sync
+    _responsiveUpdateTimer: null, // FullCalendar updateSize after the resize storm
+    _popoverObserver: null, // Removes popovers FullCalendar re-creates while mobile
     _calendarEl: null,
     _onCalendarMouseDown: null,
     _wasMobile: null, // Last breakpoint state; entering mobile closes the popover
@@ -141,15 +145,19 @@ export default (wire) => ({
         if (this._onWindowResize) {
             window.removeEventListener("resize", this._onWindowResize);
         }
-        this._onWindowResize = () => {
-            this.syncResponsiveView();
-            requestAnimationFrame(() => {
-                if (!this._destroyed) {
-                    this.calendar?.updateSize();
-                }
-            });
-        };
+        if (this._onOrientationChange) {
+            window.removeEventListener(
+                "orientationchange",
+                this._onOrientationChange,
+            );
+        }
+        // DevTools' device toolbar (and real rotation) fires resize bursts.
+        // Coalesce them into one sync on the next frame so FullCalendar is
+        // never re-rendered mid-burst by several setOption calls.
+        this._onWindowResize = () => this.scheduleResponsiveSync();
+        this._onOrientationChange = () => this.scheduleResponsiveSync();
         window.addEventListener("resize", this._onWindowResize);
+        window.addEventListener("orientationchange", this._onOrientationChange);
 
         this.renderCalendar();
         this.syncResponsiveView();
@@ -166,6 +174,23 @@ export default (wire) => ({
             window.removeEventListener("resize", this._onWindowResize);
             this._onWindowResize = null;
         }
+        if (this._onOrientationChange) {
+            window.removeEventListener(
+                "orientationchange",
+                this._onOrientationChange,
+            );
+            this._onOrientationChange = null;
+        }
+        if (this._responsiveFrame !== null) {
+            globalThis.cancelAnimationFrame(this._responsiveFrame);
+            this._responsiveFrame = null;
+        }
+        if (this._responsiveUpdateTimer) {
+            globalThis.clearTimeout(this._responsiveUpdateTimer);
+            this._responsiveUpdateTimer = null;
+        }
+        this._popoverObserver?.disconnect();
+        this._popoverObserver = null;
         this.removeCalendarMouseDownListener();
         this.removeCalendarDayClickListener();
         if (this._popoverRepositionTimer) {
@@ -489,6 +514,50 @@ export default (wire) => ({
         // Right after the first render, start watching the header height and attach the overlay to the harness
         this.observeCalendarLayout();
         this.attachOverlayToHarness();
+        this.observeMobilePopovers();
+    },
+
+    scheduleResponsiveSync() {
+        if (this._responsiveFrame !== null) {
+            globalThis.cancelAnimationFrame(this._responsiveFrame);
+        }
+        this._responsiveFrame = globalThis.requestAnimationFrame(() => {
+            this._responsiveFrame = null;
+            if (this._destroyed) return;
+            this.syncResponsiveView();
+            // FullCalendar's own resize listener runs in the same event. Force
+            // one final size sync after it so the harness settles (active →
+            // passive) instead of staying on the old desktop view.
+            if (this._responsiveUpdateTimer) {
+                globalThis.clearTimeout(this._responsiveUpdateTimer);
+            }
+            this._responsiveUpdateTimer = globalThis.setTimeout(() => {
+                this._responsiveUpdateTimer = null;
+                if (!this._destroyed) {
+                    this.calendar?.updateSize();
+                }
+            }, 0);
+        });
+    },
+
+    observeMobilePopovers() {
+        this._popoverObserver?.disconnect();
+        const calendarEl = document.getElementById("task-calendar");
+        if (!calendarEl || typeof MutationObserver === "undefined") return;
+
+        // FullCalendar can re-create a popover while handling a resize, after
+        // the breakpoint handler already closed it. Mobile never owns a
+        // popover, so remove any node that appears there.
+        this._popoverObserver = new MutationObserver(() => {
+            if (!this.isMobile) return;
+            if (calendarEl.querySelector(".fc-popover")) {
+                this.closeOpenPopover();
+            }
+        });
+        this._popoverObserver.observe(calendarEl, {
+            childList: true,
+            subtree: true,
+        });
     },
 
     syncResponsiveView() {
@@ -504,6 +573,10 @@ export default (wire) => ({
         // Mobile has no popover role: close it when the viewport crosses into
         // mobile, and do not restore it when returning to a wider width.
         if (enteredMobile) {
+            if (this._popoverRepositionTimer) {
+                globalThis.clearTimeout(this._popoverRepositionTimer);
+                this._popoverRepositionTimer = null;
+            }
             this.closeOpenPopover();
         }
 
