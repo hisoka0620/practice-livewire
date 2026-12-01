@@ -253,6 +253,53 @@ test.describe("dense mobile month calendar", () => {
             ),
         ).toBe(true);
     });
+
+    test("settles the calendar after rapid desktop-to-mobile resizes", async ({
+        page,
+    }) => {
+        await page.clock.install({
+            time: new Date("2026-10-01T12:00:00-07:00"),
+        });
+        await seedAndOpenCalendar(
+            page,
+            Array.from({ length: 14 }, (_, index) => ({
+                title: `Rapid resize event ${index + 1}`,
+                deadline: `2026-10-06T${8 + index}:00:00-07:00`,
+            })),
+        );
+
+        // DevTools' device toolbar fires resize bursts; open the popover at
+        // desktop width and shrink in two quick steps.
+        await page.setViewportSize({ width: 1024, height: 900 });
+        await page
+            .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-06"] .fc-daygrid-more-link')
+            .click();
+        await expect(
+            page.locator("#task-calendar .fc-popover"),
+        ).toBeVisible();
+        await page.setViewportSize({ width: 639, height: 844 });
+        await page.setViewportSize({ width: 390, height: 844 });
+
+        await expect
+            .poll(async () =>
+                page.evaluate(() => ({
+                    passive: Boolean(
+                        document
+                            .querySelector("#task-calendar .fc-view-harness")
+                            ?.classList.contains("fc-view-harness-passive"),
+                    ),
+                    rows: document.querySelectorAll(
+                        "#task-calendar .fc-daygrid-body tbody tr",
+                    ).length,
+                    popovers: document.querySelectorAll(
+                        "#task-calendar .fc-popover",
+                    ).length,
+                    scrollOK:
+                        document.documentElement.scrollWidth <= innerWidth + 1,
+                })),
+            )
+            .toEqual({ passive: true, rows: 6, popovers: 0, scrollOK: true });
+    });
 });
 
 test("keeps week chips visible beside the +N more overlays", async ({
