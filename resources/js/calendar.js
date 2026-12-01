@@ -67,6 +67,7 @@ export default (wire) => ({
     _onWindowResize: null,
     _calendarEl: null,
     _onCalendarMouseDown: null,
+    _wasMobile: null, // Last breakpoint state; a change closes any open popover
     _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
     _commandSurfaceResizeObserver: null, // ResizeObserver watching the toolbar + filter bar; triggers FullCalendar updateSize()
     _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
@@ -482,6 +483,17 @@ export default (wire) => ({
 
     syncResponsiveView() {
         const isMobile = window.innerWidth <= MOBILE_CALENDAR_MAX_WIDTH;
+        const breakpointChanged =
+            this._wasMobile !== null && this._wasMobile !== isMobile;
+        this._wasMobile = isMobile;
+        // A popover keeps the inline coordinates computed for the width where
+        // it opened. Closing it on every breakpoint change prevents a stale
+        // desktop popover from overflowing the mobile viewport (and vice
+        // versa).
+        if (breakpointChanged) {
+            this.closeOpenPopover();
+        }
+
         // The Week toggle's hidden/disabled state is bound in the Blade
         // markup from this reactive flag: imperative style/attribute writes
         // would be wiped by Livewire morphs, because the command bar is
@@ -608,6 +620,23 @@ export default (wire) => ({
         wire.$dispatchTo("task-modal", "open-task-modal", {
             taskId: Number(taskId),
         });
+    },
+
+    closeOpenPopover() {
+        const popover = document.querySelector("#task-calendar .fc-popover");
+        if (!popover) return;
+
+        const close = /** @type {HTMLElement | null} */ (
+            popover.querySelector(".fc-popover-close")
+        );
+        if (close) {
+            close.click();
+        }
+        // FullCalendar normally removes the node on close; drop any leftover
+        // so stale inline coordinates can never affect the new breakpoint.
+        if (popover.isConnected) {
+            popover.remove();
+        }
     },
 
     removeCalendarDayClickListener() {
