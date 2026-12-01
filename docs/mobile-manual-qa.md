@@ -68,7 +68,9 @@ not clipped by its overflow.
       Conversely, a popover opened at a wider width must be closed when the
       screen drops to 639px or below, with no horizontal overflow; between
       640px and wider widths it stays open and follows its source cell. A
-      closed popover is not restored when the screen widens again.
+      closed popover is not restored when the screen widens again. Rapid
+      resizes (DevTools device toolbar / rotation) settle with the month grid
+      drawn, no popover DOM, and no horizontal scroll.
 - [ ] **A5. iPad (768px)** — the full label renders and stays inside its
       cell (this is the real-font check of the 50px threshold).
 
