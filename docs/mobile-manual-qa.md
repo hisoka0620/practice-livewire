@@ -65,6 +65,8 @@ not clipped by its overflow.
       the grid. The same happens when tapping a dot or empty space in any
       cell. Resizing or rotating to a wider width must not reveal a popover
       from the mobile tap; a fresh tap at the wider width still opens it.
+      Conversely, a popover opened at a wider width must be closed when the
+      screen drops to 639px or below, with no horizontal overflow.
 - [ ] **A5. iPad (768px)** — the full label renders and stays inside its
       cell (this is the real-font check of the 50px threshold).
 
