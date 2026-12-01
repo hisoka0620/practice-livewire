@@ -59,10 +59,12 @@ not clipped by its overflow.
       edge (the 0.6rem font keeps a 2-digit count from clipping).
 - [ ] **A3. Rotate back to portrait** — the label returns to "+N" only
       (the container query re-evaluates in both directions).
-- [ ] **A4. Tap the "+N" link** — nothing opens: no popover, no action menu
-      and no modal. The date cell becomes selected (sky tile) and every
-      folded task appears in the list below the grid. The same happens when
-      tapping a dot or empty space in any cell.
+- [ ] **A4. Tap the "+N" link** — nothing opens and no popover DOM is
+      created: no popover, no action menu and no modal. The date cell becomes
+      selected (sky tile) and every folded task appears in the list below
+      the grid. The same happens when tapping a dot or empty space in any
+      cell. Resizing or rotating to a wider width must not reveal a popover
+      from the mobile tap; a fresh tap at the wider width still opens it.
 - [ ] **A5. iPad (768px)** — the full label renders and stays inside its
       cell (this is the real-font check of the 50px threshold).
 
