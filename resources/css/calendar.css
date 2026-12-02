@@ -218,6 +218,10 @@
         /* Keep the box measurable for FullCalendar's placement code, but
            never paint it: the day list below the grid owns inspection. */
         visibility: hidden;
+        /* A hidden box still contributes to scrollWidth. Removing the node is
+           the primary fix; this guarantees no layout space even if a stale
+           popover survives a resize burst. */
+        display: none;
         /* Placement follows FullCalendar's default (cell-anchored via its inline
            top/left — never override those, a fixed/own value breaks Popover.updateSize()).
            Only the width needs a fit guard on narrow screens: nowrap event rows give

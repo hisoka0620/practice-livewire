@@ -542,19 +542,18 @@ export default (wire) => ({
 
     observeMobilePopovers() {
         this._popoverObserver?.disconnect();
-        const calendarEl = document.getElementById("task-calendar");
-        if (!calendarEl || typeof MutationObserver === "undefined") return;
+        if (typeof MutationObserver === "undefined") return;
 
-        // FullCalendar can re-create a popover while handling a resize, after
-        // the breakpoint handler already closed it. Mobile never owns a
-        // popover, so remove any node that appears there.
+        // Observe the whole document: FullCalendar may append its popover
+        // outside #task-calendar when the harness is re-created on resize.
+        // Mobile never owns a popover, so remove any node that appears.
         this._popoverObserver = new MutationObserver(() => {
             if (!this.isMobile) return;
-            if (calendarEl.querySelector(".fc-popover")) {
+            if (document.querySelector(".fc-popover")) {
                 this.closeOpenPopover();
             }
         });
-        this._popoverObserver.observe(calendarEl, {
+        this._popoverObserver.observe(document, {
             childList: true,
             subtree: true,
         });
@@ -566,26 +565,22 @@ export default (wire) => ({
         const widthChanged =
             this._lastViewportWidth !== null &&
             this._lastViewportWidth !== viewportWidth;
-        const enteredMobile = widthChanged && !this._wasMobile && isMobile;
         this._wasMobile = isMobile;
         this._lastViewportWidth = viewportWidth;
+        // Set this before any DOM work so the popover observer sees the
+        // current breakpoint even when FullCalendar mutates synchronously.
+        this.isMobile = isMobile;
 
-        // Mobile has no popover role: close it when the viewport crosses into
-        // mobile, and do not restore it when returning to a wider width.
-        if (enteredMobile) {
+        // Mobile never owns a popover. Close on every sync while mobile, not
+        // just on the breakpoint transition: a resize burst can re-create it
+        // after the first close, and the previous state would miss that.
+        if (isMobile) {
             if (this._popoverRepositionTimer) {
                 globalThis.clearTimeout(this._popoverRepositionTimer);
                 this._popoverRepositionTimer = null;
             }
             this.closeOpenPopover();
         }
-
-        // The Week toggle's hidden/disabled state is bound in the Blade
-        // markup from this reactive flag: imperative style/attribute writes
-        // would be wiped by Livewire morphs, because the command bar is
-        // Livewire-rendered markup (unlike the old FullCalendar button,
-        // which lived inside the wire:ignore'd container)
-        this.isMobile = isMobile;
 
         if (!this.calendar) return;
 
@@ -772,7 +767,7 @@ export default (wire) => ({
     },
 
     closeOpenPopover() {
-        const popover = document.querySelector("#task-calendar .fc-popover");
+        const popover = document.querySelector(".fc-popover");
         if (!popover) return;
 
         const close = /** @type {HTMLElement | null} */ (
