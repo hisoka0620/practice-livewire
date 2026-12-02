@@ -61,6 +61,7 @@ Personal Todo application with calendar view and web-push notifications.
 - A project `postToolUse` hook injects a short reminder only after a UI file edit; when it appears, load the skill immediately. No hook runs before build or E2E commands.
 - Drive the live dev server with the CLI: `chrome-devtools start`, `new_page`, `resize_page`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
 - Diagnose layout and cascade problems in the live browser with `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) instead of adding throwaway E2E specs or repeating full rebuild/test cycles.
+- When a transient UI glitch is suspected, instrument event listeners before the action to record state, then turn a reproduction into an E2E test.
 - Keep Playwright E2E for behavior contracts and screenshot baselines; refresh baselines only for intentional visual changes.
 - The CLI is deliberately not registered as an MCP server and no extra skills are added; invoke it through the skill and shell commands only.
 
