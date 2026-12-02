@@ -762,6 +762,15 @@ export default (wire) => ({
         popover.style.top = `${top}px`;
     },
 
+    assertNoMobilePopover() {
+        if (!import.meta.env.DEV || !this.isMobile) return;
+        if (document.querySelector("#task-calendar .fc-popover")) {
+            console.error(
+                "[calendar] a popover still exists in the mobile month view",
+            );
+        }
+    },
+
     closeOpenPopover() {
         const popover = document.querySelector("#task-calendar .fc-popover");
         if (!popover) return;
@@ -777,6 +786,7 @@ export default (wire) => ({
         if (popover.isConnected) {
             popover.remove();
         }
+        this.assertNoMobilePopover();
     },
 
     removeCalendarDayClickListener() {
