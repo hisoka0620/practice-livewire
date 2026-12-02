@@ -68,3 +68,75 @@ export async function signInAndOpenCalendar(page: Page, email?: string) {
 export async function reloadAndOpenCalendar(page: Page) {
     await page.reload();
 }
+
+export type SettledCalendarOptions = {
+    /** FullCalendar must have finished re-rendering for the current width. */
+    passive?: boolean;
+    /** Month-view week rows; pass null to skip (e.g. while in week view). */
+    monthRows?: number | null;
+    /** Popover DOM count. Mobile must be 0. */
+    popovers?: number;
+    /** No horizontal scroll after the resize. */
+    scrollOK?: boolean;
+};
+
+/**
+ * Wait until the calendar has fully settled after a viewport change: the
+ * harness is passive, the month grid is drawn, and no stale popover is left.
+ */
+export async function expectCalendarSettled(
+    page: Page,
+    options: SettledCalendarOptions = {},
+): Promise<void> {
+    const expected: Record<string, unknown> = {
+        passive: options.passive ?? true,
+        popovers: options.popovers ?? 0,
+        scrollOK: options.scrollOK ?? true,
+    };
+    const monthRows = options.monthRows === undefined ? 6 : options.monthRows;
+    if (monthRows !== null) {
+        expected.monthRows = monthRows;
+    }
+
+    await expect
+        .poll(() =>
+            page.evaluate(() => ({
+                passive: Boolean(
+                    document
+                        .querySelector("#task-calendar .fc-view-harness")
+                        ?.classList.contains("fc-view-harness-passive"),
+                ),
+                monthRows: document.querySelectorAll(
+                    "#task-calendar .fc-daygrid-body tbody tr",
+                ).length,
+                popovers: document.querySelectorAll(
+                    "#task-calendar .fc-popover",
+                ).length,
+                scrollOK:
+                    document.documentElement.scrollWidth <= innerWidth + 1,
+            })),
+        )
+        .toMatchObject(expected);
+}
+
+/**
+ * Apply several viewport changes back-to-back (DevTools' device toolbar and
+ * real rotation fire resize bursts) and assert the settled state afterwards.
+ */
+export async function resizeBurst(
+    page: Page,
+    viewports: Array<{ width: number; height: number }>,
+    expected: SettledCalendarOptions = {},
+): Promise<void> {
+    for (const viewport of viewports) {
+        await page.setViewportSize(viewport);
+    }
+    await expectCalendarSettled(page, expected);
+}
+
+/** Simulate a real device rotation event. */
+export async function dispatchOrientationChange(page: Page): Promise<void> {
+    await page.evaluate(() =>
+        window.dispatchEvent(new Event("orientationchange")),
+    );
+}

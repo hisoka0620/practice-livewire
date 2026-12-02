@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import {
+    dispatchOrientationChange,
+    expectCalendarSettled,
+    resizeBurst,
+} from "./support/calendar";
 import { seedAndOpenCalendar } from "./support/seed";
 
 test.describe("dense mobile month calendar", () => {
@@ -300,6 +305,69 @@ test.describe("dense mobile month calendar", () => {
             )
             .toEqual({ passive: true, rows: 6, popovers: 0, scrollOK: true });
     });
+});
+
+test("settles after a week-view popover is resized to mobile", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(
+        page,
+        Array.from({ length: 6 }, (_, index) => ({
+            title: `Week burst event ${index + 1}`,
+            deadline: "2026-10-06T10:00:00-07:00",
+        })),
+    );
+
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
+    await page.locator('[data-calendar-nav="next"]').click();
+
+    const badge = page.locator("#task-calendar .fc-timegrid-more-link").first();
+    await expect(badge).toBeVisible();
+    await badge.click();
+    await expect(page.locator("#task-calendar .fc-popover")).toBeVisible();
+
+    // Mobile forces month view; week-view popovers must not survive either.
+    await resizeBurst(
+        page,
+        [
+            { width: 639, height: 844 },
+            { width: 390, height: 844 },
+        ],
+        { monthRows: 6, popovers: 0 },
+    );
+});
+
+test("settles after orientationchange while a popover is open", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(
+        page,
+        Array.from({ length: 14 }, (_, index) => ({
+            title: `Rotation event ${index + 1}`,
+            deadline: `2026-10-06T${8 + index}:00:00-07:00`,
+        })),
+    );
+
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page
+        .locator('#task-calendar .fc-daygrid-day[data-date="2026-10-06"] .fc-daygrid-more-link')
+        .click();
+    await expect(page.locator("#task-calendar .fc-popover")).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dispatchOrientationChange(page);
+    await expectCalendarSettled(page, { popovers: 0 });
+
+    // A closed popover is not restored when the screen widens again.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expectCalendarSettled(page, { popovers: 0 });
 });
 
 test("keeps week chips visible beside the +N more overlays", async ({
