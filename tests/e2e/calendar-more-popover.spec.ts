@@ -366,8 +366,9 @@ test("settles after orientationchange while a popover is open", async ({
     await expectCalendarSettled(page, { popovers: 0 });
 
     // A closed popover is not restored when the screen widens again.
+    // The desktop harness is active once the view has settled.
     await page.setViewportSize({ width: 1440, height: 900 });
-    await expectCalendarSettled(page, { popovers: 0 });
+    await expectCalendarSettled(page, { passive: false, popovers: 0 });
 });
 
 test("keeps week chips visible beside the +N more overlays", async ({
