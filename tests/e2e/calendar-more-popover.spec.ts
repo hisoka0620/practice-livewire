@@ -307,6 +307,52 @@ test.describe("dense mobile month calendar", () => {
     });
 });
 
+test("keeps a week-view popover anchored while the width changes", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(
+        page,
+        Array.from({ length: 6 }, (_, index) => ({
+            title: `Week anchor event ${index + 1}`,
+            deadline: "2026-10-03T11:30:00-07:00",
+        })),
+    );
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
+    const badge = page.locator("#task-calendar .fc-timegrid-more-link").first();
+    await expect(badge).toBeVisible();
+    await badge.click();
+
+    const popover = page.locator("#task-calendar .fc-popover");
+    await expect(popover).toBeVisible();
+    const beforeLeft = await popover.evaluate(
+        (el) => (el as HTMLElement).style.left,
+    );
+
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(popover).toBeVisible();
+    await expect
+        .poll(() =>
+            popover.evaluate((el) => (el as HTMLElement).style.left),
+        )
+        .not.toBe(beforeLeft);
+
+    const geometry = await popover.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+            right: rect.right,
+            docScroll: document.documentElement.scrollWidth,
+            width: innerWidth,
+        };
+    });
+    expect(geometry.right).toBeLessThanOrEqual(geometry.width + 1);
+    expect(geometry.docScroll).toBeLessThanOrEqual(geometry.width + 1);
+});
+
 test("settles after a week-view popover is resized to mobile", async ({
     page,
 }) => {

@@ -660,6 +660,46 @@ test("does not reposition the month view more-link", () => {
     assert.equal(el.style.position, "");
 });
 
+test("notifies the host when a more link mounts", () => {
+    /** @type {any[]} */
+    const seen = [];
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+        onMoreLinkDidMount: (info) => seen.push(info),
+    });
+
+    /** @type {any} */
+    const el = {
+        style: {
+            top: "550px",
+            bottom: "530px",
+            position: "",
+            right: "",
+            left: "",
+            height: "",
+            width: "",
+            removeProperty(prop) {
+                delete this[prop];
+            },
+        },
+        closest() {
+            return null;
+        },
+    };
+    const date = new Date("2026-10-03T10:00:00Z");
+
+    invoke(options.moreLinkDidMount, { el, date });
+
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].el, el);
+    assert.equal(seen[0].date, date);
+});
+
 // Mobile month view renders one priority dot per event. The dot markup must
 // stay an { html: ... } object (string content is escaped text) and must
 // reuse the chip's time/title node classes so the "+N more" popover keeps
