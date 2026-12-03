@@ -617,21 +617,32 @@ export default (wire) => ({
             this.calendar.changeView("dayGridMonth");
         }
 
-        // Between widths where popovers are allowed, keep an open one anchored
-        // to its source cell instead of leaving stale inline coordinates that
-        // would overflow the narrower viewport.
+        // Between widths where popovers are allowed, an open one must stay
+        // usable in the narrower viewport. Month view re-anchors to its day
+        // cell. The week view keeps coordinates written when the popover
+        // opened and only clamps horizontal overflow (see below).
         if (!isMobile && widthChanged) {
-            // First pass keeps the popover inside the new viewport right
-            // away; the deferred pass runs after FullCalendar's own resize
-            // re-render so the final cell coordinates are used.
-            this.repositionOpenPopover();
-            if (this._popoverRepositionTimer) {
-                globalThis.clearTimeout(this._popoverRepositionTimer);
-            }
-            this._popoverRepositionTimer = globalThis.setTimeout(() => {
-                this._popoverRepositionTimer = null;
+            if (this.calendar.view.type === "timeGridWeek") {
+                // A pending month-view pass could still re-anchor a week
+                // popover opened right after a view switch.
+                if (this._popoverRepositionTimer) {
+                    globalThis.clearTimeout(this._popoverRepositionTimer);
+                    this._popoverRepositionTimer = null;
+                }
+                this.clampWeekPopoverToViewport();
+            } else {
+                // First pass keeps the popover inside the new viewport right
+                // away; the deferred pass runs after FullCalendar's own resize
+                // re-render so the final cell coordinates are used.
                 this.repositionOpenPopover();
-            }, 150);
+                if (this._popoverRepositionTimer) {
+                    globalThis.clearTimeout(this._popoverRepositionTimer);
+                }
+                this._popoverRepositionTimer = globalThis.setTimeout(() => {
+                    this._popoverRepositionTimer = null;
+                    this.repositionOpenPopover();
+                }, 150);
+            }
         }
     },
 
@@ -729,6 +740,33 @@ export default (wire) => ({
         wire.$dispatchTo("task-modal", "open-task-modal", {
             taskId: Number(taskId),
         });
+    },
+
+    /**
+     * Keep an open week-view popover on screen without moving it away from
+     * the position where it was opened. FullCalendar writes the opening
+     * coordinates as inline `top`/`left` relative to the view harness; the
+     * month-view re-anchoring in repositionOpenPopover() cannot be reused
+     * here because timeGridWeek carries the same `data-date` on both the
+     * all-day header cell and the time column, so the first match is the
+     * header cell and the popover would jump to the top-left corner. Only
+     * horizontal overflow is clamped; `top` is left untouched.
+     */
+    clampWeekPopoverToViewport() {
+        const popover = /** @type {HTMLElement | null} */ (
+            document.querySelector("#task-calendar .fc-popover")
+        );
+        if (!popover) return;
+
+        const parent = popover.offsetParent;
+        if (!parent) return;
+
+        const width = popover.getBoundingClientRect().width;
+        const maxLeft = window.innerWidth - parent.getBoundingClientRect().left - width - 8;
+        const left = Number.parseFloat(popover.style.left);
+        if (Number.isFinite(left) && left > maxLeft) {
+            popover.style.left = `${Math.max(0, maxLeft)}px`;
+        }
     },
 
     repositionOpenPopover() {

@@ -307,7 +307,7 @@ test.describe("dense mobile month calendar", () => {
     });
 });
 
-test("keeps a week-view popover anchored while the width changes", async ({
+test("keeps a week-view popover at its opening position while the width changes", async ({
     page,
 }) => {
     await page.clock.install({
@@ -329,17 +329,27 @@ test("keeps a week-view popover anchored while the width changes", async ({
 
     const popover = page.locator("#task-calendar .fc-popover");
     await expect(popover).toBeVisible();
-    const beforeLeft = await popover.evaluate(
-        (el) => (el as HTMLElement).style.left,
-    );
+    const readPosition = () =>
+        popover.evaluate((el) => ({
+            top: (el as HTMLElement).style.top,
+            left: (el as HTMLElement).style.left,
+        }));
+    const opened = await readPosition();
+    // FullCalendar anchors the popover to its more link when it opens; its
+    // inline top is well below the all-day header row.
+    expect(Number.parseFloat(opened.top)).toBeGreaterThan(0);
 
+    // Shrinking used to re-anchor to .fc-daygrid-day (top≈0, left=0), because
+    // that header cell shares the popover's data-date. The opening top is now
+    // preserved; only the horizontal coordinate is clamped to keep the box
+    // inside the narrower viewport.
     await page.setViewportSize({ width: 1024, height: 900 });
     await expect(popover).toBeVisible();
     await expect
-        .poll(() =>
-            popover.evaluate((el) => (el as HTMLElement).style.left),
-        )
-        .not.toBe(beforeLeft);
+        .poll(async () => (await readPosition()).left)
+        .not.toBe(opened.left);
+    const narrowed = await readPosition();
+    expect(narrowed.top).toBe(opened.top);
 
     const geometry = await popover.evaluate((el) => {
         const rect = el.getBoundingClientRect();
@@ -351,6 +361,13 @@ test("keeps a week-view popover anchored while the width changes", async ({
     });
     expect(geometry.right).toBeLessThanOrEqual(geometry.width + 1);
     expect(geometry.docScroll).toBeLessThanOrEqual(geometry.width + 1);
+
+    // Widening again neither re-anchors the popover nor restores the
+    // pre-clamp x — the position reached while open is the one kept.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(popover).toBeVisible();
+    await page.waitForTimeout(200);
+    expect(await readPosition()).toEqual(narrowed);
 });
 
 test("settles after a week-view popover is resized to mobile", async ({
