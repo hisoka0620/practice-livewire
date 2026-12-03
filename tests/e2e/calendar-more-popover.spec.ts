@@ -362,12 +362,32 @@ test("keeps a week-view popover at its opening position while the width changes"
     expect(geometry.right).toBeLessThanOrEqual(geometry.width + 1);
     expect(geometry.docScroll).toBeLessThanOrEqual(geometry.width + 1);
 
-    // Widening again neither re-anchors the popover nor restores the
-    // pre-clamp x — the position reached while open is the one kept.
+    // Widening again restores the opening x: clamping is display-only and
+    // must never destroy the saved coordinate.
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(popover).toBeVisible();
-    await page.waitForTimeout(200);
-    expect(await readPosition()).toEqual(narrowed);
+    await expect
+        .poll(async () => (await readPosition()).left)
+        .toBe(opened.left);
+    expect(await readPosition()).toEqual(opened);
+
+    // A device-toolbar drag fires a burst of widths in both directions. The
+    // final position is the opening one regardless of which intermediate
+    // frame the coalesced resize handler happened to run on.
+    for (const width of [
+        1300, 1200, 1100, 1000, 900, 800, 700, 640, 800, 1000, 1200, 1440,
+    ]) {
+        await page.setViewportSize({ width, height: 900 });
+    }
+    await expect
+        .poll(async () => (await readPosition()).left)
+        .toBe(opened.left);
+    expect(await readPosition()).toEqual(opened);
+    expect(
+        await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+    ).toBe(true);
 });
 
 test("settles after a week-view popover is resized to mobile", async ({

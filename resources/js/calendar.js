@@ -743,14 +743,19 @@ export default (wire) => ({
     },
 
     /**
-     * Keep an open week-view popover on screen without moving it away from
-     * the position where it was opened. FullCalendar writes the opening
-     * coordinates as inline `top`/`left` relative to the view harness; the
-     * month-view re-anchoring in repositionOpenPopover() cannot be reused
-     * here because timeGridWeek carries the same `data-date` on both the
-     * all-day header cell and the time column, so the first match is the
-     * header cell and the popover would jump to the top-left corner. Only
-     * horizontal overflow is clamped; `top` is left untouched.
+     * Keep an open week-view popover on screen without losing the position
+     * where it was opened. FullCalendar writes the opening coordinates as
+     * inline `top`/`left` relative to the view harness; the month-view
+     * re-anchoring in repositionOpenPopover() cannot be reused here because
+     * timeGridWeek carries the same `data-date` on both the all-day header
+     * cell and the time column, so the first match is the header cell and the
+     * popover would jump to the top-left corner.
+     *
+     * The opening `left` is snapshotted once on the popover node and never
+     * overwritten: clamping writes only the inline style used for display.
+     * Otherwise a narrower width destroys the original value and widening
+     * back could not restore it (a resize burst would leave the popover
+     * parked wherever the last clamp happened to run). `top` is untouched.
      */
     clampWeekPopoverToViewport() {
         const popover = /** @type {HTMLElement | null} */ (
@@ -761,11 +766,19 @@ export default (wire) => ({
         const parent = popover.offsetParent;
         if (!parent) return;
 
+        const saved = popover.dataset.calendarOpenLeft;
+        const openingLeft = Number.parseFloat(
+            saved ?? popover.style.left,
+        );
+        if (!Number.isFinite(openingLeft)) return;
+        popover.dataset.calendarOpenLeft = String(openingLeft);
+
         const width = popover.getBoundingClientRect().width;
-        const maxLeft = window.innerWidth - parent.getBoundingClientRect().left - width - 8;
-        const left = Number.parseFloat(popover.style.left);
-        if (Number.isFinite(left) && left > maxLeft) {
-            popover.style.left = `${Math.max(0, maxLeft)}px`;
+        const maxLeft =
+            window.innerWidth - parent.getBoundingClientRect().left - width - 8;
+        const displayLeft = Math.max(0, Math.min(openingLeft, maxLeft));
+        if (Number.parseFloat(popover.style.left) !== displayLeft) {
+            popover.style.left = `${displayLeft}px`;
         }
     },
 
