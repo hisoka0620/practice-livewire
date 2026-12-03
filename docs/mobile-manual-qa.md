@@ -108,6 +108,11 @@ not clipped by its overflow.
       time body scrolls inside the grid while the day header and the
       command surface stay in place; the page itself does not grow from
       the week view.
+- [ ] **B9. Popover rotation** — with a week "+N more" popover open,
+      rotating / resizing between widths ≥640px keeps it at the position
+      where it opened (it does not jump to the day header); its left edge
+      only moves inward if needed to stay on screen, with no horizontal
+      scroll. Dropping to ≤639px closes it.
 
 ## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
 
