@@ -111,8 +111,9 @@ not clipped by its overflow.
 - [ ] **B9. Popover rotation** — with a week "+N more" popover open,
       rotating / resizing between widths ≥640px keeps it at the position
       where it opened (it does not jump to the day header); its left edge
-      only moves inward if needed to stay on screen, with no horizontal
-      scroll. Dropping to ≤639px closes it.
+      only moves inward if needed to stay on screen and returns to the
+      opening position when the width allows, with no horizontal scroll.
+      Dropping to ≤639px closes it.
 
 ## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
 
