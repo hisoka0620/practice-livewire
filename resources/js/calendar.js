@@ -69,6 +69,7 @@ export default (wire) => ({
     _responsiveFrame: null, // Debounced resize/orientation sync
     _responsiveUpdateTimer: null, // FullCalendar updateSize after the resize storm
     _popoverObserver: null, // Removes popovers FullCalendar re-creates while mobile
+    _moreLinkAnchor: null, // Last mounted "+N more" link, used to reposition its popover
     _calendarEl: null,
     _onCalendarMouseDown: null,
     _wasMobile: null, // Last breakpoint state; entering mobile closes the popover
@@ -332,6 +333,16 @@ export default (wire) => ({
                 userTimeZone: this.userTimeZone,
                 eventTooltipController: this._eventTooltipController,
                 isMobileEventRendering: () => this.isMobile,
+                onMoreLinkDidMount: (info) => {
+                    // FullCalendar does not guarantee `date` on every more
+                    // link (notably some week-view badges); never break the
+                    // mount pipeline over an optional anchor.
+                    if (!(info.date instanceof Date)) return;
+                    this._moreLinkAnchor = {
+                        date: formatDayKey(info.date),
+                        el: info.el,
+                    };
+                },
                 initialView: this._preferredView,
                 initialDate: this._initialDate,
                 onEventDrop: (info) => {
@@ -726,16 +737,20 @@ export default (wire) => ({
         );
         if (!popover) return;
 
-        // FullCalendar tags the popover with the day it belongs to. Without a
-        // source cell there is no reliable anchor, so leave it untouched.
-        const date = popover.getAttribute("data-date");
-        if (!date) return;
+        // FullCalendar normally tags the popover with its day. The mounted
+        // more link is a fallback for views or builds where that attribute is
+        // missing, so month and week popovers share one anchoring rule.
+        const date = popover.getAttribute("data-date") || this._moreLinkAnchor?.date;
         const cell = /** @type {HTMLElement | null} */ (
-            document.querySelector(
-                `#task-calendar [data-date="${date}"].fc-daygrid-day, ` +
-                    `#task-calendar [data-date="${date}"].fc-timegrid-col`,
-            )
-        );
+            date
+                ? document.querySelector(
+                    `#task-calendar [data-date="${date}"].fc-daygrid-day, ` +
+                        `#task-calendar [data-date="${date}"].fc-timegrid-col`,
+                )
+                : null
+        ) ?? this._moreLinkAnchor?.el?.closest(
+            ".fc-timegrid-col, .fc-daygrid-day",
+        ) ?? null;
         if (!cell) {
             this.closeOpenPopover();
             return;
@@ -781,6 +796,7 @@ export default (wire) => ({
         if (popover.isConnected) {
             popover.remove();
         }
+        this._moreLinkAnchor = null;
         this.assertNoMobilePopover();
     },
 

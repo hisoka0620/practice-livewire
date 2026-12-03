@@ -253,6 +253,9 @@ export function createCalendarOptions({
     onDatesSet,
     onEventClick,
     onEventContextMenu,
+    // Tracks the most recently mounted "+N more" link so a resize can
+    // reposition its popover even if the popover has no usable data-date.
+    onMoreLinkDidMount = null,
     // Week-view drag-to-select creation (timeGridWeek is selectable; a
     // click-like selection also flows through here instead of dateClick).
     // Null default: month-only callers leave the option unset.
@@ -380,7 +383,12 @@ export function createCalendarOptions({
         // badge observer wired in calendar.js is needed because this
         // mount-only hook does not re-run when FullCalendar patches the link
         // in place (there is no moreLinkDidUpdate hook).
-        moreLinkDidMount: (info) => positionMoreOverlayBadge(info.el),
+        moreLinkDidMount: (info) => {
+            positionMoreOverlayBadge(info.el);
+            if (typeof onMoreLinkDidMount === "function") {
+                onMoreLinkDidMount(info);
+            }
+        },
         eventOrder: compareCalendarEvents,
         eventOrderStrict: true,
         eventContent: (arg) => {
