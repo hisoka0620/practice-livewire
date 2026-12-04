@@ -3,10 +3,10 @@ import flatpickr from "flatpickr";
 import monthSelectPlugin from "flatpickr/dist/plugins/monthSelect/index.js";
 import { getUserTimeZone } from "./deadline";
 import {
-    attachCalendarOverlay,
-    createCalendarLayoutObserver,
-    createCommandSurfaceUpdateObserver,
-} from "./calendar/layout";
+    attachOverlayToHarness as attachOverlay,
+    observeCalendarLayout as observeLayout,
+    toggleNoEventsMessage as toggleEmptyMessage,
+} from "./calendar/overlays";
 import { moreLinkDayKey, popoverMethods } from "./calendar/popover";
 import {
     closeContextMenu,
@@ -780,52 +780,12 @@ export default (wire) => ({
         this._onCalendarMouseDown = null;
     },
 
-    /**
-     * Re-attach the loading overlay (x-ref="tableOverlay") as a child of .fc-view-harness
-     * (the table body part excluding FullCalendar's toolbar, on which FullCalendar
-     * itself applies position:relative).
-     * This lets the overlay align precisely with the area excluding the toolbar
-     * (prev/next, title, view switch) using only CSS absolute inset-0, without
-     * pixel calculations via getBoundingClientRect or ResizeObserver following.
-     * FullCalendar may rebuild .fc-view-harness on view switch, so call this
-     * at every timing where the harness is (re)generated (after renderCalendar(),
-     * at datesSet, etc.). Does nothing if already attached.
-     */
+    /** Overlay helpers (implementation in calendar/overlays.js). */
     attachOverlayToHarness() {
-        const calendarEl = this.$el?.querySelector("#task-calendar");
-        const overlayEl = this.$refs?.tableOverlay;
-        attachCalendarOverlay(calendarEl, overlayEl);
+        return attachOverlay(this);
     },
-    /**
-     * Watch for toolbar height changes and calendar width changes, and
-     * update the header height via the layout module on every change.
-     * FullCalendar rebuilds the relevant DOM on view switch, so rewire
-     * the observed targets on every call (disconnect → observe).
-     * The loading overlay position is handled separately by attachOverlayToHarness()
-     * (it follows via CSS absolute inset-0 only), so it is not handled here.
-     */
     observeCalendarLayout() {
-        const calendarEl = this.$el?.querySelector("#task-calendar");
-        if (!calendarEl) return;
-
-        this._layoutResizeObserver?.disconnect();
-        this._layoutResizeObserver = createCalendarLayoutObserver(calendarEl);
-
-        // The command surface changes height when the filter bar wraps
-        // (640–1279px) or when Clear Filters appears; ask FullCalendar to
-        // remeasure instead of computing cell heights here. Only the
-        // command surface is observed — watching #calendar-container would
-        // loop because updateSize() resizes it.
-        this._commandSurfaceResizeObserver?.disconnect();
-        this._commandSurfaceResizeObserver =
-            createCommandSurfaceUpdateObserver(
-                this.$el?.querySelector("#calendar-command-surface"),
-                () => {
-                    if (!this._destroyed) {
-                        this.calendar?.updateSize();
-                    }
-                },
-            );
+        return observeLayout(this);
     },
     /**
      * Show isLoading only when still processing after LOADING_DELAY_MS has elapsed
@@ -903,72 +863,9 @@ export default (wire) => ({
     deleteTaskFromMenu() {
         return deleteTaskFromMenu(this, wire);
     },
-    /**
-     * Show a message when there are no events
-     * @param {boolean} show false when events exist, true when none
-     * @returns {void}
-     */
+    /** Show the empty-period overlay (implementation in calendar/overlays.js). */
     toggleNoEventsMessage(show) {
-        const calendarEl = this.$el.querySelector("#task-calendar");
-        if (!calendarEl) return;
-
-        const existing = calendarEl.querySelector(".fc-no-events-overlay");
-        // Match the copy to the period the calendar is currently showing
-        const isWeek = this.calendar?.view.type === "timeGridWeek";
-        const period = isWeek ? "week" : "month";
-
-        if (!show) {
-            existing?.remove();
-            return;
-        }
-
-        if (existing) {
-            // Refresh the copy when the visible period changed (e.g. week ⇔ month)
-            if (existing.dataset.period !== period) {
-                existing.dataset.period = period;
-                existing.querySelector(".fc-no-events-overlay__title").textContent =
-                    `No deadline tasks this ${period}.`;
-                existing.querySelector(".fc-no-events-overlay__sub").textContent =
-                    `Try a different ${period} or adjust your filters.`;
-            }
-            return;
-        }
-
-        const overlay = document.createElement("div");
-        overlay.className = "fc-no-events-overlay";
-        overlay.dataset.period = period;
-        overlay.innerHTML = /* HTML */ `
-            <div class="fc-no-events-overlay__icon">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="28"
-                    height="28"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#71717a"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <rect x="3" y="4" width="18" height="18" rx="2" />
-                    <path d="M16 2v4M8 2v4M3 10h18" />
-                    <line
-                        x1="8"
-                        y1="15"
-                        x2="16"
-                        y2="15"
-                        stroke-dasharray="2 2"
-                    />
-                </svg>
-            </div>
-            <p class="fc-no-events-overlay__title">
-                No deadline tasks this ${period}.
-            </p>
-            <p class="fc-no-events-overlay__sub">
-                Try a different ${period} or adjust your filters.
-            </p>
-        `;
-        calendarEl.appendChild(overlay);
+        return toggleEmptyMessage(this, show);
     },
     jumpToDate(value) {
         // value is in "2026-06" format
