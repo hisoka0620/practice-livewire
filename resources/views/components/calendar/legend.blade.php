@@ -12,18 +12,7 @@
          their full labels at 640px; from md both stay on one line. --}}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-1.5 sm:gap-y-0.5 md:flex-nowrap md:gap-x-2 md:gap-y-1">
         <span class="font-medium text-zinc-900 dark:text-zinc-100 sm:max-xl:hidden">Priority:</span>
-        <div class="flex items-center gap-1.5">
-            <span class="h-3 w-1 rounded-full bg-priority-high"></span>
-            <span class="text-zinc-900 dark:text-zinc-100">High</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-            <span class="h-3 w-1 rounded-full bg-priority-medium"></span>
-            <span class="text-zinc-900 dark:text-zinc-100">Medium</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-            <span class="h-3 w-1 rounded-full bg-priority-low"></span>
-            <span class="text-zinc-900 dark:text-zinc-100">Low</span>
-        </div>
+        <x-calendar.priority-swatches />
     </div>
 
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-1.5 sm:gap-y-0.5 md:flex-nowrap md:gap-x-2 md:gap-y-1">

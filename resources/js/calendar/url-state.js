@@ -9,6 +9,16 @@ export const MONTH_VIEW = "dayGridMonth";
 export const WEEK_VIEW = "timeGridWeek";
 
 /**
+ * Whether at least one calendar filter is active. Shared by the mobile
+ * filter badge and the Clear Filters button.
+ * @param {{ priority?: string, taskStatus?: string } | null | undefined} filters
+ * @returns {boolean}
+ */
+export function hasCalendarFilter(filters) {
+    return Boolean(filters?.priority || filters?.taskStatus);
+}
+
+/**
  * URL value for a FullCalendar view type.
  * @param {string} viewType
  * @returns {"month" | "week"}

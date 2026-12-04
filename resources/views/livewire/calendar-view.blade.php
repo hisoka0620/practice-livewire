@@ -22,11 +22,6 @@
 
             {{-- Desktop and tablet filters remain visible below the command bar. --}}
             <div
-                x-data="{
-                    get hasFilter() {
-                        return Boolean($wire.filters.priority || $wire.filters.taskStatus)
-                    }
-                }"
                 data-calendar-filter-bar
                 class="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-zinc-900 dark:text-zinc-100 max-sm:hidden sm:flex-nowrap sm:border-t sm:border-zinc-200 sm:dark:border-zinc-700 sm:px-2 md:px-2.5"
             >

@@ -87,15 +87,7 @@
 
         {{-- Mobile-only filters + legend popover. --}}
         <div
-            x-data="{
-                open: false,
-                get hasFilter() {
-                    return Boolean(
-                        $wire.filters.priority ||
-                        $wire.filters.taskStatus
-                    )
-                }
-            }"
+            x-data="{ open: false }"
             class="relative col-start-5 row-start-3 justify-self-end max-sm:ml-auto md:col-start-5 md:row-start-2 calendar-wide:col-start-5 calendar-wide:row-start-1 sm:hidden"
             x-on:click.outside="open = false"
         >

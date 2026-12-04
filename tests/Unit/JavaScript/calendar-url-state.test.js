@@ -4,6 +4,7 @@ import {
     buildCalendarSearch,
     calendarUrlState,
     formatDateParam,
+    hasCalendarFilter,
     parseDateParam,
     rangeContainsDay,
     viewFromParam,
@@ -15,6 +16,15 @@ assert.equal(
     "America/Los_Angeles",
     "calendar URL state tests require TZ=America/Los_Angeles",
 );
+
+test("detects active calendar filters", () => {
+    assert.equal(hasCalendarFilter(undefined), false);
+    assert.equal(hasCalendarFilter(null), false);
+    assert.equal(hasCalendarFilter({}), false);
+    assert.equal(hasCalendarFilter({ priority: "", taskStatus: "" }), false);
+    assert.equal(hasCalendarFilter({ priority: "high" }), true);
+    assert.equal(hasCalendarFilter({ taskStatus: "overdue" }), true);
+});
 
 test("maps FullCalendar view types to the view parameter", () => {
     assert.equal(viewToParam("dayGridMonth"), "month");

@@ -34,6 +34,7 @@ import {
 import {
     buildCalendarSearch,
     calendarUrlState,
+    hasCalendarFilter,
     parseDateParam,
     viewFromParam,
 } from "./calendar/url-state";
@@ -107,6 +108,11 @@ export default (wire) => ({
         taskId: null,
         isCompleted: false,
     }, // State of the context menu shown on right click
+    // Single source for the mobile filter badge and the Clear Filters button;
+    // nested Alpine scopes read this inherited getter.
+    get hasFilter() {
+        return hasCalendarFilter(wire.filters);
+    },
     init() {
         this._destroyed = false;
         this._loadingState = createLoadingState(
