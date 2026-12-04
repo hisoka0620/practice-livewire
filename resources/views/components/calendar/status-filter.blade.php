@@ -8,9 +8,10 @@
         wire:model.live="filters.taskStatus"
         class="min-w-0 flex-1 text-xs"
     >
-        <flux:select.option value="">All Statuses</flux:select.option>
-        <flux:select.option value="incomplete">Incomplete</flux:select.option>
-        <flux:select.option value="overdue">Overdue</flux:select.option>
-        <flux:select.option value="done">Done</flux:select.option>
+        @foreach (\App\Enums\TaskStatusFilter::calendarOptions() as $value => $label)
+            <flux:select.option value="{{ $value }}">
+                {{ $label }}
+            </flux:select.option>
+        @endforeach
     </flux:select>
 </div>

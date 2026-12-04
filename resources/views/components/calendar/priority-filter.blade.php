@@ -8,9 +8,10 @@
         wire:model.live="filters.priority"
         class="min-w-0 flex-1 text-xs"
     >
-        <flux:select.option value="">All Priorities</flux:select.option>
-        <flux:select.option value="high">High</flux:select.option>
-        <flux:select.option value="medium">Medium</flux:select.option>
-        <flux:select.option value="low">Low</flux:select.option>
+        @foreach (\App\Enums\TaskPriority::calendarOptions() as $value => $label)
+            <flux:select.option value="{{ $value }}">
+                {{ $label }}
+            </flux:select.option>
+        @endforeach
     </flux:select>
 </div>

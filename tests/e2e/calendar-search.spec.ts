@@ -60,7 +60,8 @@ test("shows loading and refreshes matching calendar events during priority filte
             .filter({ hasText: "Timezone boundary task" }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Filters" }).click();
+    // The filter bar is always visible at the default desktop viewport; the
+    // mobile Filters toggle is not rendered here.
     const prioritySelect = page
         .getByRole("combobox")
         .filter({ hasText: "All Priorities" });

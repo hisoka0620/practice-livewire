@@ -27,4 +27,20 @@ enum TaskPriority: string
             ])
             ->all();
     }
+
+    /**
+     * Calendar filter choices, ordered high → low like the priority legend.
+     * The all-option label is kept for the compact calendar toolbar.
+     *
+     * @return array<string, string>
+     */
+    public static function calendarOptions(): array
+    {
+        return [
+            self::All->value => 'All Priorities',
+            self::High->value => self::High->label(),
+            self::Medium->value => self::Medium->label(),
+            self::Low->value => self::Low->label(),
+        ];
+    }
 }

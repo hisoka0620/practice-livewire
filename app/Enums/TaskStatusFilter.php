@@ -31,4 +31,20 @@ enum TaskStatusFilter: string
             ])
             ->all();
     }
+
+    /**
+     * Calendar filter choices. The calendar does not offer the derived
+     * `todo` / `in_progress` options that the Tasks status dropdown lists.
+     *
+     * @return array<string, string>
+     */
+    public static function calendarOptions(): array
+    {
+        return [
+            self::All->value => 'All Statuses',
+            self::Incomplete->value => self::Incomplete->label(),
+            self::Overdue->value => self::Overdue->label(),
+            self::Done->value => self::Done->label(),
+        ];
+    }
 }
