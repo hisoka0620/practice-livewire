@@ -109,10 +109,9 @@ not clipped by its overflow.
       command surface stay in place; the page itself does not grow from
       the week view.
 - [ ] **B9. Popover rotation** — with a week "+N more" popover open,
-      rotating / resizing between widths ≥640px keeps it at the position
-      where it opened (it does not jump to the day header); its left edge
-      only moves inward if needed to stay on screen and returns to the
-      opening position when the width allows, with no horizontal scroll.
+      rotating / resizing between widths ≥640px keeps it aligned to the
+      clicked badge and inside the calendar harness (never jumping to the
+      day header or overflowing the card), with no horizontal scroll.
       Dropping to ≤639px closes it.
 
 ## C. View switching (639px boundary = `MOBILE_CALENDAR_MAX_WIDTH`)
