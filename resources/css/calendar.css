@@ -473,15 +473,12 @@
 /* Use the default mouse cursor over the whole event element */
 #task-calendar .fc-event {
     cursor: default;
-    /* The mapper sends each event's deadline status as the FullCalendar
-       `color` prop, which FullCalendar writes as an INLINE background/border
-       on the event element — only !important beats an inline style (same
-       pattern as the .fc-popover rules). The redesign keeps this fill
-       neutral on the dark theme: the status surfaces as a subtle tinted ring
-       instead (the `:has(.fc-status--*)` rules further down), the priority
-       rides the left band, and overdue/due-soon also tint the time label. */
-    background-color: var(--cal-chip-bg) !important;
-    border-color: var(--cal-chip-border) !important;
+    /* The chip fill stays neutral in both themes; deadline status surfaces as
+       a tinted ring (`:has(.fc-status--*)` below), priority as the left band,
+       and completed tasks fade out. The mapper carries semantics only — no
+       FullCalendar `color` prop — so no inline style needs overriding here. */
+    background-color: var(--cal-chip-bg);
+    border-color: var(--cal-chip-border);
 }
 
 /* Layout inside an event */

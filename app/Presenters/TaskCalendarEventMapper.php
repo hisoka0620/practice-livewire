@@ -22,7 +22,6 @@ final class TaskCalendarEventMapper
                 : $deadlineIso,
             'allDay' => $task->is_all_day,
             'end' => null,
-            'color' => $this->color($task),
             'extendedProps' => [
                 'status' => $status,
                 'priority' => $task->priority,
@@ -32,18 +31,5 @@ final class TaskCalendarEventMapper
                 'completed' => $task->is_completed,
             ],
         ];
-    }
-
-    private function color(Task $task): string
-    {
-        if ($task->is_completed) {
-            return '#9CA3AF';
-        }
-
-        return match ($task->deadline_status) {
-            'overdue' => '#991B1B',
-            'due_soon' => '#D97706',
-            default => '#0369A1',
-        };
     }
 }

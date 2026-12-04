@@ -39,7 +39,6 @@ it('maps a task to a FullCalendar event', function () {
         'start' => '2026-09-23T09:30:00.000Z',
         'allDay' => false,
         'end' => null,
-        'color' => '#D97706',
         'extendedProps' => [
             'status' => 'due soon',
             'priority' => 'high',
@@ -91,7 +90,7 @@ it('maps an all-day task to a date-only all-day event', function () {
         ->and($event['extendedProps']['isAllDay'])->toBeTrue();
 });
 
-it('uses the expected color for each task state', function () {
+it('exposes the visual status for each task state', function () {
     Carbon::setTestNow('2026-09-23 12:00:00');
 
     $mapper = new TaskCalendarEventMapper;
@@ -113,8 +112,26 @@ it('uses the expected color for each task state', function () {
         'deadline' => Carbon::now()->addDays(2),
     ]);
 
-    expect($mapper->map($completedTask)['color'])->toBe('#9CA3AF')
-        ->and($mapper->map($overdueTask)['color'])->toBe('#991B1B')
-        ->and($mapper->map($dueSoonTask)['color'])->toBe('#D97706')
-        ->and($mapper->map($inProgressTask)['color'])->toBe('#0369A1');
+    // Status colors live in calendar.css tokens keyed by these props; the
+    // mapper carries semantics only, not presentation values.
+    expect($mapper->map($completedTask)['extendedProps'])->toMatchArray([
+        'status' => 'completed',
+        'completed' => true,
+        'isOverdue' => false,
+    ])
+        ->and($mapper->map($overdueTask)['extendedProps'])->toMatchArray([
+            'status' => 'overdue',
+            'completed' => false,
+            'isOverdue' => true,
+        ])
+        ->and($mapper->map($dueSoonTask)['extendedProps'])->toMatchArray([
+            'status' => 'due soon',
+            'completed' => false,
+            'isOverdue' => false,
+        ])
+        ->and($mapper->map($inProgressTask)['extendedProps'])->toMatchArray([
+            'status' => 'in progress',
+            'completed' => false,
+            'isOverdue' => false,
+        ]);
 });
