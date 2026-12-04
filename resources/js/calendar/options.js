@@ -256,6 +256,12 @@ export function createCalendarOptions({
     // Tracks the most recently mounted "+N more" link so a resize can
     // reposition its popover even if the popover has no usable data-date.
     onMoreLinkDidMount = null,
+    // Captures the exact "+N more" badge the user clicked before FullCalendar
+    // opens its popover. Unlike moreLinkDidMount (which fires for every badge
+    // in mount order), this is the only reliable anchor when a week column
+    // has several collision clusters. Must still return "popover" so the
+    // native popover stays in charge of opening/closing.
+    onMoreLinkClick = null,
     // Week-view drag-to-select creation (timeGridWeek is selectable; a
     // click-like selection also flows through here instead of dateClick).
     // Null default: month-only callers leave the option unset.
@@ -370,7 +376,12 @@ export function createCalendarOptions({
         dayHeaderFormat: getDayHeaderFormat(),
         dayMaxEvents: getDayMaxEvents(),
         eventMaxStack: 2,
-        moreLinkClick: "popover",
+        moreLinkClick: (info) => {
+            if (typeof onMoreLinkClick === "function") {
+                onMoreLinkClick(info);
+            }
+            return "popover";
+        },
         // The <span> keeps " more" in the DOM so a CSS media query can hide it on
         // narrow screens without relying on FullCalendar rebuilding the content
         // after a resize. An object of { html: ... } is required because string

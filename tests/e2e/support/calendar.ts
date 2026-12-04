@@ -140,3 +140,29 @@ export async function dispatchOrientationChange(page: Page): Promise<void> {
         window.dispatchEvent(new Event("orientationchange")),
     );
 }
+
+/**
+ * Resize through Chrome's device-toolbar emulation (mobile device metrics).
+ * Unlike page.setViewportSize, this can leave window.innerWidth stale while
+ * the CSS layout viewport already reflects the new width, so popover bounds
+ * must be checked against the calendar harness, not innerWidth.
+ */
+export async function setDeviceViewport(
+    page: Page,
+    width: number,
+    height = 900,
+): Promise<void> {
+    const cdp = await page.context().newCDPSession(page);
+    try {
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+            width,
+            height,
+            deviceScaleFactor: 1,
+            mobile: true,
+            screenWidth: width,
+            screenHeight: height,
+        });
+    } finally {
+        await cdp.detach();
+    }
+}

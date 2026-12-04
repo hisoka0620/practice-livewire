@@ -49,6 +49,19 @@ import {
 const LOADING_DELAY_MS = 200;
 
 /**
+ * Resolve the local day key of a "+N more" link. Some week-view badges do
+ * not carry `date`, but their time column does.
+ * @param {{date?: Date, el?: Element | null}} info
+ */
+function moreLinkDayKey(info) {
+    if (info.date instanceof Date) return formatDayKey(info.date);
+    return (
+        info.el?.closest?.(".fc-timegrid-col")?.getAttribute("data-date") ??
+        null
+    );
+}
+
+/**
  * Alpine data for the calendar view.
  */
 export default (wire) => ({
@@ -335,12 +348,24 @@ export default (wire) => ({
                 isMobileEventRendering: () => this.isMobile,
                 onMoreLinkDidMount: (info) => {
                     // FullCalendar does not guarantee `date` on every more
-                    // link (notably some week-view badges); never break the
-                    // mount pipeline over an optional anchor.
-                    if (!(info.date instanceof Date)) return;
+                    // link; never break the mount pipeline over it.
+                    const date = moreLinkDayKey(info);
+                    if (!date) return;
                     this._moreLinkAnchor = {
-                        date: formatDayKey(info.date),
+                        date,
                         el: info.el,
+                        top: info.el?.style?.top ?? null,
+                    };
+                },
+                onMoreLinkClick: (info) => {
+                    // Mount order cannot tell which of several week badges
+                    // was clicked, so the click is the authoritative anchor.
+                    const date =
+                        moreLinkDayKey(info) ?? this._moreLinkAnchor?.date ?? null;
+                    this._moreLinkAnchor = {
+                        date,
+                        el: info.el,
+                        top: info.el?.style?.top ?? null,
                     };
                 },
                 initialView: this._preferredView,
@@ -571,7 +596,10 @@ export default (wire) => ({
     },
 
     syncResponsiveView() {
-        const viewportWidth = window.innerWidth;
+        // Chrome's device toolbar (mobile emulation) can leave innerWidth at
+        // the old width while the CSS layout viewport has already changed.
+        // clientWidth is the layout width the calendar is actually sized to.
+        const viewportWidth = document.documentElement.clientWidth;
         const isMobile = viewportWidth <= MOBILE_CALENDAR_MAX_WIDTH;
         const widthChanged =
             this._lastViewportWidth !== null &&
@@ -597,9 +625,9 @@ export default (wire) => ({
 
         const dayMaxEvents = isMobile
             ? MOBILE_DOT_MAX_EVENTS
-            : getDayMaxEvents();
+            : getDayMaxEvents(viewportWidth);
         const dayHeaderFormat = getDayHeaderFormat();
-        const calendarHeight = getCalendarHeight();
+        const calendarHeight = getCalendarHeight(viewportWidth);
         if (this.calendar.getOption("dayMaxEvents") !== dayMaxEvents) {
             this.calendar.setOption("dayMaxEvents", dayMaxEvents);
         }
@@ -617,32 +645,20 @@ export default (wire) => ({
             this.calendar.changeView("dayGridMonth");
         }
 
-        // Between widths where popovers are allowed, an open one must stay
-        // usable in the narrower viewport. Month view re-anchors to its day
-        // cell. The week view keeps coordinates written when the popover
-        // opened and only clamps horizontal overflow (see below).
+        // Between widths where popovers are allowed, an open one follows its
+        // source in both views (month: its day cell; week: the clicked
+        // "+N more" badge). First pass keeps it inside the harness right
+        // away; the deferred pass runs after FullCalendar's own resize
+        // re-render so the final element coordinates are used.
         if (!isMobile && widthChanged) {
-            if (this.calendar.view.type === "timeGridWeek") {
-                // A pending month-view pass could still re-anchor a week
-                // popover opened right after a view switch.
-                if (this._popoverRepositionTimer) {
-                    globalThis.clearTimeout(this._popoverRepositionTimer);
-                    this._popoverRepositionTimer = null;
-                }
-                this.clampWeekPopoverToViewport();
-            } else {
-                // First pass keeps the popover inside the new viewport right
-                // away; the deferred pass runs after FullCalendar's own resize
-                // re-render so the final cell coordinates are used.
-                this.repositionOpenPopover();
-                if (this._popoverRepositionTimer) {
-                    globalThis.clearTimeout(this._popoverRepositionTimer);
-                }
-                this._popoverRepositionTimer = globalThis.setTimeout(() => {
-                    this._popoverRepositionTimer = null;
-                    this.repositionOpenPopover();
-                }, 150);
+            this.repositionOpenPopover();
+            if (this._popoverRepositionTimer) {
+                globalThis.clearTimeout(this._popoverRepositionTimer);
             }
+            this._popoverRepositionTimer = globalThis.setTimeout(() => {
+                this._popoverRepositionTimer = null;
+                this.repositionOpenPopover();
+            }, 150);
         }
     },
 
@@ -743,82 +759,97 @@ export default (wire) => ({
     },
 
     /**
-     * Keep an open week-view popover on screen without losing the position
-     * where it was opened. FullCalendar writes the opening coordinates as
-     * inline `top`/`left` relative to the view harness; the month-view
-     * re-anchoring in repositionOpenPopover() cannot be reused here because
-     * timeGridWeek carries the same `data-date` on both the all-day header
-     * cell and the time column, so the first match is the header cell and the
-     * popover would jump to the top-left corner.
-     *
-     * The opening `left` is snapshotted once on the popover node and never
-     * overwritten: clamping writes only the inline style used for display.
-     * Otherwise a narrower width destroys the original value and widening
-     * back could not restore it (a resize burst would leave the popover
-     * parked wherever the last clamp happened to run). `top` is untouched.
+     * Find the week-view "+N more" badge that owns the open popover. The
+     * clicked element is authoritative: mount order cannot distinguish
+     * several collision clusters in one column. If FullCalendar replaced the
+     * badge during a resize, look inside the day column — never the all-day
+     * .fc-daygrid-day, which shares the popover's data-date but is not the
+     * badge's source — and pick the badge nearest the recorded inline top.
      */
-    clampWeekPopoverToViewport() {
-        const popover = /** @type {HTMLElement | null} */ (
-            document.querySelector("#task-calendar .fc-popover")
-        );
-        if (!popover) return;
-
-        const parent = popover.offsetParent;
-        if (!parent) return;
-
-        const saved = popover.dataset.calendarOpenLeft;
-        const openingLeft = Number.parseFloat(
-            saved ?? popover.style.left,
-        );
-        if (!Number.isFinite(openingLeft)) return;
-        popover.dataset.calendarOpenLeft = String(openingLeft);
-
-        const width = popover.getBoundingClientRect().width;
-        const maxLeft =
-            window.innerWidth - parent.getBoundingClientRect().left - width - 8;
-        const displayLeft = Math.max(0, Math.min(openingLeft, maxLeft));
-        if (Number.parseFloat(popover.style.left) !== displayLeft) {
-            popover.style.left = `${displayLeft}px`;
+    resolveWeekMoreLink(date) {
+        const saved = this._moreLinkAnchor;
+        if (
+            saved?.el?.isConnected &&
+            saved.el.classList?.contains("fc-timegrid-more-link")
+        ) {
+            return saved.el;
         }
+
+        if (!date) return null;
+        const column = document.querySelector(
+            `#task-calendar .fc-timeGridWeek-view .fc-timegrid-col[data-date="${date}"]`,
+        );
+        const badges = /** @type {HTMLElement[]} */ (Array.from(
+            column?.querySelectorAll(".fc-timegrid-more-link") ?? [],
+        ));
+        if (!badges.length) return null;
+
+        const target = Number.parseFloat(saved?.top ?? "");
+        if (!Number.isFinite(target)) return badges[0];
+
+        let best = badges[0];
+        let bestDelta = Number.POSITIVE_INFINITY;
+        for (const badge of badges) {
+            const top = Number.parseFloat(badge.style.top);
+            const delta = Number.isFinite(top)
+                ? Math.abs(top - target)
+                : Number.POSITIVE_INFINITY;
+            if (delta < bestDelta) {
+                best = badge;
+                bestDelta = delta;
+            }
+        }
+        return best;
     },
 
+    /**
+     * Keep an open popover aligned to its source while the viewport changes.
+     * Month view anchors to the day cell. Week view anchors to the clicked
+     * "+N more" badge: a .fc-timegrid-col spans the whole day (its top is the
+     * time grid's top, not the badge's row), while the all-day .fc-daygrid-day
+     * shares the popover's data-date but is not its source. Coordinates are
+     * relative to the popover's offsetParent (.fc-view-harness). The clamp
+     * uses the harness's own width — window.innerWidth stays stale under
+     * Chrome's device-toolbar emulation and would let the popover overflow.
+     */
     repositionOpenPopover() {
         const popover = /** @type {HTMLElement | null} */ (
             document.querySelector("#task-calendar .fc-popover")
         );
         if (!popover) return;
 
-        // FullCalendar normally tags the popover with its day. The mounted
-        // more link is a fallback for views or builds where that attribute is
-        // missing, so month and week popovers share one anchoring rule.
+        const parent = popover.offsetParent;
+        if (!parent) return;
+
+        const isWeek = this.calendar?.view.type === "timeGridWeek";
         const date = popover.getAttribute("data-date") || this._moreLinkAnchor?.date;
-        const cell = /** @type {HTMLElement | null} */ (
-            date
-                ? document.querySelector(
-                    `#task-calendar [data-date="${date}"].fc-daygrid-day, ` +
-                        `#task-calendar [data-date="${date}"].fc-timegrid-col`,
-                )
-                : null
-        ) ?? this._moreLinkAnchor?.el?.closest(
-            ".fc-timegrid-col, .fc-daygrid-day",
-        ) ?? null;
-        if (!cell) {
+        let anchor;
+        if (isWeek) {
+            anchor = this.resolveWeekMoreLink(date);
+        } else {
+            const selector = `#task-calendar [data-date="${date}"].fc-daygrid-day`;
+            anchor = date
+                ? document.querySelector(selector)
+                : (this._moreLinkAnchor?.el?.closest(".fc-daygrid-day") ?? null);
+        }
+        if (!anchor) {
             this.closeOpenPopover();
             return;
         }
 
-        const parent = popover.offsetParent;
-        if (!parent) return;
-
         const parentRect = parent.getBoundingClientRect();
-        const cellRect = cell.getBoundingClientRect();
+        const anchorRect = anchor.getBoundingClientRect();
         const width = popover.getBoundingClientRect().width;
-        const maxLeft = window.innerWidth - parentRect.left - width - 8;
+        const maxLeft = parentRect.width - width - 8;
         const left = Math.max(
             0,
-            Math.min(cellRect.left - parentRect.left, maxLeft),
+            Math.min(anchorRect.left - parentRect.left, maxLeft),
         );
-        const top = cellRect.top - parentRect.top - 2;
+        // FullCalendar places the popover exactly at the badge's top in week
+        // view; month cells need the small 2px offset above the cell.
+        const top = isWeek
+            ? anchorRect.top - parentRect.top
+            : anchorRect.top - parentRect.top - 2;
         popover.style.left = `${left}px`;
         popover.style.top = `${top}px`;
     },

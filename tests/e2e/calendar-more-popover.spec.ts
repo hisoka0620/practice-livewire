@@ -1,10 +1,62 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
     dispatchOrientationChange,
     expectCalendarSettled,
     resizeBurst,
+    setDeviceViewport,
 } from "./support/calendar";
 import { seedAndOpenCalendar } from "./support/seed";
+
+async function readWeekPopoverGeometry(page: Page) {
+    return page.evaluate(() => {
+        const popover = document.querySelector(
+            "#task-calendar .fc-popover",
+        ) as HTMLElement;
+        const link = document.querySelector(
+            "#task-calendar .fc-timegrid-more-link",
+        ) as HTMLElement;
+        const harness = popover.offsetParent as HTMLElement;
+        const pop = popover.getBoundingClientRect();
+        const badge = link.getBoundingClientRect();
+        const host = harness.getBoundingClientRect();
+        return {
+            pop: { left: pop.left, right: pop.right, top: pop.top },
+            link: { left: badge.left, top: badge.top },
+            harness: { left: host.left, right: host.right },
+            clientWidth: document.documentElement.clientWidth,
+        };
+    });
+}
+
+function expectPopoverAtBadgeTop(
+    geometry: Awaited<ReturnType<typeof readWeekPopoverGeometry>>,
+) {
+    // FullCalendar places the popover exactly at the badge's top in week view.
+    expect(Math.abs(geometry.pop.top - geometry.link.top)).toBeLessThanOrEqual(2);
+}
+
+function expectPopoverTracksBadge(
+    geometry: Awaited<ReturnType<typeof readWeekPopoverGeometry>>,
+) {
+    expectPopoverAtBadgeTop(geometry);
+    // The clamp boundary is the harness, not window.innerWidth. FullCalendar's
+    // own opening placement can sit a few px past it; the clamp runs on resize.
+    expect(geometry.pop.right).toBeLessThanOrEqual(geometry.harness.right + 1);
+}
+
+/** Wait for the deferred (post-updateSize) reposition pass before asserting. */
+async function expectPopoverSettlesOnBadge(page: Page) {
+    // The first poll sample can still be the pre-resize geometry (which also
+    // satisfies the checks), so wait past the 150ms deferred pass first.
+    await page.waitForTimeout(250);
+    await expect
+        .poll(async () => {
+            const geometry = await readWeekPopoverGeometry(page);
+            return Math.abs(geometry.pop.top - geometry.link.top);
+        })
+        .toBeLessThanOrEqual(2);
+    expectPopoverTracksBadge(await readWeekPopoverGeometry(page));
+}
 
 test.describe("dense mobile month calendar", () => {
     test.use({
@@ -307,7 +359,7 @@ test.describe("dense mobile month calendar", () => {
     });
 });
 
-test("keeps a week-view popover at its opening position while the width changes", async ({
+test("keeps a week-view popover aligned to its more link while the width changes", async ({
     page,
 }) => {
     await page.clock.install({
@@ -317,6 +369,52 @@ test("keeps a week-view popover at its opening position while the width changes"
         page,
         Array.from({ length: 6 }, (_, index) => ({
             title: `Week anchor event ${index + 1}`,
+            deadline: "2026-10-01T11:30:00-07:00",
+        })),
+    );
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.locator('[data-calendar-view="timeGridWeek"]').click();
+    const badge = page.locator("#task-calendar .fc-timegrid-more-link").first();
+    await expect(badge).toBeVisible();
+    await badge.click();
+    const popover = page.locator("#task-calendar .fc-popover");
+    await expect(popover).toBeVisible();
+    const narrow = await readWeekPopoverGeometry(page);
+    expectPopoverAtBadgeTop(narrow);
+
+    // Widening moves the day column (and its badge) right. The popover must
+    // move with it instead of keeping the old harness-relative offset.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect
+        .poll(async () => (await readWeekPopoverGeometry(page)).pop.left)
+        .toBeGreaterThan(narrow.pop.left + 100);
+    await expectPopoverSettlesOnBadge(page);
+    const wide = await readWeekPopoverGeometry(page);
+    expect(
+        Math.abs(
+            wide.pop.left - narrow.pop.left - (wide.link.left - narrow.link.left),
+        ),
+    ).toBeLessThanOrEqual(20);
+
+    // Shrinking again keeps the badge's row and stays inside the harness.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect
+        .poll(async () => (await readWeekPopoverGeometry(page)).clientWidth)
+        .toBe(1024);
+    await expectPopoverSettlesOnBadge(page);
+});
+
+test("keeps a week popover inside the harness under device-toolbar resizes", async ({
+    page,
+}) => {
+    await page.clock.install({
+        time: new Date("2026-10-01T12:00:00-07:00"),
+    });
+    await seedAndOpenCalendar(
+        page,
+        Array.from({ length: 6 }, (_, index) => ({
+            title: `Week toolbar event ${index + 1}`,
             deadline: "2026-10-03T11:30:00-07:00",
         })),
     );
@@ -326,68 +424,35 @@ test("keeps a week-view popover at its opening position while the width changes"
     const badge = page.locator("#task-calendar .fc-timegrid-more-link").first();
     await expect(badge).toBeVisible();
     await badge.click();
-
     const popover = page.locator("#task-calendar .fc-popover");
     await expect(popover).toBeVisible();
-    const readPosition = () =>
-        popover.evaluate((el) => ({
-            top: (el as HTMLElement).style.top,
-            left: (el as HTMLElement).style.left,
-        }));
-    const opened = await readPosition();
-    // FullCalendar anchors the popover to its more link when it opens; its
-    // inline top is well below the all-day header row.
-    expect(Number.parseFloat(opened.top)).toBeGreaterThan(0);
+    expectPopoverAtBadgeTop(await readWeekPopoverGeometry(page));
 
-    // Shrinking used to re-anchor to .fc-daygrid-day (top≈0, left=0), because
-    // that header cell shares the popover's data-date. The opening top is now
-    // preserved; only the horizontal coordinate is clamped to keep the box
-    // inside the narrower viewport.
-    await page.setViewportSize({ width: 1024, height: 900 });
-    await expect(popover).toBeVisible();
-    await expect
-        .poll(async () => (await readPosition()).left)
-        .not.toBe(opened.left);
-    const narrowed = await readPosition();
-    expect(narrowed.top).toBe(opened.top);
-
-    const geometry = await popover.evaluate((el) => {
-        const rect = el.getBoundingClientRect();
-        return {
-            right: rect.right,
-            docScroll: document.documentElement.scrollWidth,
-            width: innerWidth,
-        };
-    });
-    expect(geometry.right).toBeLessThanOrEqual(geometry.width + 1);
-    expect(geometry.docScroll).toBeLessThanOrEqual(geometry.width + 1);
-
-    // Widening again restores the opening x: clamping is display-only and
-    // must never destroy the saved coordinate.
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect(popover).toBeVisible();
-    await expect
-        .poll(async () => (await readPosition()).left)
-        .toBe(opened.left);
-    expect(await readPosition()).toEqual(opened);
-
-    // A device-toolbar drag fires a burst of widths in both directions. The
-    // final position is the opening one regardless of which intermediate
-    // frame the coalesced resize handler happened to run on.
-    for (const width of [
-        1300, 1200, 1100, 1000, 900, 800, 700, 640, 800, 1000, 1200, 1440,
-    ]) {
-        await page.setViewportSize({ width, height: 900 });
+    // Chrome's device toolbar emulates mobile device metrics: innerWidth can
+    // stay stale while the CSS layout viewport already shrank to 1024/768.
+    for (const width of [1024, 768]) {
+        await setDeviceViewport(page, width);
+        await expect(popover).toBeVisible();
+        await expect
+            .poll(async () => (await readWeekPopoverGeometry(page)).clientWidth)
+            .toBe(width);
+        await expectPopoverSettlesOnBadge(page);
     }
+
+    const beforeWide = await readWeekPopoverGeometry(page);
+    await setDeviceViewport(page, 1440);
+    await expect(popover).toBeVisible();
     await expect
-        .poll(async () => (await readPosition()).left)
-        .toBe(opened.left);
-    expect(await readPosition()).toEqual(opened);
+        .poll(async () => (await readWeekPopoverGeometry(page)).clientWidth)
+        .toBe(1440);
+    await expectPopoverSettlesOnBadge(page);
+    const afterWide = await readWeekPopoverGeometry(page);
     expect(
-        await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth + 1,
+        Math.abs(
+            afterWide.pop.left - beforeWide.pop.left -
+                (afterWide.link.left - beforeWide.link.left),
         ),
-    ).toBe(true);
+    ).toBeLessThanOrEqual(20);
 });
 
 test("settles after a week-view popover is resized to mobile", async ({

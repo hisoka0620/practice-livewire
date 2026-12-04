@@ -700,6 +700,36 @@ test("notifies the host when a more link mounts", () => {
     assert.equal(seen[0].date, date);
 });
 
+test("notifies the host of the clicked more link and keeps the popover action", () => {
+    /** @type {any[]} */
+    const seen = [];
+    const options = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+        onMoreLinkClick: (info) => seen.push(info),
+    });
+
+    /** @type {any} */
+    const info = { el: {}, date: new Date("2026-10-03T10:00:00Z") };
+    assert.equal(invoke(options.moreLinkClick, info), "popover");
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0], info);
+
+    const plain = createCalendarOptions({
+        userTimeZone: "America/Los_Angeles",
+        onEventDrop() {},
+        onDateClick() {},
+        onDatesSet() {},
+        onEventClick() {},
+        onEventContextMenu() {},
+    });
+    assert.equal(invoke(plain.moreLinkClick, info), "popover");
+});
+
 // Mobile month view renders one priority dot per event. The dot markup must
 // stay an { html: ... } object (string content is escaped text) and must
 // reuse the chip's time/title node classes so the "+N more" popover keeps
