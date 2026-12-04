@@ -8,6 +8,13 @@ import {
     createCommandSurfaceUpdateObserver,
 } from "./calendar/layout";
 import { moreLinkDayKey, popoverMethods } from "./calendar/popover";
+import {
+    closeContextMenu,
+    deleteTaskFromMenu,
+    editTaskFromMenu,
+    openContextMenu,
+    toggleTaskCompletion,
+} from "./calendar/context-menu";
 import { createLoadingState } from "./calendar/loading-state";
 import { registerCalendarCommitLoadingHook } from "./calendar/commit-hook";
 import {
@@ -876,68 +883,25 @@ export default (wire) => ({
         this.errorMessage = message;
         this.$flux.modal("error-notification").show();
     },
-    /**
-     * Open the right-click context menu
-     */
+    /** Context menu actions (implementation in calendar/context-menu.js). */
     openContextMenu(jsEvent, event, trigger = null) {
-        const props = event.extendedProps || {};
-        const triggerBounds = trigger?.getBoundingClientRect();
-        this.contextMenu = {
-            visible: true,
-            // Touch taps pass the bare jsEvent (no trigger element): clamp
-            // the tap point the same way as the trigger path so the menu
-            // stays inside the viewport — chips live at every cell edge on
-            // the narrow month grid. 176px = menu width (w-44); ~128px
-            // covers the three-item menu height.
-            x: Math.min(
-                triggerBounds ? triggerBounds.right : jsEvent.clientX,
-                Math.max(0, window.innerWidth - 176),
-            ),
-            y: Math.min(
-                triggerBounds ? triggerBounds.bottom : jsEvent.clientY,
-                Math.max(0, window.innerHeight - 128),
-            ),
-            taskId: event.id,
-            isCompleted: !!props.completed,
-        };
-        if (trigger) {
-            requestAnimationFrame(() =>
-                this.$refs.contextMenuFirstAction?.focus(),
-            );
-        }
+        return openContextMenu(this, wire, jsEvent, event, trigger);
     },
 
     closeContextMenu() {
-        this.contextMenu.visible = false;
+        return closeContextMenu(this);
     },
-    /**
-     * Open the task modal for the context menu's task (the menu's Edit item)
-     */
+
     editTaskFromMenu() {
-        const taskId = this.contextMenu.taskId;
-        this.closeContextMenu();
-        if (!taskId) return;
-        wire.$dispatchTo("task-modal", "open-task-modal", {
-            taskId: Number(taskId),
-        });
+        return editTaskFromMenu(this, wire);
     },
-    /**
-     * Toggle completion
-     */
+
     toggleTaskCompletion() {
-        const taskId = this.contextMenu.taskId;
-        this.closeContextMenu();
-        if (!taskId) return;
-        this.runWireAction(wire.toggleTaskCompletion(taskId));
+        return toggleTaskCompletion(this, wire);
     },
-    /**
-     * Delete the task
-     */
+
     deleteTaskFromMenu() {
-        const taskId = this.contextMenu.taskId;
-        this.closeContextMenu();
-        if (!taskId) return;
-        this.runWireAction(wire.deleteTask(taskId));
+        return deleteTaskFromMenu(this, wire);
     },
     /**
      * Show a message when there are no events
