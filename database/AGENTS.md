@@ -44,5 +44,7 @@ commits, safety) live in the root `AGENTS.md`.
 
 ## Seeders
 
-- Seeders are for local development data only; tests must not rely on
-  seeders.
+- Seeders are for local development data only; application tests must not
+  rely on seeders. `E2ESeeder` is the explicit exception: Playwright's
+  `global-setup.ts` seeds one account per calendar spec file. When a spec
+  is added or renamed, update `E2ESeeder::SPEC_SLUGS` in the same change.

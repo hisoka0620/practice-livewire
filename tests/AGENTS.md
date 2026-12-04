@@ -68,7 +68,7 @@ rules live in the root `AGENTS.md`.
 - `--repeat-each` is safe for tests seeding their own account. Repeated
   spec-user tests can collide on tasks; combine multiple workers and repeats
   only when every repeated test calls `seedAndOpenCalendar`.
-- `pretest:e2e` runs `npm run build`.
+- `pretest:e2e` runs `npm run test:unit:calendar` and `npm run build`.
 - Prefer stable roles and `data-*` selectors over generated classes. Reuse
   shared helpers in `tests/e2e/support/`.
 

@@ -50,5 +50,14 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      - name: Run JavaScript Unit Tests
+        run: npm run test:unit:calendar
+
+      - name: Install Playwright Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E Tests
+        run: npm run test:e2e
+
       - name: Run Tests
         run: ./vendor/bin/pest
