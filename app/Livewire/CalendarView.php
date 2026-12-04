@@ -27,7 +27,6 @@ class CalendarView extends Component
 
     #[Modelable]
     public array $filters = [
-        'search' => '',
         'priority' => '',
         'taskStatus' => '',
     ];
@@ -101,11 +100,11 @@ class CalendarView extends Component
         $this->rangeStart = $validated['start'];
         $this->rangeEnd = $validated['end'];
 
+        // Search is a Tasks-only filter (requirements §4.3), so the calendar
+        // builds its filters without it.
         $filters = TaskFilters::fromLivewire(
-            search: $this->filters['search'] ?? '',
             priority: $this->filters['priority'] ?? '',
             taskStatus: $this->filters['taskStatus'] ?? '',
-            sort: '',
         );
 
         $taskQuery = app(TaskQuery::class);

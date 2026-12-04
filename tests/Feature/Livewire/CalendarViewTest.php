@@ -302,7 +302,6 @@ it('syncs the calendar filters with the URL parameters', function () {
     ])
         ->test(\App\Livewire\Calendar::class)
         ->assertSet('filters', [
-            'search' => '',
             'priority' => 'high',
             'taskStatus' => 'overdue',
         ])
@@ -324,7 +323,6 @@ it('ignores array calendar URL values', function () {
         ->assertSet('priority', '')
         ->assertSet('taskStatus', '')
         ->assertSet('filters', [
-            'search' => '',
             'priority' => '',
             'taskStatus' => '',
         ]);

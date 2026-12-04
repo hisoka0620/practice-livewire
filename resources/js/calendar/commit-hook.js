@@ -14,7 +14,6 @@ export function registerCalendarCommitLoadingHook({
             component.id === componentId &&
             ("filters.priority" in updates ||
                 "filters.taskStatus" in updates ||
-                "filters.search" in updates ||
                 calls.some((call) => call.method === "clearFilters"));
         const isTaskSavedDispatch = calls.some(
             (call) =>

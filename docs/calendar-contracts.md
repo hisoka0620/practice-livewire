@@ -34,7 +34,7 @@ message. Never relax an existing assertion to make a refactor pass.
 | PHP → JS | `calendarEventsUpdated` | Full event array; JS replaces all event sources. |
 | Event | `open-task-modal` | `{ taskId }` (edit) or `{ prefillDeadline }` (create). |
 | Event | `task-saved`, `task-deleted` | Trigger a calendar reload. |
-| Filters | `filters.priority`, `filters.taskStatus` | `wire:model.live` binding between `Calendar` and `CalendarView`; `filters.search` does not exist. |
+| Filters | `filters.priority`, `filters.taskStatus` | `wire:model.live` binding between `Calendar` and `CalendarView`. Search is not a calendar filter. |
 
 Event names, payload keys and `#[On]` targets must not be renamed without
 updating both sides and the tests that intercept Livewire requests.

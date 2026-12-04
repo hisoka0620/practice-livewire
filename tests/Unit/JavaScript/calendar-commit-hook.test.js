@@ -66,9 +66,9 @@ for (const property of ["filters.priority", "filters.taskStatus"]) {
     });
 }
 
-test("shows loading for the CalendarView search and stops on success", () => {
+test("shows loading for a clearFilters call and stops on success", () => {
     const harness = createHarness();
-    harness.commit("calendar-component", { "filters.search": "deadline" });
+    harness.commit("calendar-component", {}, [{ method: "clearFilters" }]);
 
     assert.equal(harness.loadingStarted, 1);
     assert.equal(harness.loadingStopped, 0);
@@ -79,7 +79,7 @@ test("shows loading for the CalendarView search and stops on success", () => {
     assert.deepEqual(harness.errors, []);
 });
 
-test("ignores search and filter commits from unrelated components", () => {
+test("ignores filter commits from unrelated components", () => {
     const harness = createHarness();
 
     harness.commit("todo-list-component", {
@@ -97,7 +97,7 @@ test("ignores search and filter commits from unrelated components", () => {
 
 test("stops loading and notifies when a matching commit fails", () => {
     const harness = createHarness();
-    harness.commit("calendar-component", { "filters.search": "deadline" });
+    harness.commit("calendar-component", {}, [{ method: "clearFilters" }]);
 
     harness.fail();
 
@@ -110,7 +110,7 @@ test("stops loading and notifies when a matching commit fails", () => {
 
 test("ignores matching commits after the calendar is destroyed", () => {
     const harness = createHarness({ destroyed: () => true });
-    harness.commit("calendar-component", { "filters.search": "deadline" });
+    harness.commit("calendar-component", {}, [{ method: "clearFilters" }]);
 
     assert.equal(harness.loadingStarted, 0);
     assert.equal(harness.loadingStopped, 0);

@@ -22,9 +22,9 @@ final readonly class TaskFilters
     ) {}
 
     public static function fromLivewire(
-        string $search,
         string $priority,
         string $taskStatus,
+        string $search = '',
         string $sort = '',
         string $direction = '',
         string $due = '',

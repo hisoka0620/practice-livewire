@@ -16,7 +16,6 @@ class Calendar extends Component
     public string $taskStatus = '';
 
     public array $filters = [
-        'search' => '',
         'priority' => '',
         'taskStatus' => '',
     ];
@@ -47,7 +46,6 @@ class Calendar extends Component
     private function syncFiltersFromURL(): void
     {
         $this->filters = [
-            'search' => '',
             'priority' => $this->priority,
             'taskStatus' => $this->taskStatus,
         ];
