@@ -7,6 +7,7 @@ import {
     createCalendarLayoutObserver,
     createCommandSurfaceUpdateObserver,
 } from "./calendar/layout";
+import { moreLinkDayKey, popoverMethods } from "./calendar/popover";
 import { createLoadingState } from "./calendar/loading-state";
 import { registerCalendarCommitLoadingHook } from "./calendar/commit-hook";
 import {
@@ -48,19 +49,6 @@ import {
 
 //
 const LOADING_DELAY_MS = 200;
-
-/**
- * Resolve the local day key of a "+N more" link. Some week-view badges do
- * not carry `date`, but their time column does.
- * @param {{date?: Date, el?: Element | null}} info
- */
-function moreLinkDayKey(info) {
-    if (info.date instanceof Date) return formatDayKey(info.date);
-    return (
-        info.el?.closest?.(".fc-timegrid-col")?.getAttribute("data-date") ??
-        null
-    );
-}
 
 /**
  * Alpine data for the calendar view.
@@ -112,6 +100,23 @@ export default (wire) => ({
     // nested Alpine scopes read this inherited getter.
     get hasFilter() {
         return hasCalendarFilter(wire.filters);
+    },
+    // Thin delegates keep the Alpine object's own type inference intact while
+    // the implementations live in cohesive modules.
+    observeMobilePopovers() {
+        return popoverMethods.observeMobilePopovers.call(this);
+    },
+    resolveWeekMoreLink(date) {
+        return popoverMethods.resolveWeekMoreLink.call(this, date);
+    },
+    repositionOpenPopover() {
+        return popoverMethods.repositionOpenPopover.call(this);
+    },
+    assertNoMobilePopover() {
+        return popoverMethods.assertNoMobilePopover.call(this);
+    },
+    closeOpenPopover() {
+        return popoverMethods.closeOpenPopover.call(this);
     },
     init() {
         this._destroyed = false;
@@ -582,25 +587,6 @@ export default (wire) => ({
         });
     },
 
-    observeMobilePopovers() {
-        this._popoverObserver?.disconnect();
-        if (typeof MutationObserver === "undefined") return;
-
-        // Observe the whole document: FullCalendar may append its popover
-        // outside #task-calendar when the harness is re-created on resize.
-        // Mobile never owns a popover, so remove any node that appears.
-        this._popoverObserver = new MutationObserver(() => {
-            if (!this.isMobile) return;
-            if (document.querySelector(".fc-popover")) {
-                this.closeOpenPopover();
-            }
-        });
-        this._popoverObserver.observe(document, {
-            childList: true,
-            subtree: true,
-        });
-    },
-
     syncResponsiveView() {
         // Chrome's device toolbar (mobile emulation) can leave innerWidth at
         // the old width while the CSS layout viewport has already changed.
@@ -762,130 +748,6 @@ export default (wire) => ({
         wire.$dispatchTo("task-modal", "open-task-modal", {
             taskId: Number(taskId),
         });
-    },
-
-    /**
-     * Find the week-view "+N more" badge that owns the open popover. The
-     * clicked element is authoritative: mount order cannot distinguish
-     * several collision clusters in one column. If FullCalendar replaced the
-     * badge during a resize, look inside the day column — never the all-day
-     * .fc-daygrid-day, which shares the popover's data-date but is not the
-     * badge's source — and pick the badge nearest the recorded inline top.
-     */
-    resolveWeekMoreLink(date) {
-        const saved = this._moreLinkAnchor;
-        if (
-            saved?.el?.isConnected &&
-            saved.el.classList?.contains("fc-timegrid-more-link")
-        ) {
-            return saved.el;
-        }
-
-        if (!date) return null;
-        const column = document.querySelector(
-            `#task-calendar .fc-timeGridWeek-view .fc-timegrid-col[data-date="${date}"]`,
-        );
-        const badges = /** @type {HTMLElement[]} */ (Array.from(
-            column?.querySelectorAll(".fc-timegrid-more-link") ?? [],
-        ));
-        if (!badges.length) return null;
-
-        const target = Number.parseFloat(saved?.top ?? "");
-        if (!Number.isFinite(target)) return badges[0];
-
-        let best = badges[0];
-        let bestDelta = Number.POSITIVE_INFINITY;
-        for (const badge of badges) {
-            const top = Number.parseFloat(badge.style.top);
-            const delta = Number.isFinite(top)
-                ? Math.abs(top - target)
-                : Number.POSITIVE_INFINITY;
-            if (delta < bestDelta) {
-                best = badge;
-                bestDelta = delta;
-            }
-        }
-        return best;
-    },
-
-    /**
-     * Keep an open popover aligned to its source while the viewport changes.
-     * Month view anchors to the day cell. Week view anchors to the clicked
-     * "+N more" badge: a .fc-timegrid-col spans the whole day (its top is the
-     * time grid's top, not the badge's row), while the all-day .fc-daygrid-day
-     * shares the popover's data-date but is not its source. Coordinates are
-     * relative to the popover's offsetParent (.fc-view-harness). The clamp
-     * uses the harness's own width — window.innerWidth stays stale under
-     * Chrome's device-toolbar emulation and would let the popover overflow.
-     */
-    repositionOpenPopover() {
-        const popover = /** @type {HTMLElement | null} */ (
-            document.querySelector("#task-calendar .fc-popover")
-        );
-        if (!popover) return;
-
-        const parent = popover.offsetParent;
-        if (!parent) return;
-
-        const isWeek = this.calendar?.view.type === "timeGridWeek";
-        const date = popover.getAttribute("data-date") || this._moreLinkAnchor?.date;
-        let anchor;
-        if (isWeek) {
-            anchor = this.resolveWeekMoreLink(date);
-        } else {
-            const selector = `#task-calendar [data-date="${date}"].fc-daygrid-day`;
-            anchor = date
-                ? document.querySelector(selector)
-                : (this._moreLinkAnchor?.el?.closest(".fc-daygrid-day") ?? null);
-        }
-        if (!anchor) {
-            this.closeOpenPopover();
-            return;
-        }
-
-        const parentRect = parent.getBoundingClientRect();
-        const anchorRect = anchor.getBoundingClientRect();
-        const width = popover.getBoundingClientRect().width;
-        const maxLeft = parentRect.width - width - 8;
-        const left = Math.max(
-            0,
-            Math.min(anchorRect.left - parentRect.left, maxLeft),
-        );
-        // FullCalendar places the popover exactly at the badge's top in week
-        // view; month cells need the small 2px offset above the cell.
-        const top = isWeek
-            ? anchorRect.top - parentRect.top
-            : anchorRect.top - parentRect.top - 2;
-        popover.style.left = `${left}px`;
-        popover.style.top = `${top}px`;
-    },
-
-    assertNoMobilePopover() {
-        if (!import.meta.env.DEV || !this.isMobile) return;
-        if (document.querySelector("#task-calendar .fc-popover")) {
-            console.error(
-                "[calendar] a popover still exists in the mobile month view",
-            );
-        }
-    },
-
-    closeOpenPopover() {
-        const popover = document.querySelector(".fc-popover");
-        if (!popover) return;
-
-        const close = /** @type {HTMLElement | null} */ (
-            popover.querySelector(".fc-popover-close")
-        );
-        if (close) {
-            close.click();
-        }
-        // FullCalendar normally removes the node on close; drop any leftover
-        // so stale inline coordinates can never affect the new breakpoint.
-        if (popover.isConnected) {
-            popover.remove();
-        }
-        this._moreLinkAnchor = null;
-        this.assertNoMobilePopover();
     },
 
     removeCalendarDayClickListener() {
