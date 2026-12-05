@@ -24,6 +24,7 @@ class E2ESeeder extends Seeder
         'calendar-actions',
         'calendar-chips',
         'calendar-css-more-link',
+        'calendar-date-picker',
         'calendar-dst-range',
         'calendar-interactions',
         'calendar-lifecycle',
@@ -32,6 +33,9 @@ class E2ESeeder extends Seeder
         'calendar-search',
         'calendar-timezone',
         'calendar-toolbar',
+        'calendar-toolbar-layout',
+        'calendar-toolbar-sizing',
+        'calendar-url-state',
     ];
 
     public function run(): void
