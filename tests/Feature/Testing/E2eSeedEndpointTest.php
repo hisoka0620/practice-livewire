@@ -106,3 +106,46 @@ it('clears deadline_notified_at state when seeding a fresh task', function () {
     $task = User::query()->where('email', 'seed-user@example.test')->firstOrFail()->tasks()->sole();
     expect($task->deadline_notified_at)->toBeNull();
 });
+
+it('persists description, status, and all-day deadlines', function () {
+    config(['e2e.token' => SEED_TOKEN]);
+
+    $this->postJson(SEED_URL, seedPayload([
+        'tasks' => [[
+            'title' => 'All-day seeded task',
+            'description' => 'Fixture description',
+            'status' => 'done',
+            'is_all_day' => true,
+            'deadline' => '2026-10-03',
+        ]],
+    ]), SEED_HEADERS)->assertCreated();
+
+    $task = User::query()->where('email', 'seed-user@example.test')->firstOrFail()->tasks()->sole();
+
+    expect($task->description)->toBe('Fixture description')
+        ->and($task->status->value)->toBe('done')
+        ->and($task->is_all_day)->toBeTrue()
+        ->and($task->deadline->format('Y-m-d H:i:s'))->toBe('2026-10-03 00:00:00');
+});
+
+it('rejects invalid seeded statuses and all-day flags', function (array $task, string $invalidKey) {
+    config(['e2e.token' => SEED_TOKEN]);
+
+    $this->postJson(SEED_URL, seedPayload(['tasks' => [$task]]), SEED_HEADERS)
+        ->assertJsonValidationErrors($invalidKey);
+})->with([
+    'unknown status' => [['title' => 'x', 'status' => 'blocked'], 'tasks.0.status'],
+    'non-boolean all-day flag' => [['title' => 'x', 'is_all_day' => 'yes'], 'tasks.0.is_all_day'],
+]);
+
+it('rejects more than 250 seeded tasks', function () {
+    config(['e2e.token' => SEED_TOKEN]);
+
+    $tasks = array_map(
+        fn (int $index) => ['title' => "Task {$index}"],
+        range(1, 251),
+    );
+
+    $this->postJson(SEED_URL, seedPayload(['tasks' => $tasks]), SEED_HEADERS)
+        ->assertJsonValidationErrors('tasks');
+});

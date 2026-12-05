@@ -33,21 +33,17 @@ function slugify(value: string) {
  */
 export function uniqueSeedEmail(prefix: string): string {
     const info = test.info();
-    const slug = [
-        prefix,
-        slugify(info.title),
-        `w${info.parallelIndex}`,
-        `r${info.repeatEachIndex}`,
-    ]
-        .filter(Boolean)
-        .join("-")
-        .slice(0, 60);
+    // Keep the worker/repeat suffix outside the truncation window: losing it
+    // would make --repeat-each runs share an account.
+    const suffix = `w${info.parallelIndex}-r${info.repeatEachIndex}`;
+    const base = [prefix, slugify(info.title)].filter(Boolean).join("-");
+    const slug = `${base.slice(0, 60 - suffix.length - 1)}-${suffix}`;
     return `${slug}@example.test`;
 }
 
 /**
- * Dedicated account email for the calling spec, derived from its file name
- * (`calendar-<name>.spec.ts` → `calendar-<name>@example.test`).
+ * Dedicated account email for the calling test, derived from its spec file
+ * name plus the test title (`calendar-<name>-<title>-wN-rN@example.test`).
  */
 export function seedEmailForTest(): string {
     const info = test.info();

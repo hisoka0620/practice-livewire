@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
+import { seedAndOpenCalendar } from "./support/seed";
 
 test("shows and drags a Tokyo deadline in Los Angeles local time", async ({
     page,
@@ -132,7 +133,15 @@ test("applies deterministic daylight-saving rules to local modal times", async (
         time: new Date("2026-10-01T12:00:00-07:00"),
     });
 
-    await signInAndOpenCalendar(page);
+    // Own fixtures: this test used to depend on the previous test dragging
+    // the shared spec-user's task to Oct 3, and could not run in isolation.
+    await seedAndOpenCalendar(page, [
+        {
+            title: "Timezone boundary task",
+            deadline: "2026-10-03T23:30:00-07:00",
+            priority: "high",
+        },
+    ]);
 
     const event = page
         .locator('.fc-daygrid-day[data-date="2026-10-03"] .fc-event')
