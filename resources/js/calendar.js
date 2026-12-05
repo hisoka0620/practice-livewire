@@ -24,14 +24,13 @@ import {
 import {
     createCalendarOptions,
     createEventTooltipController,
-    getCalendarHeight,
-    getDayHeaderFormat,
-    getDayMaxEvents,
     isTouchPointer,
-    MOBILE_CALENDAR_MAX_WIDTH,
-    MOBILE_DOT_MAX_EVENTS,
     WEEK_SNAP_MS,
 } from "./calendar/options";
+import {
+    scheduleResponsiveSync as scheduleResponsive,
+    syncResponsiveView as syncResponsive,
+} from "./calendar/responsive";
 import {
     combineMonthClickDeadline,
     formatForServer,
@@ -572,94 +571,13 @@ export default (wire) => ({
         this.observeMobilePopovers();
     },
 
+    /** Responsive sync (implementation in calendar/responsive.js). */
     scheduleResponsiveSync() {
-        if (this._responsiveFrame !== null) {
-            globalThis.cancelAnimationFrame(this._responsiveFrame);
-        }
-        this._responsiveFrame = globalThis.requestAnimationFrame(() => {
-            this._responsiveFrame = null;
-            if (this._destroyed) return;
-            this.syncResponsiveView();
-            // FullCalendar's own resize listener runs in the same event. Force
-            // one final size sync after it so the harness settles (active →
-            // passive) instead of staying on the old desktop view.
-            if (this._responsiveUpdateTimer) {
-                globalThis.clearTimeout(this._responsiveUpdateTimer);
-            }
-            this._responsiveUpdateTimer = globalThis.setTimeout(() => {
-                this._responsiveUpdateTimer = null;
-                if (!this._destroyed) {
-                    this.calendar?.updateSize();
-                }
-            }, 0);
-        });
+        return scheduleResponsive(this);
     },
 
     syncResponsiveView() {
-        // Chrome's device toolbar (mobile emulation) can leave innerWidth at
-        // the old width while the CSS layout viewport has already changed.
-        // clientWidth is the layout width the calendar is actually sized to.
-        const viewportWidth = document.documentElement.clientWidth;
-        const isMobile = viewportWidth <= MOBILE_CALENDAR_MAX_WIDTH;
-        const widthChanged =
-            this._lastViewportWidth !== null &&
-            this._lastViewportWidth !== viewportWidth;
-        this._wasMobile = isMobile;
-        this._lastViewportWidth = viewportWidth;
-        // Set this before any DOM work so the popover observer sees the
-        // current breakpoint even when FullCalendar mutates synchronously.
-        this.isMobile = isMobile;
-
-        // Mobile never owns a popover. Close on every sync while mobile, not
-        // just on the breakpoint transition: a resize burst can re-create it
-        // after the first close, and the previous state would miss that.
-        if (isMobile) {
-            if (this._popoverRepositionTimer) {
-                globalThis.clearTimeout(this._popoverRepositionTimer);
-                this._popoverRepositionTimer = null;
-            }
-            this.closeOpenPopover();
-        }
-
-        if (!this.calendar) return;
-
-        const dayMaxEvents = isMobile
-            ? MOBILE_DOT_MAX_EVENTS
-            : getDayMaxEvents(viewportWidth);
-        const dayHeaderFormat = getDayHeaderFormat();
-        const calendarHeight = getCalendarHeight(viewportWidth);
-        if (this.calendar.getOption("dayMaxEvents") !== dayMaxEvents) {
-            this.calendar.setOption("dayMaxEvents", dayMaxEvents);
-        }
-        if (
-            this.calendar.getOption("dayHeaderFormat")?.weekday !==
-            dayHeaderFormat.weekday
-        ) {
-            this.calendar.setOption("dayHeaderFormat", dayHeaderFormat);
-        }
-        if (this.calendar.getOption("height") !== calendarHeight) {
-            this.calendar.setOption("height", calendarHeight);
-        }
-
-        if (isMobile && this.calendar.view.type === "timeGridWeek") {
-            this.calendar.changeView("dayGridMonth");
-        }
-
-        // Between widths where popovers are allowed, an open one follows its
-        // source in both views (month: its day cell; week: the clicked
-        // "+N more" badge). First pass keeps it inside the harness right
-        // away; the deferred pass runs after FullCalendar's own resize
-        // re-render so the final element coordinates are used.
-        if (!isMobile && widthChanged) {
-            this.repositionOpenPopover();
-            if (this._popoverRepositionTimer) {
-                globalThis.clearTimeout(this._popoverRepositionTimer);
-            }
-            this._popoverRepositionTimer = globalThis.setTimeout(() => {
-                this._popoverRepositionTimer = null;
-                this.repositionOpenPopover();
-            }, 150);
-        }
+        return syncResponsive(this);
     },
 
     // Command bar handlers (x-calendar.toolbar). They delegate to
