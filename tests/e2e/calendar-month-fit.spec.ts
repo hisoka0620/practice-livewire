@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { waitForCalendarIdle } from "./support/calendar";
-import { seedAndOpenCalendar, type SeedTask } from "./support/seed";
+import { seedPinnedCalendar } from "./support/fixtures";
+import { type SeedTask } from "./support/seed";
 
 /**
  * Month-view fit contract (requirements §4.7 "Height"):
@@ -191,10 +192,7 @@ function expectTierMinHeight(height: number, minHeight: string) {
 }
 
 test("fits the month grid at the guaranteed viewports", async ({ page }) => {
-    await page.clock.install({
-        time: new Date("2026-10-01T12:00:00-07:00"),
-    });
-    await seedAndOpenCalendar(page, TASKS);
+    await seedPinnedCalendar(page, TASKS);
 
     for (const viewport of FIT_VIEWPORTS) {
         await page.setViewportSize(viewport);
@@ -258,10 +256,7 @@ test("fits the month grid at the guaranteed viewports", async ({ page }) => {
 test("keeps month events below date numbers across desktop and tablet sizes", async ({
     page,
 }) => {
-    await page.clock.install({
-        time: new Date("2026-10-01T12:00:00-07:00"),
-    });
-    await seedAndOpenCalendar(page, TASKS);
+    await seedPinnedCalendar(page, TASKS);
 
     for (const viewport of DATE_EVENT_OVERLAP_VIEWPORTS) {
         await page.setViewportSize(viewport);
@@ -287,10 +282,7 @@ test("keeps month events below date numbers across desktop and tablet sizes", as
 test("keeps the shared main area free of padding across supported widths", async ({
     page,
 }) => {
-    await page.clock.install({
-        time: new Date("2026-10-01T12:00:00-07:00"),
-    });
-    await seedAndOpenCalendar(page, []);
+    await seedPinnedCalendar(page, []);
 
     for (const width of [320, 768, 1440]) {
         await page.setViewportSize({ width, height: 800 });
@@ -315,10 +307,7 @@ test("keeps the shared main area free of padding across supported widths", async
 test("page-scrolls below the 48px cell floor without an inner scrollbar", async ({
     page,
 }) => {
-    await page.clock.install({
-        time: new Date("2026-10-01T12:00:00-07:00"),
-    });
-    await seedAndOpenCalendar(page, TASKS);
+    await seedPinnedCalendar(page, TASKS);
     await page.setViewportSize({ width: 1440, height: 450 });
     await page.waitForTimeout(150);
 
@@ -339,11 +328,8 @@ test("page-scrolls below the 48px cell floor without an inner scrollbar", async 
 test("follows a filter bar height change without a viewport resize", async ({
     page,
 }) => {
-    await page.clock.install({
-        time: new Date("2026-10-01T12:00:00-07:00"),
-    });
     await page.setViewportSize({ width: 1024, height: 800 });
-    await seedAndOpenCalendar(page, TASKS);
+    await seedPinnedCalendar(page, TASKS);
 
     const before = await measureMonth(page);
     const filterBar = page.locator("[data-calendar-filter-bar]");
@@ -401,11 +387,8 @@ test("follows a filter bar height change without a viewport resize", async ({
 test("stacks the desktop month toolbar, filters, and calendar in three rows", async ({
     page,
 }) => {
-    await page.clock.install({
-        time: new Date("2026-10-01T12:00:00-07:00"),
-    });
     await page.setViewportSize({ width: 1440, height: 800 });
-    await seedAndOpenCalendar(page, TASKS);
+    await seedPinnedCalendar(page, TASKS);
 
     for (const viewport of [
         { width: 1024, height: 768 },
