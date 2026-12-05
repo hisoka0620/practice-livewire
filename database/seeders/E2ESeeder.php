@@ -22,13 +22,16 @@ class E2ESeeder extends Seeder
      */
     private const SPEC_SLUGS = [
         'calendar-actions',
+        'calendar-chip-overlay',
         'calendar-chips',
         'calendar-css-more-link',
         'calendar-date-picker',
         'calendar-dst-range',
         'calendar-interactions',
         'calendar-lifecycle',
+        'calendar-more-link-mobile',
         'calendar-more-popover',
+        'calendar-popover-week',
         'calendar-screenshot',
         'calendar-search',
         'calendar-timezone',

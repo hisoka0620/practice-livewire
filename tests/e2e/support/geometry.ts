@@ -44,22 +44,17 @@ export function expectPopoverTracksBadge(geometry: WeekPopoverGeometry) {
 }
 
 /**
- * Wait for the popover to follow a resized badge's horizontal movement, then
- * assert the same 20px tolerance the contract requires. Polling avoids
- * sampling between FullCalendar's resize render and the deferred clamp.
+ * Wait for the deferred reposition pass and assert that the popover is
+ * horizontally anchored to the clicked badge (20px tolerance, unchanged).
+ * Comparing movement deltas instead is brittle: the opening position may be
+ * clamped to the harness right edge, while the resized position is free to
+ * sit exactly at the badge.
  */
-export async function expectPopoverFollowsBadge(
-    page: Page,
-    before: WeekPopoverGeometry,
-) {
+export async function expectPopoverAnchoredToBadge(page: Page) {
     await expect
         .poll(async () => {
             const geometry = await readWeekPopoverGeometry(page);
-            return Math.abs(
-                geometry.pop.left -
-                    before.pop.left -
-                    (geometry.link.left - before.link.left),
-            );
+            return Math.abs(geometry.pop.left - geometry.link.left);
         })
         .toBeLessThanOrEqual(20);
 }
