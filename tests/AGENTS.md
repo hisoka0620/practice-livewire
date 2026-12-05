@@ -70,7 +70,11 @@ rules live in the root `AGENTS.md`.
   only when every repeated test calls `seedAndOpenCalendar`.
 - `pretest:e2e` runs `npm run test:unit:calendar` and `npm run build`.
 - Prefer stable roles and `data-*` selectors over generated classes. Reuse
-  shared helpers in `tests/e2e/support/`.
+  shared helpers in `tests/e2e/support/` (`fixtures.ts`, `page-objects.ts`,
+  `geometry.ts`, `calendar.ts`, `seed.ts`, `touch.ts`).
+- Screenshot baselines are sensitive to the host's font rendering; CI skips
+  them with `--grep-invert` and runs the behavior contracts. Refresh baselines
+  only for an intentional visual change, verified side by side.
 
 ## Touch & Gesture E2E
 
