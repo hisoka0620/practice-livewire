@@ -7,7 +7,7 @@ import {
     observeCalendarLayout as observeLayout,
     toggleNoEventsMessage as toggleEmptyMessage,
 } from "./calendar/overlays";
-import { moreLinkDayKey, popoverMethods } from "./calendar/popover";
+import { popoverMethods } from "./calendar/popover";
 import {
     closeContextMenu,
     deleteTaskFromMenu,
@@ -24,20 +24,12 @@ import {
 import {
     createCalendarOptions,
     createEventTooltipController,
-    isTouchPointer,
-    WEEK_SNAP_MS,
 } from "./calendar/options";
+import { createCalendarCallbacks } from "./calendar/interactions";
 import {
     scheduleResponsiveSync as scheduleResponsive,
     syncResponsiveView as syncResponsive,
 } from "./calendar/responsive";
-import {
-    combineMonthClickDeadline,
-    formatForServer,
-    resolveNewDeadline,
-    resolveSelectionDeadline,
-    resolveWeekScrollTime,
-} from "./calendar/date-utils";
 import {
     buildCalendarSearch,
     calendarUrlState,
@@ -45,7 +37,7 @@ import {
     parseDateParam,
     viewFromParam,
 } from "./calendar/url-state";
-import { formatDayKey, formatMonthKey } from "./calendar/daily-list";
+import { formatDayKey } from "./calendar/daily-list";
 import {
     applySelectedDayHighlight as highlightSelectedDay,
     openCreateForSelectedDay as openCreateForDay,
@@ -364,197 +356,9 @@ export default (wire) => ({
                 userTimeZone: this.userTimeZone,
                 eventTooltipController: this._eventTooltipController,
                 isMobileEventRendering: () => this.isMobile,
-                onMoreLinkDidMount: (info) => {
-                    // FullCalendar does not guarantee `date` on every more
-                    // link; never break the mount pipeline over it.
-                    const date = moreLinkDayKey(info);
-                    if (!date) return;
-                    this._moreLinkAnchor = {
-                        date,
-                        el: info.el,
-                        top: info.el?.style?.top ?? null,
-                    };
-                },
-                onMoreLinkClick: (info) => {
-                    // Mount order cannot tell which of several week badges
-                    // was clicked, so the click is the authoritative anchor.
-                    const date =
-                        moreLinkDayKey(info) ?? this._moreLinkAnchor?.date ?? null;
-                    this._moreLinkAnchor = {
-                        date,
-                        el: info.el,
-                        top: info.el?.style?.top ?? null,
-                    };
-                },
+                ...createCalendarCallbacks(wire, this),
                 initialView: this._preferredView,
                 initialDate: this._initialDate,
-                onEventDrop: (info) => {
-                    const taskId = info.event.id;
-                    // Month chips are forced allDay for layout, so the task's
-                    // own flag (not the rendered event's) decides the
-                    // deadline format: an all-day task keeps a date-only
-                    // deadline, a timed task keeps its instant.
-                    const isAllDay =
-                        info.event.extendedProps?.isAllDay === true;
-                    const newDeadline = isAllDay
-                        ? formatDayKey(info.event.start)
-                        : formatForServer(resolveNewDeadline(info));
-
-                    this.runWireAction(
-                        wire.updateTaskDeadline(
-                            taskId,
-                            newDeadline,
-                            isAllDay,
-                        ),
-                        {
-                            onFailure: () => info.revert(),
-                        },
-                    );
-                },
-                onDateClick: (info) => {
-                    if (info.view.type === "timeGridWeek") {
-                        // The week grid is selectable: every empty-slot click
-                        // there also fires `select` (a one-snap selection), so
-                        // creation is owned by onSelect alone — dispatching
-                        // here too would open the task modal twice.
-                        return;
-                    }
-
-                    const clicked = info.date;
-
-                    // Mobile month view: a day tap selects it for the daily
-                    // list instead of opening the create modal — creation is
-                    // the daily list's "Add task" shortcut
-                    // (openCreateForSelectedDay) with the same prefill rule.
-                    if (this.isMobile) {
-                        this.selectDay(formatDayKey(clicked));
-                        return;
-                    }
-
-                    const deadline = combineMonthClickDeadline(
-                        clicked,
-                        new Date(),
-                    );
-
-                    wire.$dispatchTo("task-modal", "open-task-modal", {
-                        taskId: null, // When null, task-modal treats it as create mode
-                        prefillDeadline: formatForServer(deadline),
-                    });
-                },
-                onSelect: (info) => {
-                    const deadline = resolveSelectionDeadline(
-                        info.start,
-                        info.end,
-                        WEEK_SNAP_MS,
-                    );
-                    if (!deadline) return;
-
-                    // Clear the selection highlight behind the opening modal:
-                    // unselectAuto only clears when clicking elsewhere, so the
-                    // block would otherwise stay highlighted after the modal
-                    // closes.
-                    info.view.calendar.unselect();
-                    wire.$dispatchTo("task-modal", "open-task-modal", {
-                        taskId: null, // When null, task-modal treats it as create mode
-                        prefillDeadline: formatForServer(deadline),
-                    });
-                },
-                onDatesSet: (info) => {
-                    const viewType = info.view.type;
-                    // Keep the toolbar's Month/Week toggle and the period
-                    // heading in sync with the actual view (covers nav
-                    // buttons, resize fallback, and the URL-restored view
-                    // alike)
-                    this.activeView = viewType;
-                    this.periodTitle = info.view.title;
-                    if (this.datePickerViewType !== viewType) {
-                        // Switching between dayGridMonth ⇔ timeGridWeek: rebuild flatpickr
-                        this.initFlatPickr(viewType);
-                    } else if (this._skipDatePickerSync) {
-                        // gotoDate was triggered by flatpickr's own selection,
-                        // so skip to avoid overwriting the picked date with the week start
-                    } else {
-                        // Navigation via prev/next/today buttons: sync the displayed value
-                        this.syncDatePicker(info.view.currentStart);
-                    }
-                    // On view switch FullCalendar rebuilds its DOM, so rewire
-                    // observers and the overlay attach point to the latest state
-                    this.observeCalendarLayout();
-                    this.attachOverlayToHarness();
-                    // Month navigation clears the daily-list selection unless
-                    // the selected day is still visible in the new period
-                    // (covers prev/next, the picker jump, and the restored
-                    // period on the first datesSet — today's selection only
-                    // survives when today is actually on screen).
-                    const monthKey = formatMonthKey(info.view.currentStart);
-                    if (
-                        this.selectedDay &&
-                        !this.selectedDay.startsWith(monthKey)
-                    ) {
-                        this.selectedDay = null;
-                        this.refreshDayTasks();
-                    }
-                    this.applySelectedDayHighlight();
-                    if (viewType === "timeGridWeek") {
-                        // Keep some schedule above the now indicator when
-                        // entering (or navigating) a week
-                        this.calendar.scrollToTime(
-                            resolveWeekScrollTime(
-                                info.start,
-                                info.end,
-                                new Date(),
-                            ),
-                        );
-                    }
-                    // Keep the URL in sync so a reload or bookmark reopens the
-                    // same view and period (requirements §5.3).
-                    this.syncUrlFromView(info.view);
-                    this.runWireAction(
-                        wire.loadEvents(
-                            info.start.toISOString(),
-                            info.end.toISOString(),
-                        ),
-                    );
-                },
-                onEventClick: (info) => {
-                    info.jsEvent.preventDefault();
-                    // In the mobile month view dots are visual only; the
-                    // day list below the grid owns task inspection/actions.
-                    if (this.isMobile) return;
-                    // Touch devices hide the ⋮ trigger (calendar.css hides it
-                    // under the shared touch rule): the chip tap itself opens
-                    // the action menu at the tap point, whose Edit item opens
-                    // the task modal. Desktop keeps trigger → menu, body →
-                    // modal.
-                    if (isTouchPointer()) {
-                        this.openContextMenu(info.jsEvent, info.event);
-                        return;
-                    }
-
-                    const actionTrigger = info.jsEvent.target.closest(
-                        ".fc-event-actions-trigger",
-                    );
-                    if (actionTrigger) {
-                        // Regardless of view width, ⋮ opens the context menu and the event body opens the modal
-                        this.openContextMenu(
-                            info.jsEvent,
-                            info.event,
-                            actionTrigger,
-                        );
-                        return;
-                    }
-
-                    const taskId = info.event.id;
-                    if (!taskId) return;
-                    wire.$dispatchTo("task-modal", "open-task-modal", {
-                        taskId: Number(taskId),
-                    });
-                },
-                onEventContextMenu: (jsEvent, event) => {
-                    // Mobile cells are visual only: no right-click menu.
-                    if (this.isMobile) return;
-                    this.openContextMenu(jsEvent, event);
-                },
             }),
         );
 
