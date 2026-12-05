@@ -16,6 +16,10 @@ import {
     toggleTaskCompletion,
 } from "./calendar/context-menu";
 import { createLoadingState } from "./calendar/loading-state";
+import {
+    disposeCalendarResources,
+    resetCalendarBindings,
+} from "./calendar/disposer";
 import { registerCalendarCommitLoadingHook } from "./calendar/commit-hook";
 import {
     observeMoreOverlayBadges,
@@ -189,48 +193,7 @@ export default (wire) => ({
     },
     destroy() {
         this._destroyed = true;
-        // Unregister the Livewire hook (safe to call)
-        if (typeof this._offCommitHook === "function") {
-            this._offCommitHook();
-        }
-        document.removeEventListener("scroll", this._onScroll, true);
-        if (this._onWindowResize) {
-            window.removeEventListener("resize", this._onWindowResize);
-            this._onWindowResize = null;
-        }
-        if (this._onOrientationChange) {
-            window.removeEventListener(
-                "orientationchange",
-                this._onOrientationChange,
-            );
-            this._onOrientationChange = null;
-        }
-        if (this._responsiveFrame !== null) {
-            globalThis.cancelAnimationFrame(this._responsiveFrame);
-            this._responsiveFrame = null;
-        }
-        if (this._responsiveUpdateTimer) {
-            globalThis.clearTimeout(this._responsiveUpdateTimer);
-            this._responsiveUpdateTimer = null;
-        }
-        this._popoverObserver?.disconnect();
-        this._popoverObserver = null;
-        this.removeCalendarMouseDownListener();
-        this.removeCalendarDayClickListener();
-        if (this._popoverRepositionTimer) {
-            globalThis.clearTimeout(this._popoverRepositionTimer);
-            this._popoverRepositionTimer = null;
-        }
-        this._layoutResizeObserver?.disconnect();
-        this._commandSurfaceResizeObserver?.disconnect();
-        this._commandSurfaceResizeObserver = null;
-        this._moreBadgeObserver?.disconnect();
-        this._moreBadgeObserver = null;
-        this.flatPickr?.destroy();
-        this.calendar?.destroy();
-        this._eventTooltipController?.destroy();
-        this._eventTooltipController = null;
-        this.calendar = null;
+        disposeCalendarResources(this);
     },
     /**
      * Initialize flatpickr (monthSelect plugin) for month jumping.
@@ -307,14 +270,7 @@ export default (wire) => ({
         this.calendar?.destroy();
         this._eventTooltipController?.destroy();
         this._eventTooltipController = null;
-        this.removeCalendarMouseDownListener();
-        this.removeCalendarDayClickListener();
-        if (this._popoverRepositionTimer) {
-            globalThis.clearTimeout(this._popoverRepositionTimer);
-            this._popoverRepositionTimer = null;
-        }
-        this._moreBadgeObserver?.disconnect();
-        this._moreBadgeObserver = null;
+        resetCalendarBindings(this);
 
         // While the context menu is open, swallow the click that closes it
         // during the capture phase of mousedown, so it never reaches
