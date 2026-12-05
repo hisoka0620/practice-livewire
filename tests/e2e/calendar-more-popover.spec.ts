@@ -1,62 +1,17 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
     dispatchOrientationChange,
     expectCalendarSettled,
     resizeBurst,
     setDeviceViewport,
 } from "./support/calendar";
+import {
+    expectPopoverAtBadgeTop,
+    expectPopoverFollowsBadge,
+    expectPopoverSettlesOnBadge,
+    readWeekPopoverGeometry,
+} from "./support/geometry";
 import { seedAndOpenCalendar } from "./support/seed";
-
-async function readWeekPopoverGeometry(page: Page) {
-    return page.evaluate(() => {
-        const popover = document.querySelector(
-            "#task-calendar .fc-popover",
-        ) as HTMLElement;
-        const link = document.querySelector(
-            "#task-calendar .fc-timegrid-more-link",
-        ) as HTMLElement;
-        const harness = popover.offsetParent as HTMLElement;
-        const pop = popover.getBoundingClientRect();
-        const badge = link.getBoundingClientRect();
-        const host = harness.getBoundingClientRect();
-        return {
-            pop: { left: pop.left, right: pop.right, top: pop.top },
-            link: { left: badge.left, top: badge.top },
-            harness: { left: host.left, right: host.right },
-            clientWidth: document.documentElement.clientWidth,
-        };
-    });
-}
-
-function expectPopoverAtBadgeTop(
-    geometry: Awaited<ReturnType<typeof readWeekPopoverGeometry>>,
-) {
-    // FullCalendar places the popover exactly at the badge's top in week view.
-    expect(Math.abs(geometry.pop.top - geometry.link.top)).toBeLessThanOrEqual(2);
-}
-
-function expectPopoverTracksBadge(
-    geometry: Awaited<ReturnType<typeof readWeekPopoverGeometry>>,
-) {
-    expectPopoverAtBadgeTop(geometry);
-    // The clamp boundary is the harness, not window.innerWidth. FullCalendar's
-    // own opening placement can sit a few px past it; the clamp runs on resize.
-    expect(geometry.pop.right).toBeLessThanOrEqual(geometry.harness.right + 1);
-}
-
-/** Wait for the deferred (post-updateSize) reposition pass before asserting. */
-async function expectPopoverSettlesOnBadge(page: Page) {
-    // The first poll sample can still be the pre-resize geometry (which also
-    // satisfies the checks), so wait past the 150ms deferred pass first.
-    await page.waitForTimeout(250);
-    await expect
-        .poll(async () => {
-            const geometry = await readWeekPopoverGeometry(page);
-            return Math.abs(geometry.pop.top - geometry.link.top);
-        })
-        .toBeLessThanOrEqual(2);
-    expectPopoverTracksBadge(await readWeekPopoverGeometry(page));
-}
 
 test.describe("dense mobile month calendar", () => {
     test.use({
@@ -389,13 +344,8 @@ test("keeps a week-view popover aligned to its more link while the width changes
     await expect
         .poll(async () => (await readWeekPopoverGeometry(page)).pop.left)
         .toBeGreaterThan(narrow.pop.left + 100);
+    await expectPopoverFollowsBadge(page, narrow);
     await expectPopoverSettlesOnBadge(page);
-    const wide = await readWeekPopoverGeometry(page);
-    expect(
-        Math.abs(
-            wide.pop.left - narrow.pop.left - (wide.link.left - narrow.link.left),
-        ),
-    ).toBeLessThanOrEqual(20);
 
     // Shrinking again keeps the badge's row and stays inside the harness.
     await page.setViewportSize({ width: 1024, height: 900 });

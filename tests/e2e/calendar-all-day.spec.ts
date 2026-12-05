@@ -1,25 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import {
-    isCalendarLoadResponse,
-    waitForCalendarIdle,
-} from "./support/calendar";
+import { expect, test } from "@playwright/test";
+import { waitForCalendarIdle } from "./support/calendar";
+import { PINNED_OCTOBER_2026_NOON } from "./support/fixtures";
+import { calendarPage } from "./support/page-objects";
 import { seedAndOpenCalendar } from "./support/seed";
-
-// Pin the browser clock so the calendar opens on October 2026, where these
-// specs seed their all-day fixtures.
-const PINNED_OCTOBER_2026_NOON = new Date("2026-10-01T12:00:00-07:00");
-
-async function openWeekView(page: Page) {
-    const weekLoad = page.waitForResponse(isCalendarLoadResponse);
-    await page.locator('[data-calendar-view="timeGridWeek"]').click();
-    await weekLoad;
-    await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
-    // The loading overlay intercepts pointer events, so wait for the week's
-    // events before touching the grid.
-    await waitForCalendarIdle(page);
-    // A chip must be rendered before the all-day slot is inspected.
-    await expect(page.locator("#task-calendar .fc-event").first()).toBeVisible();
-}
 
 test("shows an all-day task in the week view's all-day slot", async ({
     page,
@@ -34,7 +17,7 @@ test("shows an all-day task in the week view's all-day slot", async ({
         },
     ]);
 
-    await openWeekView(page);
+    await calendarPage.openWeekView(page);
 
     const allDayCell = page.locator(
         '#task-calendar .fc-timegrid .fc-daygrid-day[data-date="2026-09-30"]',
@@ -83,7 +66,7 @@ test("creates an all-day task from the modal", async ({ page }) => {
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(dialog).toBeHidden();
 
-    await openWeekView(page);
+    await calendarPage.openWeekView(page);
 
     const chip = page
         .locator('#task-calendar .fc-timegrid .fc-daygrid-day[data-date="2026-09-30"]')

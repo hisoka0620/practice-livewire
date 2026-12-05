@@ -1,16 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-    isCalendarLoadResponse,
     reloadAndOpenCalendar,
     signInAndOpenCalendar,
-    waitForCalendarIdle,
 } from "./support/calendar";
+import { PINNED_OCTOBER_2026_NOON } from "./support/fixtures";
+import { calendarPage } from "./support/page-objects";
 import { seedAndOpenCalendar } from "./support/seed";
 import { interpolate, monthDragPoints, touchDrag } from "./support/touch";
-
-// Pin the browser clock so every view/navigation starts on October 2026,
-// where the fixture seeded for this spec lives.
-const PINNED_OCTOBER_2026_NOON = new Date("2026-10-01T12:00:00-07:00");
 
 // Each spec owns its seeded user (see support/calendar.ts): this spec's
 // fixture "Timezone boundary task" sits on Oct 1 and this file's own tests
@@ -55,22 +51,6 @@ function justBelow(point: { x: number; y: number }) {
     return { x: point.x, y: point.y + 1 };
 }
 
-async function openWeekView(page: Page) {
-    const weekLoad = page.waitForResponse(isCalendarLoadResponse);
-    await page.locator('[data-calendar-view="timeGridWeek"]').click();
-    await weekLoad;
-    await expect(page.locator("#task-calendar .fc-timegrid")).toBeVisible();
-    // The loading overlay intercepts pointer events; a drag must not start
-    // while the week's events are still being fetched.
-    await waitForCalendarIdle(page);
-    // The week switch triggers datesSet → loadEvents; wait for the first
-    // chip to render so a mid-roundtrip re-render cannot detach the cells a
-    // drag is about to use.
-    await expect(
-        page.locator("#task-calendar .fc-event").first(),
-    ).toBeVisible();
-}
-
 // The week view is selectable: creation flows through the select handler, so
 // a drag (10:00 -> 10:30) must prefill the modal with the selection END,
 // while a plain click (a one-snap selection) keeps the pre-selectable
@@ -82,7 +62,7 @@ test("prefills week drag selections with the selection end", async ({
 }) => {
     await page.clock.install({ time: PINNED_OCTOBER_2026_NOON });
     await signInAndOpenCalendar(page);
-    await openWeekView(page);
+    await calendarPage.openWeekView(page);
 
     const start = await weekSlotPoint(page, SNAP_DAY, 10);
     const end = await weekSlotPoint(page, SNAP_DAY, 10.5);
@@ -107,7 +87,7 @@ test("prefills week drag selections with the selection end", async ({
 test("keeps a week-view click on the clicked slot time", async ({ page }) => {
     await page.clock.install({ time: PINNED_OCTOBER_2026_NOON });
     await signInAndOpenCalendar(page);
-    await openWeekView(page);
+    await calendarPage.openWeekView(page);
 
     const clicked = await weekSlotPoint(page, SNAP_DAY, 10);
     const anchor = justBelow(clicked);
@@ -177,7 +157,7 @@ test("keeps month-view creation click-based without selection", async ({
 test("snaps week selection endpoints to 5-minute steps", async ({ page }) => {
     await page.clock.install({ time: PINNED_OCTOBER_2026_NOON });
     await signInAndOpenCalendar(page);
-    await openWeekView(page);
+    await calendarPage.openWeekView(page);
 
     const start = await weekSlotPoint(page, SNAP_DAY, 10);
     const end = await weekSlotPoint(page, SNAP_DAY, 10.75);
@@ -213,7 +193,7 @@ test("reopens the displayed month after a reload", async ({ page }) => {
 test("reopens the displayed week after a reload", async ({ page }) => {
     await page.clock.install({ time: PINNED_OCTOBER_2026_NOON });
     await signInAndOpenCalendar(page);
-    await openWeekView(page);
+    await calendarPage.openWeekView(page);
 
     const periodTitle = page.locator("[data-calendar-period]");
     await expect(periodTitle).toHaveText("Sep 27 – Oct 3, 2026");
