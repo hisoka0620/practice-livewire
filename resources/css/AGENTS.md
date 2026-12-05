@@ -36,7 +36,15 @@ required build checks live in the root `AGENTS.md`.
   class overrides.
 - Keep breakpoints and size constants synchronized with
   `resources/js/calendar/options.js` (e.g. `MOBILE_CALENDAR_MAX_WIDTH = 639`
-  matches `@media (max-width: 639px)`).
+  matches `@media (max-width: 639px)`). The full set is 639/640 (mobile vs
+  tablet), 640–900 (chip time hiding), 1024, 1279/1280, 1440, the
+  `max-height: 799px/649px` cell tiers, `(hover:none) and (pointer:coarse)`,
+  and the 50px/99px/79px container queries.
+- Keep all mobile calendar rules in the single `@media (max-width: 639px)`
+  block at the end of `calendar.css`. Layout sizes belong in the
+  `--calendar-*` custom properties on `#calendar-container` and status tones
+  in `--cal-status-*` on `#task-calendar`; do not reintroduce duplicate hex
+  values or a second mobile block.
 
 ## `!important`
 

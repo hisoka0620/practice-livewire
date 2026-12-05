@@ -55,6 +55,9 @@ commits, safety) live in the root `AGENTS.md`.
 
 - Keep the CSS/JS breakpoint split in sync with
   `resources/css/calendar.css` (e.g. `MOBILE_CALENDAR_MAX_WIDTH = 639`
-  matches `@media (max-width: 639px)`).
+  matches `@media (max-width: 639px)`). Other CSS-only breakpoints are
+  640–900, 1024, 1279/1280, 1440, `max-height` 799/649, the touch pointer
+  query, and the 50/99/79px container queries. Shared sizes live in the
+  `--calendar-*` tokens in `calendar.css`; JS owns `options.js` constants.
 - Do not introduce new JS frameworks or UI libraries (root `AGENTS.md`).
 - Do not read or modify FullCalendar/Alpine internals under `node_modules/`.

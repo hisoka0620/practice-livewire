@@ -92,8 +92,12 @@ Renaming or changing their semantics is a behavior change, not cleanup.
 | 88 / 70 / 48 px | `calendar.css` | Month cell min-height tiers. |
 | 320–1440 px | `docs/requirements.md` | Supported widths; baseline widths are 320/375/390/480/640. |
 
-Keep the JS and CSS copies in sync. If a constant moves to a shared source,
-update every consumer and the corresponding test in the same commit.
+Keep the JS and CSS copies in sync. CSS sizes live in the `--calendar-*`
+custom properties on `#calendar-container`; status tones live in
+`--cal-status-*` on `#task-calendar`. All mobile rules stay in the single
+`@media (max-width: 639px)` block at the end of `calendar.css`. If a constant
+moves to a shared source, update every consumer and the corresponding test in
+the same commit.
 
 ## 6. Time, fixtures and screenshots
 

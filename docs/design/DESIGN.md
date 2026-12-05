@@ -80,29 +80,31 @@ stock Tailwind classes (no `@theme` override).
 | Empty state | `border-dashed border-zinc-700 text-zinc-400`; `bg-zinc-800/90 text-zinc-300` (+ icon stroke `#71717a`) | "No tasks found"; unsupported-screen card | `resources/views/components/tasks/task-not-found.blade.php:2`, `resources/views/components/calendar/unsupported.blade.php:2-4` |
 | Info text | `text-slate-900 dark:text-white` / `text-slate-500 dark:text-slate-400`, divider `border-slate-100 dark:border-slate-800` | Delete modal text/footer (slate, not zinc) | `resources/views/components/calendar/delete-modal.blade.php:16,19,26` |
 
-### 2.3 FullCalendar dark skin (`#task-calendar`, `resources/css/calendar.css`)
+### 2.3 FullCalendar skin (`#task-calendar`, `resources/css/calendar.css`)
 
-| Role | Value | Source |
-| --- | --- | --- |
-| Calendar panel background | `rgba(38, 38, 38, 0.9)` (≈ zinc-800/90) | `resources/css/calendar.css:7,34,608,698,723` |
-| Event chip fill | `rgba(39, 39, 42, 0.92) !important` (≈ zinc-800/90, beats FullCalendar's inline style) | `resources/css/calendar.css:225` |
-| Event chip border | `rgba(148, 163, 184, 0.22) !important` (≈ slate-400/22) | `resources/css/calendar.css:226` |
-| Week-grid border | `--fc-border-color: rgba(148, 163, 184, 0.16)` | `resources/css/calendar.css:694` |
-| Grid text | `#e2e8f0` (slate-200) — dates, chip titles; `#cbd5e1` (slate-300) — weekday header, "+N more" links, popover text; `#94a3b8` (slate-400) — hour slot labels | `resources/css/calendar.css:8,27,35,152,443,609,702,725,765` |
-| Neutral muted text | `#a1a1aa` (zinc-400) | No-events overlay subtitle | `resources/css/calendar.css:771` |
-| Today wash | `rgba(56, 189, 248, 0.08)` (sky-500/8) — day cell + weekday header | `resources/css/calendar.css:194-198,713-717` |
-| Today date number | `#7dd3fc` (sky-300), weight 700 | `resources/css/calendar.css:201-204` |
-| Selected day (mobile) | `rgba(56, 189, 248, 0.16)` fill + inset ring `rgba(56, 189, 248, 0.75)` | `resources/css/calendar.css:210-213` |
-| Current-time indicator | `--fc-now-indicator-color: rgba(56, 189, 248, 0.8)` | `resources/css/calendar.css:16` |
-| Weekend tint | `rgba(148, 163, 184, 0.05)` (slate-400/5) | `resources/css/calendar.css:189-192,708-711` |
-| "Today" default tint | `--fc-today-bg-color: transparent` (today styled explicitly above) | `resources/css/calendar.css:13` |
-| No-events overlay | background `rgba(9, 9, 11, 0.6)` (zinc-950/60); icon circle `rgba(148,163,184,0.1)` fill, `rgba(148,163,184,0.25)` border | `resources/css/calendar.css:743,754-755` |
-| Status ring — In progress | `#0369a1` (sky-700), month: border / week: inset box-shadow | `resources/css/calendar.css:373-375,389-391` |
-| Status ring — Due soon | `#d97706` (amber-600) | `resources/css/calendar.css:377-379,393-395` |
-| Status ring — Overdue | `#b91c1c` (red-700) | `resources/css/calendar.css:381-383,397-399` |
-| Status ring — Completed/others | `#64748b` (slate-500) | `resources/css/calendar.css:385-387,401-403` |
-| Time badge — Overdue | background `#b91c1c`, white text | `resources/css/calendar.css:341-350` |
-| Time badge — Due soon | background `#d97706`, white text | `resources/css/calendar.css:341-346,352-354` |
+The same `--cal-*` token names serve both themes: the light values live in
+the `#task-calendar` rule and the dark block overrides them. Status tones are
+theme-invariant. Line numbers are intentionally omitted — query the token or
+selector instead so this table does not drift with the stylesheet.
+
+| Role | Token / selector | Light | Dark |
+| --- | --- | --- | --- |
+| Panel background | `--cal-panel-bg` | `#ffffff` | `rgba(38, 38, 38, 0.9)` |
+| Chip fill / border | `--cal-chip-bg`, `--cal-chip-border` | `#ffffff` / `rgba(148,163,184,0.35)` | `rgba(39,39,42,0.92)` / `rgba(148,163,184,0.22)` |
+| Grid border / text | `--cal-grid-border`, `--cal-text-*` | slate-based | zinc/slate-based |
+| Today wash / number | `.fc-day-today`, `--cal-today-text` | sky-500/8 / `#0284c7` | sky-500/8 / `#7dd3fc` |
+| Selected day | `--cal-selected-bg`, `--cal-selected-ring` | sky-500/12 | sky-500/16 |
+| Now indicator | `--fc-now-indicator-color` | `rgba(56,189,248,0.8)` | same |
+| No-events overlay | `--cal-overlay-bg` | `rgba(255,255,255,0.6)` | `rgba(9,9,11,0.6)` |
+| In-progress ring / badge | `--cal-status-in-progress` | `#0369a1` | same |
+| Due-soon ring / badge | `--cal-status-due-soon` | `#d97706` | same |
+| Overdue ring / badge | `--cal-status-overdue` | `#b91c1c` | same |
+| Completed ring | `--cal-status-completed` | `#64748b` | same |
+
+The event mapper no longer sends a FullCalendar `color` prop, so chip fills
+and status rings no longer need `!important` to beat inline styles. The one
+remaining exception is the week `+N more` badge's inline `bottom`, which is
+still written by `event-utils.js`.
 
 ### 2.4 flatpickr date-picker theme (`resources/css/flatpickr-theme.css`)
 
@@ -185,10 +187,10 @@ read scope).
 | Value | Meaning | Source |
 | --- | --- | --- |
 | Flex remainder of the viewport | Calendar container fills the space below the page header, toolbar, and always-visible filter bar (≥640px wide) at every height; below 640px wide it is `height: auto` | `resources/views/livewire/calendar-view.blade.php:3-52`, `resources/css/calendar.css:51-105,121-137` |
-| `88px` / `70px` / `48px` / `104px` | Month day-frame minimum tiers (≥800px tall / 650–799px / 500–649px, ≥640px wide) and the mobile calibration (≤639px wide) | `resources/css/calendar.css:51-105,135-137` |
+| `88px` / `70px` / `48px` / `44px` | Month day-frame minimum tiers (≥800px tall / 650–799px / 500–649px, ≥640px wide) and the fixed mobile cell height (≤639px wide). CSS tokens: `--calendar-month-cell-min-height`, `--calendar-mobile-cell-height` | `resources/css/calendar.css` |
 | `22px` | Week-view chip min height (`eventMinHeight`) | `resources/js/calendar/options.js:315` |
 | `3px` | Priority band width | `resources/css/calendar.css:302-309` |
-| `8px` | Mobile priority dot diameter | `resources/css/calendar.css:96-101` |
+| `6px` | Mobile priority dot diameter (`--calendar-mobile-dot-size`) | `resources/css/calendar.css` |
 | `1.25rem` / `1rem` | Event ⋮ trigger size (shared / week view) | `resources/css/calendar.css:242-258,569-581` |
 
 ---
@@ -236,7 +238,7 @@ read scope).
 | Task group heading | `bg-zinc-600 text-white rounded text-center px-2 py-1` | `resources/views/components/tasks/task-item.blade.php:4-6` |
 | Daily list panel | `mt-3 rounded-lg border-zinc-700 bg-zinc-800/90 p-3 text-zinc-100` | `resources/views/components/calendar/daily-list.blade.php:7-11` |
 | "No tasks found" | `rounded-md border-dashed border-zinc-700 py-12 text-center text-zinc-400` | `resources/views/components/tasks/task-not-found.blade.php:2` |
-| Unsupported screen | `rounded-xl bg-zinc-800/90 p-8 text-center text-zinc-300 xl:hidden` (calendar requires ≥1280px; mobile shows this card) | `resources/views/components/calendar/unsupported.blade.php:1-12` |
+| Unsupported screen | None: the calendar supports 320–1440px. The former `unsupported.blade.php` card for ≥1280px was removed when the mobile dot view landed. | `docs/requirements.md` §7 |
 
 ### 5.5 Modals
 
@@ -274,7 +276,7 @@ disabled (`headerToolbar: false`) so the card renders one Flux-styled bar
 | Month grid (tablet and desktop) | Weekday labels are uppercase short labels (SUN, MON, …) at every width in month view (week view keeps the locale short labels); at ≥640px, date numbers align to the upper-right, and the themed grid lines (`--fc-border-color: var(--cal-grid-border)`) and page fill (`--fc-page-bg-color: var(--cal-panel-bg)`) match at every width. Events remain in FullCalendar's natural day-cell flow below the date header (no fixed event offset); `dayMaxEvents: true` folds events that do not fit into `+N more`. Preserve the existing six equal week rows and grid sizing. Event times stay hidden at 640–900px per `docs/requirements.md` §4.7 | `resources/css/calendar.css`, `resources/js/calendar/options.js` |
 | Views | Month (`dayGridMonth`) + Week (`timeGridWeek`); week: `allDaySlot: false`, `eventMinHeight: 22`, `eventShortHeight: 0`, `slotEventOverlap: false`, `nowIndicator: true`, `snapDuration: 00:05:00`, `selectable` + `selectMirror` (drag-to-create); month: `fixedWeekCount: true`, `dayMaxEvents: true` at ≥640px and a numeric cap below 640px, `eventMaxStack: 2`, `moreLinkClick: "popover"` from 640px (mobile swallows dot/more-link clicks so they stay visual only), custom `moreLinkContent: "+N<span class='fc-more-link-label'> more</span>"` | `resources/js/calendar/options.js`, `resources/js/calendar.js` |
 | Month chip | `eventContent` renders `fc-custom-event` = priority band (3px left stripe) + time + title + ⋮ trigger (visible on hover/focus, hidden on touch) | `resources/js/calendar/options.js:459-479`, `resources/css/calendar.css:230-297` |
-| Mobile dot (≤639px) | `eventContent` renders `fc-dot-event` = 8px priority dot + hidden text; up to 3 dot rows per cell (`MOBILE_DOT_MAX_EVENTS = 3`). Dots and `+N more` are visual only: taps open no popover, action menu, or modal, and the right-click menu is suppressed (the link is `pointer-events: none` so FullCalendar creates no popover DOM at mobile widths); a tap anywhere in the cell selects the day and drives the list below the grid, while long-press drag is still active. The fixed 44px day frame leaves a 2px gap between the date number and the dots, centers the folded link in the cell, and keeps geometry identical when the day is selected | `resources/js/calendar/options.js:439-457,23`, `resources/js/calendar.js`, `resources/css/calendar.css` |
+| Mobile dot (≤639px) | `eventContent` renders `fc-dot-event` = 6px priority dot + hidden text; up to 3 dot rows per cell (`MOBILE_DOT_MAX_EVENTS = 3`). Dots and `+N more` are visual only: taps open no popover, action menu, or modal, and the right-click menu is suppressed (the link is `pointer-events: none` so FullCalendar creates no popover DOM at mobile widths); a tap anywhere in the cell selects the day and drives the list below the grid, while long-press drag is still active. The fixed 44px day frame leaves a 2px gap between the date number and the dots, centers the folded link in the cell, and keeps geometry identical when the day is selected | `resources/js/calendar/options.js:439-457,23`, `resources/js/calendar.js`, `resources/css/calendar.css` |
 | Week chip | Single-row compact chip (band \| time \| title \| ⋮), 22px; progressive time notation via container queries (meridiem hidden ≤99px, whole time ≤79px). On a viewport width change the `+N more` popover follows its source: the month popover re-anchors to its day cell, the week popover to the clicked more-link badge (never the all-day header cell that shares its `data-date`); both are clamped to the view harness and close at ≤639px | `resources/css/calendar.css:487-685`, `resources/js/calendar/options.js:306-341`, `resources/js/calendar.js` |
 | "+N more" badge (week) | Repositioned from stretched link to a 22px compact pill at the collision slot's right edge (inline `top` kept, `bottom` dropped with `!important`); MutationObserver re-asserts placement + day-end clamp | `resources/js/calendar/event-utils.js:49-84,117-135,237-267`, `resources/css/calendar.css:646-685` |
 | "+N more" popover | Dark skin `bg rgba(38,38,38,0.9)`, border `rgba(148,163,184,0.22)`; mobile: `max-width calc(100% - 1rem)`, body `max-height min(60vh, 360px)`, arrow hidden | `resources/css/calendar.css:113-132,722-726` |
@@ -430,9 +432,10 @@ unchanged.
 | "+N more" popover | white background, border `rgba(148, 163, 184, 0.35)` | `rgba(38, 38, 38, 0.9)` |
 | Completed chip text | `#94a3b8` + line-through (same as dark) | same |
 
-Status rings and the time badges keep the dark values in both themes
-(`#0369a1` / `#d97706` / `#b91c1c` / `#64748b`): they already pass contrast on
-white, and red stays reserved for overdue (§7.1).
+Status rings and the time badges keep the same values in both themes through
+`--cal-status-in-progress` / `--cal-status-due-soon` / `--cal-status-overdue` /
+`--cal-status-completed`: they already pass contrast on white, and red stays
+reserved for overdue (§7.1).
 
 ### 9.3 flatpickr light skin
 

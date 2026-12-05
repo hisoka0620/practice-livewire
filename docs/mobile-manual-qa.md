@@ -47,9 +47,11 @@ chips render as before. The compact "+N" is the default on mobile: a
 container query on the link's row wrapper (`.fc-daygrid-day-bottom`) reveals
 the " more" suffix only when the row is at least 50px wide. On a month grid
 the row is (viewport − chrome) / 7 − 5, so the boundary sits near a
-420px viewport (~47px row at 390px, ~52px at 424px). The compact 44px cell
-also keeps the harness row short so the link is painted inside the cell,
-not clipped by its overflow.
+420px viewport (~47px row at 390px, ~52px at 424px). The compact cell also
+keeps the harness row short so the link is painted inside the cell, not
+clipped by its overflow. Its size is now the `--calendar-mobile-cell-height`
+token (44px) and the dots use `--calendar-mobile-dot-size` (6px); all mobile
+rules live in the single `@media (max-width: 639px)` block in `calendar.css`.
 
 - [ ] **A1. Portrait (390px)** — the day shows 3 dots side by side + the
       compact "+N" link (no " more" suffix) and neither bleeds into the
@@ -307,8 +309,9 @@ card frame with an in-card priority legend.
       filter/legend bar, and calendar appear as three ordered rows. Day
       numbers are at the upper-right of each cell; events start below the
       date header and dense days fold into FullCalendar's `+N more` link
-      without overlap. E2E screenshots at 1024×768 and 1440×800 cover the
-      rendered layout.
+      without overlap. `calendar-month-fit.spec.ts` checks these viewports
+      with geometry assertions; screenshot baselines exist only at mobile
+      widths (320–640px).
 
 - [ ] **H10. Tablet month grid matches desktop (640–1023px)** — at 640px,
       768px, and 1023px the grid uses the same uppercase weekday header,
