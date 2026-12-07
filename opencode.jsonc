@@ -29,14 +29,15 @@
     ],
   },
 
-  // Playwright MCP: lets the agent navigate localhost, click through pages,
-  // and take screenshots for visual verification of UI changes.
+  // Playwright MCP: on-demand browser for E2E investigation via /e2e-probe.
+  // Stitch MCP: on-demand read-only screen reference.
   // Laravel Boost MCP: schema/log/docs/tools for the Laravel app (composer --dev).
   "mcp": {
     "servers": {
         "playwright": {
             "type": "local",
             "command": ["npx", "-y", "@playwright/mcp"],
+            "disabled": true,
         },
         "laravel-boost": {
             "type": "local",
@@ -49,7 +50,7 @@
             "headers": {
                 "X-Goog-Api-Key": "{env:STITCH_API_KEY}",
             },
-            "disabled": false,
+            "disabled": true,
         },
     },
   },
@@ -115,7 +116,32 @@
     { "action": "stitch_update_design_system", "resource": "*", "effect": "deny" },
     { "action": "stitch_apply_design_system", "resource": "*", "effect": "deny" },
     { "action": "stitch_download_file", "resource": "*", "effect": "deny" },
+
+    // Playwright MCP: on-demand only. e2e-prober re-allows it as a later rule.
+    { "action": "playwright_*", "resource": "*", "effect": "deny" },
   ],
+
+  "agents": {
+    "ui-reviewer": {
+      "description": "Read-only visual review via chrome-devtools-cli",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" },
+      ],
+    },
+    "e2e-prober": {
+      "description": "Investigate E2E failures and prototype Playwright locators",
+      "mode": "subagent",
+      "permissions": [
+        { "action": "playwright_*", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "write", "resource": "*", "effect": "deny" },
+        { "action": "patch", "resource": "*", "effect": "deny" },
+      ],
+    },
+  },
 
   "commands": {
     "commit": {
@@ -135,8 +161,16 @@
       "template": "Run `vendor/bin/pint --dirty` and report which files were modified.",
     },
     "ui-check": {
-      "description": "Verify rendered UI in a real browser via Playwright",
-      "template": "Visually verify the current UI. Target: $ARGUMENTS (if empty, use the pages changed in the working tree diff). Steps: 1) Run `npm run build` and start the app (`php artisan serve` in the background). 2) Using the playwright MCP tools, navigate to each target page at 1280px desktop width and 390x844px mobile width (resize the browser between passes). 3) Take and inspect screenshots; also read the accessibility snapshot to check structure, focus order, and obvious contrast issues. 4) Compare against the referenced design or mockup if any was provided. 5) Report visual / layout / spacing / responsive defects with severity and the exact page + viewport where each was found. Do NOT fix code in this run unless explicitly asked; testing on the dev server only, never the app database.",
+      "description": "Isolated read-only visual review via chrome-devtools-cli",
+      "agent": "ui-reviewer",
+      "subagent": true,
+      "template": "Visually verify the current UI. Target: $ARGUMENTS (if empty, use the pages changed in the working tree diff). Steps: 1) Run `npm run build` and start the app (`php artisan serve` in the background). 2) Load the `chrome-devtools-cli` skill and drive the live dev server with its shell commands: `new_page`, `resize_page`, `take_snapshot`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect each target page at 320, 375, 390, 480, 639, 768, 1024, and 1440 px widths (resize between passes). 3) Inspect screenshots and the accessibility snapshot to check structure, focus order, and obvious contrast issues. For any layout or cascade defect, use `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) to identify the cause. 4) Compare against the referenced design or mockup if any was provided. 5) Report visual / layout / spacing / responsive defects with severity and the exact page + viewport where each was found. Do NOT fix code in this run unless explicitly asked; testing on the dev server only, never the app database.",
+    },
+    "e2e-probe": {
+      "description": "Investigate an E2E failure with Playwright MCP in an isolated session",
+      "agent": "e2e-prober",
+      "subagent": true,
+      "template": "Investigate the requested E2E issue with the Playwright MCP tools. Request: $ARGUMENTS. Prerequisite: the playwright MCP server must be connected from the parent session via `/mcps` first; if the tools are unavailable, stop and report that prerequisite instead of guessing. Steps: 1) Reproduce the failing scenario against the dev server, with the dev database only. 2) Inspect the accessibility snapshot, console messages, and network requests to identify the cause. 3) When a locator or Playwright code is needed, prototype it with the Playwright-specific tools and report the exact snippet. 4) Report findings with severity, the exact step where each occurs, and any proposed locator/code. Do NOT edit project code. `npm run test:e2e` remains the authority for behavior contracts and screenshot baselines.",
     },
   },
 }
