@@ -24,6 +24,7 @@ Personal Todo application with calendar view and web-push notifications.
 
 ### Stitch MCP
 
+- Stitch MCP is disconnected by default; connect it with `/mcps` only when inspecting screens.
 - Use Stitch only to inspect existing screens (read-only).
 - Enumerate screens first and present titles only. Do not download screens until the user identifies the target.
 - Save requested screenshots in the session temporary directory, never in the repository. Do not echo `htmlCode`, `designTheme`, or raw tool JSON.
@@ -57,13 +58,22 @@ Personal Todo application with calendar view and web-push notifications.
 
 ### UI verification with chrome-devtools-cli
 
-- When implementing or reviewing UI in `resources/views/`, `resources/css/`, or `resources/js/` (especially responsive and calendar work), load the `chrome-devtools-cli` skill before iterating on markup or styles.
+- Use the `chrome-devtools-cli` skill for all UI implementation and routine visual review in `resources/views/`, `resources/css/`, or `resources/js/` (especially responsive and calendar work). Load it before iterating on markup or styles. Playwright MCP is not part of this routine flow (see "Playwright MCP (on demand)" below).
 - A project `postToolUse` hook injects a short reminder only after a UI file edit; when it appears, load the skill immediately. No hook runs before build or E2E commands.
-- Drive the live dev server with the CLI: `chrome-devtools start`, `new_page`, `resize_page`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
+- Drive the live dev server with the CLI: `new_page`, `resize_page`, `take_snapshot`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. The background server starts implicitly, so do not run `start`/`status`/`stop` before each use. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
 - Diagnose layout and cascade problems in the live browser with `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) instead of adding throwaway E2E specs or repeating full rebuild/test cycles.
 - When a transient UI glitch is suspected, instrument event listeners before the action to record state, then turn a reproduction into an E2E test.
+- Routine visual review runs as an isolated read-only subagent via `/ui-check`; it uses the same CLI and returns findings only, never fixes.
 - Keep Playwright E2E for behavior contracts and screenshot baselines; refresh baselines only for intentional visual changes.
 - The CLI is deliberately not registered as an MCP server and no extra skills are added; invoke it through the skill and shell commands only.
+
+### Playwright MCP (on demand)
+
+- Playwright MCP is disconnected by default and denied globally; only the `e2e-prober` subagent may use it via `/e2e-probe`.
+- Connect it from the parent session with `/mcps` before running `/e2e-probe`; the child session cannot connect servers itself. Disconnect it again when the investigation is done.
+- Call it only for: interactive reproduction of a failing `npm run test:e2e` case; prototyping locators or Playwright code for a spec; verifying behavior in an independent browser when CLI page state may be stale or contaminated; dialogs, tabs, or wait-sensitive scenarios; browser-engine-specific checks.
+- Do not call it for routine styling iteration, CSS cascade diagnosis (`get_css_styles` is CLI-only), routine width checks, Lighthouse audits, or network mocking. Use the CLI for those.
+- `npm run test:e2e` remains the authority for behavior contracts and screenshot baselines; do not refresh baselines from an ad-hoc MCP session.
 
 ### Commits
 
