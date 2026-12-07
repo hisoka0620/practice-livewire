@@ -75,6 +75,14 @@ Personal Todo application with calendar view and web-push notifications.
 - Do not call it for routine styling iteration, CSS cascade diagnosis (`get_css_styles` is CLI-only), routine width checks, Lighthouse audits, or network mocking. Use the CLI for those.
 - `npm run test:e2e` remains the authority for behavior contracts and screenshot baselines; do not refresh baselines from an ad-hoc MCP session.
 
+### Post-implementation UI verification
+
+- While iterating on markup or styles, keep using the CLI directly in the current session. Do not run `/ui-check` or `/e2e-probe` until the UI change is settled.
+- Once a UI change is settled (or before committing any UI file), run the isolated visual review via `/ui-check`, which launches the `ui-reviewer` subagent using the CLI. It reports findings only; the parent session applies fixes.
+- If `npm run test:e2e` fails or a failing case needs interactive reproduction, connect playwright with `/mcps` in the parent session and run `/e2e-probe <details>`; disconnect afterwards. This is reactive investigation, not a routine post-UI check.
+- A UI change that may affect behavior contracts or screenshot baselines: review with `/ui-check`, then run `npm run test:e2e`; investigate failures with `/e2e-probe`. Refresh baselines only for intentional visual changes.
+- When a transient glitch is suspected, instrument listeners with the CLI and turn the reproduction into an E2E test rather than reaching for `/e2e-probe`.
+
 ### Commits
 
 - After each implementation unit, review the diff and commit that logical change separately.
