@@ -48,3 +48,9 @@ commits, safety) live in the root `AGENTS.md`.
   rely on seeders. `E2ESeeder` is the explicit exception: Playwright's
   `global-setup.ts` seeds one account per calendar spec file. When a spec
   is added or renamed, update `E2ESeeder::SPEC_SLUGS` in the same change.
+
+## Verify
+
+- Run `composer analyse` after changing factories or seeders. Fix findings
+  with type annotations or PHPDoc; do not add a baseline or broad
+  `ignoreErrors`.
