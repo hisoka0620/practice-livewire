@@ -4,6 +4,7 @@ use App\Livewire\Tasks;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -207,6 +208,10 @@ it('refreshes the overdue task count when the task list reports an update', func
 });
 
 it('applies the due today URL condition and removes it with a chip', function () {
+    // Pin the clock so an addHour() deadline cannot cross midnight and
+    // silently become tomorrow's task when CI runs near 00:00 JST.
+    $this->travelTo(Carbon::parse('2026-12-08 12:00:00', config('app.timezone')));
+
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -233,6 +238,10 @@ it('applies the due today URL condition and removes it with a chip', function ()
 });
 
 it('applies the completed this week URL condition', function () {
+    // Pin the clock so subHour() cannot fall into the previous week when
+    // CI runs just after the Sunday week boundary.
+    $this->travelTo(Carbon::parse('2026-12-08 12:00:00', config('app.timezone')));
+
     $user = User::factory()->create();
     $this->actingAs($user);
 
