@@ -52,6 +52,7 @@ Personal Todo application with calendar view and web-push notifications.
 - Dev stack: `composer run dev`
 - PHP formatting: `vendor/bin/pint --dirty` after PHP changes
 - PHP tests: `./vendor/bin/pest` (or a specific file, e.g. `./vendor/bin/pest tests/Feature/Livewire/TaskListTest.php`)
+- Static analysis: `composer analyse` (Larastan, level 5, `app/`; the memory limit is set in the Composer script)
 - Frontend build: `npm run build` after Blade, JavaScript, or CSS changes
 - JavaScript lint and type check: `npm run lint` and `npm run typecheck` after project JavaScript/TypeScript changes
 - After significant calendar UI changes, update `docs/mobile-manual-qa.md` with real-device checks. Keep its checklist in sync with calendar UI changes.

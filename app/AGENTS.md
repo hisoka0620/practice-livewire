@@ -64,3 +64,6 @@ rules live in the root `AGENTS.md`.
 
 - Run the affected Pest file first. The root `AGENTS.md` defines the required
   full-suite check before committing.
+- Run `composer analyse` (Larastan, level 5, `app/`) after PHP changes. Fix
+  findings with explicit types or PHPDoc; do not add a baseline or broad
+  `ignoreErrors`.
