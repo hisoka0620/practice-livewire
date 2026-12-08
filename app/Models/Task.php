@@ -15,6 +15,32 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $user_id
+ * @property string $title
+ * @property string|null $description
+ * @property string $priority
+ * @property TaskStatus $status
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $deadline
+ * @property bool $is_all_day
+ * @property bool $is_completed
+ * @property string $deadline_status
+ * @property string|null $deadline_color_class
+ * @property string|null $deadline_human_diff
+ * @property string $visual_status
+ * @property User|null $user
+ *
+ * @method static Builder<Task> filterBySearch(string $search = '')
+ * @method static Builder<Task> filterByPriority(string $priority = '')
+ * @method static Builder<Task> whereOverdue()
+ * @method static Builder<Task> whereIncomplete()
+ * @method static Builder<Task> filterByStatus(string $taskStatus = '')
+ * @method static Builder<Task> filterByDue(TaskDueFilter|null $due)
+ * @method static Builder<Task> filterByCompleted(TaskCompletedFilter|null $completed)
+ * @method static Builder<Task> sortByTaskSort(TaskSort|null $sort, TaskSortDirection $direction = TaskSortDirection::Asc)
+ */
 class Task extends Model
 {
     use HasFactory;
@@ -70,6 +96,7 @@ class Task extends Model
         );
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

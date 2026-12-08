@@ -5,6 +5,7 @@ namespace App\Application\Tasks;
 use App\Enums\TaskCompletedFilter;
 use App\Enums\TaskDueFilter;
 use App\Enums\TaskStatusFilter;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,7 @@ use Illuminate\Support\Carbon;
 
 final class TaskQuery
 {
+    /** @return HasMany<Task, User> */
     public function forUser(
         User $user,
         TaskFilters $filters,
@@ -29,6 +31,7 @@ final class TaskQuery
         return $query->orderBy('id');
     }
 
+    /** @return HasMany<Task, User> */
     public function forCalendar(
         User $user,
         TaskFilters $filters,
@@ -37,30 +40,35 @@ final class TaskQuery
             ->latest();
     }
 
+    /** @return HasMany<Task, User> */
     public function overdue(User $user): HasMany
     {
         return $user->tasks()
             ->filterByStatus(TaskStatusFilter::Overdue->value);
     }
 
+    /** @return HasMany<Task, User> */
     public function incomplete(User $user): HasMany
     {
         return $user->tasks()
             ->filterByStatus(TaskStatusFilter::Incomplete->value);
     }
 
+    /** @return HasMany<Task, User> */
     public function dueToday(User $user): HasMany
     {
         return $user->tasks()
             ->filterByDue(TaskDueFilter::Today);
     }
 
+    /** @return HasMany<Task, User> */
     public function dueNext7(User $user): HasMany
     {
         return $user->tasks()
             ->filterByDue(TaskDueFilter::Next7);
     }
 
+    /** @return HasMany<Task, User> */
     public function completedThisWeek(User $user): HasMany
     {
         return $user->tasks()
@@ -129,6 +137,10 @@ final class TaskQuery
         ];
     }
 
+    /**
+     * @param  HasMany<Task, User>  $query
+     * @return HasMany<Task, User>
+     */
     public function withinPeriod(
         HasMany $query,
         Carbon $start,
@@ -139,6 +151,10 @@ final class TaskQuery
             ->where('deadline', '<', $end);
     }
 
+    /**
+     * @param  HasMany<Task, User>  $query
+     * @return HasMany<Task, User>
+     */
     private function applyFilters(HasMany $query, TaskFilters $filters): HasMany
     {
         return $query
