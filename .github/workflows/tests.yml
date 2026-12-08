@@ -50,6 +50,9 @@ jobs:
       - name: Run PHPStan
         run: composer analyse
 
+      - name: Run PHPStan (tests)
+        run: composer analyse:tests
+
       - name: Build Assets
         run: npm run build
 

@@ -105,3 +105,11 @@ rules live in the root `AGENTS.md`.
 - Report unrelated failures instead of fixing unrelated code.
 - Use the configured synchronous queue; do not start real queue workers in
   tests.
+
+## Verify
+
+- Run `composer analyse:tests` after changing `tests/Pest.php` or
+  `tests/TestCase.php` (Pest configuration, level 4).
+- Full test-suite analysis is deferred until `pestphp/pest-plugin-phpstan`
+  supports Pest 4 / PHP 8.2. Do not add magic-method stubs, broad `ignoreErrors`,
+  or a baseline as a workaround.
