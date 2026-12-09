@@ -431,10 +431,10 @@ async function expectViewportLayouts(
             expect(parseFloat(toolbar.periodFontSize)).toBeGreaterThanOrEqual(
                 18,
             );
-            expect(
+            await expect(
                 page.locator("[data-calendar-filter-bar]"),
             ).toBeVisible();
-            expect(
+            await expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeHidden();
             expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(1);
@@ -458,10 +458,10 @@ async function expectViewportLayouts(
                 toolbar.filterBarOverflows,
                 `filter bar overflow at ${width}px`,
             ).toBe(false);
-            expect(
+            await expect(
                 page.locator("[data-calendar-filter-bar]"),
             ).toBeVisible();
-            expect(
+            await expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeHidden();
             expect(toolbar.filterBarRows, `filter rows at ${width}px`).toBe(1);
@@ -491,10 +491,10 @@ async function expectViewportLayouts(
             expect(toolbar.toggleDisplay).toBe("none");
             expect(toolbar.pickerGridRow).toBe("2");
             expect(toolbar.filterGridRow).toBe("2");
-            expect(
+            await expect(
                 page.locator("[data-calendar-filter-bar]"),
             ).toBeHidden();
-            expect(
+            await expect(
                 page.locator("[data-calendar-filter-toggle]"),
             ).toBeVisible();
             // Mobile keeps the Filter label beside its funnel icon. As a
