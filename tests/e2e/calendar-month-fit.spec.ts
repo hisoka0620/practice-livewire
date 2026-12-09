@@ -360,15 +360,18 @@ test("follows a filter bar height change without a viewport resize", async ({
     const filterHeightBefore = await filterBar.evaluate(
         (element) => element.getBoundingClientRect().height,
     );
-    await filterBar.evaluate((element) => {
-        element.style.paddingBlock = "0px";
-    });
+    // A late Livewire morph can replace the filter bar and drop an inline
+    // style written once. Re-apply the padding on every poll sample so a
+    // morph in flight cannot leave the bar at its original height.
     await expect
-        .poll(() =>
-            filterBar.evaluate(
+        .poll(async () => {
+            await filterBar.evaluate((element) => {
+                element.style.paddingBlock = "0px";
+            });
+            return filterBar.evaluate(
                 (element) => element.getBoundingClientRect().height,
-            ),
-        )
+            );
+        })
         .toBeLessThan(filterHeightBefore);
     await expect
         .poll(async () => (await measureMonth(page)).cellHeight)
