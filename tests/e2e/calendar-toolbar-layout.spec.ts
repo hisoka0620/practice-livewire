@@ -1,38 +1,36 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
 
+const minimumDayCellWidths = new Map([
+    [320, 40],
+    [390, 49],
+    [639, 74],
+    [640, 75],
+    [768, 90],
+    [1024, 95],
+    [1280, 125],
+    [1279, 125],
+    [1440, 125],
+]);
+const viewportHeights = new Map([
+    [320, 900],
+    [390, 900],
+    [639, 800],
+    [640, 800],
+    [768, 900],
+    [1024, 768],
+    [1279, 800],
+    [1280, 720],
+    [1440, 900],
+]);
 
-test("keeps calendar controls usable across viewport widths", async ({
-    page,
-}) => {
-    await signInAndOpenCalendar(page);
-
+async function expectViewportLayouts(
+    page: Page,
+    widths: readonly number[],
+): Promise<void> {
     const calendar = page.locator("#task-calendar .fc-daygrid");
 
-    const minimumDayCellWidths = new Map([
-        [320, 40],
-        [390, 49],
-        [639, 74],
-        [640, 75],
-        [768, 90],
-        [1024, 95],
-        [1280, 125],
-        [1279, 125],
-        [1440, 125],
-    ]);
-    const viewportHeights = new Map([
-        [320, 900],
-        [390, 900],
-        [639, 800],
-        [640, 800],
-        [768, 900],
-        [1024, 768],
-        [1279, 800],
-        [1280, 720],
-        [1440, 900],
-    ]);
-
-    for (const width of minimumDayCellWidths.keys()) {
+    for (const width of widths) {
         await page.setViewportSize({
             width,
             height: viewportHeights.get(width),
@@ -521,6 +519,24 @@ test("keeps calendar controls usable across viewport widths", async ({
             expect(toolbar.mobilePickerFollowsToday).toBe(true);
         }
     }
+}
+
+test("keeps calendar controls usable at mobile widths", async ({ page }) => {
+    test.setTimeout(60_000);
+    await signInAndOpenCalendar(page);
+    await expectViewportLayouts(page, [320, 390, 639]);
+});
+
+test("keeps calendar controls usable at tablet widths", async ({ page }) => {
+    test.setTimeout(60_000);
+    await signInAndOpenCalendar(page);
+    await expectViewportLayouts(page, [640, 768, 1024]);
+});
+
+test("keeps calendar controls usable at desktop widths", async ({ page }) => {
+    test.setTimeout(60_000);
+    await signInAndOpenCalendar(page);
+    await expectViewportLayouts(page, [1280, 1279, 1440]);
 });
 
 test("keeps the centered desktop toolbar layout in week view", async ({
