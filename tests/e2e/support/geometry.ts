@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Geometry of an open week-view more popover relative to its source badge
@@ -57,6 +57,48 @@ export async function expectPopoverAnchoredToBadge(page: Page) {
             return Math.abs(geometry.pop.left - geometry.link.left);
         })
         .toBeLessThanOrEqual(20);
+}
+
+/**
+ * Wait for the deferred day-end clamp before reading chip geometry.
+ *
+ * clampDayEndChips() is applied from the more-overlay MutationObserver in a
+ * requestAnimationFrame callback. A chip list can therefore be populated —
+ * and `toHaveCount` can pass — while the transform that keeps a late-night
+ * chip inside its day frame is still pending. Poll the very bounds the specs
+ * assert instead of guessing a fixed sleep.
+ */
+export async function waitForClampedChips(chips: Locator): Promise<void> {
+    await expect
+        .poll(async () => {
+            const samples = await chips.evaluateAll((chipElements) =>
+                chipElements.map((chipElement) => {
+                    const frame = chipElement
+                        .closest(".fc-timegrid-col-frame")
+                        ?.getBoundingClientRect();
+                    const chip = chipElement.getBoundingClientRect();
+                    if (!frame) {
+                        return null;
+                    }
+                    return {
+                        bottom: chip.bottom,
+                        top: chip.top,
+                        frameBottom: frame.bottom,
+                        frameTop: frame.top,
+                    };
+                }),
+            );
+            return (
+                samples.length > 0 &&
+                samples.every(
+                    (sample) =>
+                        sample !== null &&
+                        sample.bottom <= sample.frameBottom + 1 &&
+                        sample.top >= sample.frameTop - 1,
+                )
+            );
+        })
+        .toBe(true);
 }
 
 /** Wait for the deferred (post-updateSize) reposition pass before asserting. */

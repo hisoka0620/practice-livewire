@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForClampedChips } from "./support/geometry";
 import { seedAndOpenCalendar } from "./support/seed";
 
 // The compact week chip (16px eventMinHeight) rests on three load-bearing
@@ -315,6 +316,7 @@ test("keeps late-night week chips fully visible at the day boundary", async ({
         .locator("#task-calendar .fc-timegrid-event")
         .filter({ hasText: "Late night" });
     await expect(chips).toHaveCount(2);
+    await waitForClampedChips(chips);
 
     const geometry = await chips.evaluateAll((chipElements) =>
         chipElements.map((chipElement) => {
