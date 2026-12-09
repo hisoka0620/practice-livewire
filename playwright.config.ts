@@ -5,9 +5,11 @@ import { E2E_SEED_TOKEN } from "./tests/e2e/support/env";
 
 const baseURL = "http://127.0.0.1:8017";
 const databasePath = resolve(process.cwd(), "database/e2e.sqlite");
-const workers = process.env.CI
-    ? 1
-    : Math.min(2, Math.max(1, Math.floor(availableParallelism() / 2)));
+// Keep two workers on CI as well: one worker runs every test in a single
+// Chromium process, which crashed with "session closed" during the long
+// viewport loop in calendar-toolbar-layout.spec.ts. WAL + busy timeout and
+// the four PHP server workers below make the shared database safe here.
+const workers = Math.min(2, Math.max(1, Math.floor(availableParallelism() / 2)));
 const testEnvironment = {
     APP_ENV: "testing",
     DB_CONNECTION: "sqlite",
