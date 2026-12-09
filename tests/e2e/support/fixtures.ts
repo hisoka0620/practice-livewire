@@ -1,21 +1,10 @@
 import type { Page } from "@playwright/test";
 import { seedAndOpenCalendar, type SeedTask } from "./seed";
 
+export { BOUNDARY_TASK_TITLE, boundaryTask } from "./seed";
+
 /** Calendar specs that pin "now" to the first day of the fixture month. */
 export const PINNED_OCTOBER_2026_NOON = new Date("2026-10-01T12:00:00-07:00");
-
-export const BOUNDARY_TASK_TITLE = "Timezone boundary task";
-
-/** The seeded user's task used by the timezone / interaction / toolbar specs. */
-export function boundaryTask(
-    deadline = "2026-10-01T08:30:00-07:00",
-): SeedTask {
-    return {
-        title: BOUNDARY_TASK_TITLE,
-        deadline,
-        priority: "high",
-    };
-}
 
 /** `count` timed tasks on one day, spaced one hour apart from 08:00. */
 export function denseDayTasks(

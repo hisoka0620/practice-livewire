@@ -22,6 +22,20 @@ export async function waitForCalendarIdle(page: Page): Promise<void> {
     ).toBeHidden();
 }
 
+/** The seeded account for the calling `calendar-<name>.spec.ts` file. */
+export function specUserEmail(): string {
+    const slug = test.info().file.match(/(calendar-[\w-]+)\.spec\.ts$/)?.[1];
+
+    if (!slug) {
+        throw new Error(
+            "Could not derive the spec's dedicated E2E user from the file " +
+                "name; pass an email to signInAndOpenCalendar explicitly.",
+        );
+    }
+
+    return `${slug}@example.test`;
+}
+
 /**
  * Sign in and open the calendar as the spec's dedicated user.
  *
@@ -38,19 +52,7 @@ export async function waitForCalendarIdle(page: Page): Promise<void> {
  * account per test through the test-only /testing/seed endpoint.
  */
 export async function signInAndOpenCalendar(page: Page, email?: string) {
-    const target =
-        email ??
-        test
-            .info()
-            .file.match(/(calendar-[\w-]+)\.spec\.ts$/)?.[1]
-            ?.concat("@example.test");
-
-    if (!target) {
-        throw new Error(
-            "Could not derive the spec's dedicated E2E user from the file " +
-                "name; pass an email to signInAndOpenCalendar explicitly.",
-        );
-    }
+    const target = email ?? specUserEmail();
 
     await page.goto("/calendar");
     await page.getByLabel("Email address").fill(target);

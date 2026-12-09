@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
+import { resetSpecUser } from "./support/seed";
 
 test.use({ timezoneId: "Europe/Berlin" });
+
+test.beforeEach(async ({ page }) => {
+    await resetSpecUser(page);
+});
 
 test("loads the six-week October calendar across the Berlin DST change", async ({
     page,

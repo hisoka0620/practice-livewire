@@ -5,8 +5,12 @@ import {
 } from "./support/calendar";
 import { PINNED_OCTOBER_2026_NOON } from "./support/fixtures";
 import { calendarPage } from "./support/page-objects";
-import { seedAndOpenCalendar } from "./support/seed";
+import { resetSpecUser, seedAndOpenCalendar } from "./support/seed";
 import { interpolate, monthDragPoints, touchDrag } from "./support/touch";
+
+test.beforeEach(async ({ page }) => {
+    await resetSpecUser(page);
+});
 
 // Each spec owns its seeded user (see support/calendar.ts): this spec's
 // fixture "Timezone boundary task" sits on Oct 1 and this file's own tests

@@ -1,5 +1,5 @@
 import { test, type Page } from "@playwright/test";
-import { signInAndOpenCalendar } from "./calendar";
+import { signInAndOpenCalendar, specUserEmail } from "./calendar";
 import { E2E_SEED_TOKEN } from "./env";
 
 export type SeedTask = {
@@ -17,6 +17,19 @@ export type SeedTask = {
     description?: string;
 };
 
+export const BOUNDARY_TASK_TITLE = "Timezone boundary task";
+
+/** The seeded user's task used by the timezone / interaction / toolbar specs. */
+export function boundaryTask(
+    deadline = "2026-10-01T08:30:00-07:00",
+): SeedTask {
+    return {
+        title: BOUNDARY_TASK_TITLE,
+        deadline,
+        priority: "high",
+    };
+}
+
 function slugify(value: string) {
     return value
         .toLowerCase()
@@ -27,15 +40,16 @@ function slugify(value: string) {
 
 /**
  * Dedicated account email for the calling test: a caller-supplied prefix +
- * test title + worker and repeat indexes. One test = one account, so parallel
- * workers, repeats and re-runs never share task data and no test needs
- * cleanup — a failed test's residue lives on an account nothing else reads.
+ * test title + worker, repeat and retry indexes. One attempt = one account,
+ * so parallel workers, repeats and CI retries never share task data and no
+ * test needs cleanup — a failed attempt's residue lives on an account
+ * nothing else reads.
  */
 export function uniqueSeedEmail(prefix: string): string {
     const info = test.info();
-    // Keep the worker/repeat suffix outside the truncation window: losing it
-    // would make --repeat-each runs share an account.
-    const suffix = `w${info.parallelIndex}-r${info.repeatEachIndex}`;
+    // Keep the worker/repeat/retry suffix outside the truncation window:
+    // losing it would make --repeat-each and retries share an account.
+    const suffix = `w${info.parallelIndex}-r${info.repeatEachIndex}-t${info.retry}`;
     const base = [prefix, slugify(info.title)].filter(Boolean).join("-");
     const slug = `${base.slice(0, 60 - suffix.length - 1)}-${suffix}`;
     return `${slug}@example.test`;
@@ -74,6 +88,16 @@ export async function seedTasks(
             `Seeding ${email} failed: ${response.status()} ${await response.text()}`,
         );
     }
+}
+
+/**
+ * Reset the calling spec's seeded user to its E2ESeeder baseline before a
+ * test mutates it. CI retries reuse the same page context, so without this
+ * reset the second attempt starts with the first attempt's edits, drags and
+ * deletions and fails for reasons unrelated to the behavior under test.
+ */
+export async function resetSpecUser(page: Page): Promise<void> {
+    await seedTasks(page, specUserEmail(), [boundaryTask()]);
 }
 
 /**

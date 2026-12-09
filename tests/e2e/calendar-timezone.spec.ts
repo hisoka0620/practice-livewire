@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
-import { seedAndOpenCalendar } from "./support/seed";
+import { resetSpecUser, seedAndOpenCalendar } from "./support/seed";
+
+test.beforeEach(async ({ page }) => {
+    await resetSpecUser(page);
+});
 
 test("shows and drags a Tokyo deadline in Los Angeles local time", async ({
     page,

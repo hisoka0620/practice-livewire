@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { signInAndOpenCalendar } from "./support/calendar";
+import { resetSpecUser } from "./support/seed";
 
 test.use({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
+});
+
+test.beforeEach(async ({ page }) => {
+    await resetSpecUser(page);
 });
 
 // Touch devices hide the ⋮ trigger everywhere (calendar.css shared touch
