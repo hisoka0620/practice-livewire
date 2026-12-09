@@ -67,5 +67,14 @@ jobs:
         # local visual check; CI runs the behavior contracts only.
         run: npm run test:e2e -- --grep-invert "renders a stable month calendar"
 
+      - name: Upload E2E Failure Artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Run Tests
         run: ./vendor/bin/pest
