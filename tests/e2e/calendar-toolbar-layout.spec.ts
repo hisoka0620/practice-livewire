@@ -521,23 +521,16 @@ async function expectViewportLayouts(
     }
 }
 
-test("keeps calendar controls usable at mobile widths", async ({ page }) => {
-    test.setTimeout(60_000);
-    await signInAndOpenCalendar(page);
-    await expectViewportLayouts(page, [320, 390, 639]);
-});
-
-test("keeps calendar controls usable at tablet widths", async ({ page }) => {
-    test.setTimeout(60_000);
-    await signInAndOpenCalendar(page);
-    await expectViewportLayouts(page, [640, 768, 1024]);
-});
-
-test("keeps calendar controls usable at desktop widths", async ({ page }) => {
-    test.setTimeout(60_000);
-    await signInAndOpenCalendar(page);
-    await expectViewportLayouts(page, [1280, 1279, 1440]);
-});
+// One viewport per test: repeated setViewportSize calls in a single page
+// were the heaviest part of this spec and made the browser session flaky on
+// slower runners. The assertions in expectViewportLayouts are unchanged.
+for (const width of minimumDayCellWidths.keys()) {
+    test(`keeps calendar controls usable at ${width}px`, async ({ page }) => {
+        test.setTimeout(60_000);
+        await signInAndOpenCalendar(page);
+        await expectViewportLayouts(page, [width]);
+    });
+}
 
 test("keeps the centered desktop toolbar layout in week view", async ({
     page,
