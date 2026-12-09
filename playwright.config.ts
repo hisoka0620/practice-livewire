@@ -46,6 +46,12 @@ export default defineConfig({
         timezoneId: "America/Los_Angeles",
         viewport: { width: 1440, height: 1000 },
         trace: "retain-on-failure",
+        // GitHub's Linux runners have a small /dev/shm; Chromium can lose its
+        // renderer on memory-heavy pages. Use the shared-memory workaround
+        // only on CI so local runs keep the browser's default behavior.
+        launchOptions: process.env.CI
+            ? { args: ["--disable-dev-shm-usage"] }
+            : {},
     },
     webServer: {
         command: "php artisan serve --host=127.0.0.1 --port=8017",
