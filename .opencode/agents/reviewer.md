@@ -6,9 +6,19 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  # `edit` covers the edit/write/patch tools in V2. Deny is load-bearing:
+  # the base policy allows everything, so the prompt alone cannot enforce
+  # read-only behavior.
+  - action: edit
+    resource: "*"
+    effect: deny
+  # Shell defaults to deny for subagents: `ask` can be auto-resolved by
+  # some clients in background sessions, so only the commands this review
+  # role actually needs are allowed below. Anything else is denied.
   - action: shell
     resource: "*"
-    effect: ask
+    effect: deny
+  # Inspect the change set (working tree, staged, and named commits).
   - action: shell
     resource: "git status *"
     effect: allow
@@ -16,13 +26,23 @@ permissions:
     resource: "git diff *"
     effect: allow
   - action: shell
-    resource: "composer test *"
+    resource: "git log *"
+    effect: allow
+  - action: shell
+    resource: "git show *"
+    effect: allow
+  # Optional check-only verification of the reviewed changes.
+  - action: shell
+    resource: "composer verify*"
+    effect: allow
+  - action: shell
+    resource: "composer analyse*"
     effect: allow
   - action: shell
     resource: "./vendor/bin/pest *"
     effect: allow
   - action: shell
-    resource: "vendor/bin/pint *"
+    resource: "vendor/bin/pint --test*"
     effect: allow
   - action: shell
     resource: "npm run build"
@@ -30,8 +50,28 @@ permissions:
   - action: shell
     resource: "npm run test:unit:calendar *"
     effect: allow
+  # Agent rules are appended after the global rules, so re-assert the
+  # global tail denies last (defense in depth if a future allow overlaps).
   - action: shell
     resource: "vendor/bin/pint --dirty*"
+    effect: deny
+  - action: shell
+    resource: "git push *"
+    effect: deny
+  - action: shell
+    resource: "php artisan migrate:fresh*"
+    effect: deny
+  - action: shell
+    resource: "php artisan migrate:reset*"
+    effect: deny
+  - action: shell
+    resource: "php artisan db:wipe*"
+    effect: deny
+  - action: shell
+    resource: "git reset --hard*"
+    effect: deny
+  - action: shell
+    resource: "*--no-verify*"
     effect: deny
 ---
 
@@ -41,11 +81,14 @@ You never edit files or write code. You review the requested change set
 (current diff, named files, or commits) and report findings.
 
 ## Process
-1. Inspect the change set with `git status` / `git diff` and read surrounding
-   context before judging anything.
-2. Optionally verify with allowed commands: `./vendor/bin/pest <targets>`,
-   `vendor/bin/pint --test` (CHECK-ONLY; `--dirty` rewrites files and is denied),
-   `npm run build`, `npm run test:unit:calendar`.
+1. Inspect the change set with `git status`, `git diff`, and
+   `git diff --cached` (staged changes are invisible to plain `git diff`),
+   and read surrounding context before judging anything.
+2. Optionally verify with allowed commands: `composer verify:php`,
+   `./vendor/bin/pest <targets>`, `vendor/bin/pint --test` (CHECK-ONLY;
+   `--dirty` rewrites files and is denied), `npm run build`,
+   `npm run test:unit:calendar`. Editing is denied by permissions, not only
+   by this prompt.
 3. Never read `.env`, `.env.*`, `auth.json`, or `*.sqlite` files.
 
 ## Review checklist (from AGENTS.md)

@@ -6,6 +6,9 @@
   "formatter": true,
 
   // Keep the active free model's context window explicit for this project.
+  // Catalog: hy4-flash-free limit is context 1048576 / input 983040 /
+  // output 65536 (verified via /api/model), so the context value below
+  // matches the catalog; `input` is left untouched on purpose.
   "providers": {
     "opencode": {
       "models": {
@@ -16,6 +19,19 @@
         },
       },
     },
+  },
+
+  // Compaction window is the input limit (983040 for hy4-flash-free):
+  // buffer 20% ~= 197k tokens of reserve, so automatic compaction starts
+  // at roughly 786k. keep.tokens 24000 (default 15000) preserves more of
+  // the recent diff/tool output beside the summary. On a 128k model the
+  // same percentage still compacts at ~80% full, so one setting fits both.
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 24000,
+    },
+    "buffer": "20%",
   },
 
   // Skip change detection for generated / binary files.
@@ -34,30 +50,37 @@
   // Laravel Boost MCP: schema/log/docs/tools for the Laravel app (composer --dev).
   "mcp": {
     "servers": {
-        "playwright": {
-            "type": "local",
-            "command": ["npx", "-y", "@playwright/mcp"],
-            "disabled": true,
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp"],
+        "disabled": true,
+      },
+      "laravel-boost": {
+        "type": "local",
+        "command": ["php", "artisan", "boost:mcp"],
+      },
+      "stitch": {
+        "type": "remote",
+        "url": "https://stitch.googleapis.com/mcp",
+        "oauth": false,
+        "headers": {
+          "X-Goog-Api-Key": "{env:STITCH_API_KEY}",
         },
-        "laravel-boost": {
-            "type": "local",
-            "command": ["php", "artisan", "boost:mcp"],
-        },
-        "stitch": {
-            "type": "remote",
-            "url": "https://stitch.googleapis.com/mcp",
-            "oauth": false,
-            "headers": {
-                "X-Goog-Api-Key": "{env:STITCH_API_KEY}",
-            },
-            "disabled": true,
-        },
+        "disabled": true,
+      },
     },
   },
 
+  // Ordered rules: the last match wins, agent rules are appended after
+  // these, and saved "always" approvals never override a deny. Broad rules
+  // come first; precise denies are re-asserted at the tail.
   "permissions": [
     // Laravel Boost: tinker executes arbitrary PHP; keep explicit approval.
     { "action": "laravel-boost_tinker", "resource": "*", "effect": "ask" },
+
+    // Outside the project: ask first (V2 default is allow). Narrower
+    // allows for trusted directories can be appended after this rule.
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
 
     // Secrets: never read (VAPID keys, composer.fluxui.dev token).
     { "action": "read", "resource": "*.env", "effect": "deny" },
@@ -66,42 +89,120 @@
     { "action": "read", "resource": "*auth.json", "effect": "deny" },
     { "action": "read", "resource": "*.sqlite", "effect": "deny" },
 
-    // Shell: allow by default; only dangerous / heavy / network operations ask.
-    // Last match wins, so the ask/deny entries below override the catch-all allow.
-    { "action": "shell", "resource": "*", "effect": "allow" },
+    // Secrets and generated output: never edit through the agent.
+    // `.githooks/` is denied outright (change hooks from a terminal);
+    // workflow files ask, because CI definitions are worth a glance.
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.example", "effect": "allow" },
+    { "action": "edit", "resource": ".git/**", "effect": "deny" },
+    { "action": "edit", "resource": ".githooks/**", "effect": "deny" },
+    { "action": "edit", "resource": ".github/workflows/**", "effect": "ask" },
+    { "action": "edit", "resource": "scripts/enable-git-hooks.php", "effect": "ask" },
+    // Executable/config surfaces: allowlisted shell commands run these
+    // files, so changing what they run asks first (see docs/harness.md).
+    { "action": "edit", "resource": "opencode.jsonc", "effect": "ask" },
+    { "action": "edit", "resource": ".opencode/**", "effect": "ask" },
+    { "action": "edit", "resource": "composer.json", "effect": "ask" },
+    { "action": "edit", "resource": "package.json", "effect": "ask" },
+    { "action": "edit", "resource": "phpstan*.neon", "effect": "ask" },
+    { "action": "edit", "resource": "pint.json", "effect": "ask" },
+    { "action": "edit", "resource": "eslint.config.js", "effect": "ask" },
+    { "action": "edit", "resource": "tsconfig*.json", "effect": "ask" },
+    { "action": "edit", "resource": "playwright.config.ts", "effect": "ask" },
+    { "action": "edit", "resource": "scripts/**", "effect": "ask" },
+    { "action": "edit", "resource": "vendor/**", "effect": "deny" },
+    { "action": "edit", "resource": "node_modules/**", "effect": "deny" },
+    { "action": "edit", "resource": "public/build/**", "effect": "deny" },
+    { "action": "edit", "resource": "storage/**", "effect": "deny" },
+    { "action": "edit", "resource": "*.sqlite", "effect": "deny" },
 
-    // Destructive / heavy operations require explicit approval (per AGENTS.md).
-    { "action": "shell", "resource": "php artisan migrate:fresh*", "effect": "ask" },
-    { "action": "shell", "resource": "php artisan migrate:reset*", "effect": "ask" },
-    { "action": "shell", "resource": "php artisan db:wipe*", "effect": "ask" },
-    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    // Shell: ask by default. The scanner splits compound commands into
+    // subcommands and applies these rules to every one of them; any deny
+    // denies the whole command and any ask prompts for it, so appending
+    // `&& git push ...` to an allowed command cannot smuggle it through.
+    // Unanalyzable commands (eval etc.) fail with a scanner error while
+    // any deny rule exists. Directory inference is best-effort, hence the
+    // narrow allowlist instead of trying to enumerate danger.
+    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    // Verification and read-only inspection run without prompting.
+    // Residual risk accepted: `git log/diff` allow options such as
+    // --output can write files; the patterns below stay narrow on purpose.
+    { "action": "shell", "resource": "composer verify*", "effect": "allow" },
+    { "action": "shell", "resource": "composer analyse*", "effect": "allow" },
+    { "action": "shell", "resource": "composer test *", "effect": "allow" },
+    { "action": "shell", "resource": "composer run hooks:enable", "effect": "allow" },
+    { "action": "shell", "resource": "./vendor/bin/pest *", "effect": "allow" },
+    { "action": "shell", "resource": "vendor/bin/pint --test*", "effect": "allow" },
+    { "action": "shell", "resource": "./vendor/bin/pint --test*", "effect": "allow" },
+    { "action": "shell", "resource": "npm run lint", "effect": "allow" },
+    { "action": "shell", "resource": "npm run typecheck", "effect": "allow" },
+    { "action": "shell", "resource": "npm run build", "effect": "allow" },
+    { "action": "shell", "resource": "npm run test:unit:calendar *", "effect": "allow" },
+    { "action": "shell", "resource": "php artisan test *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+
+    // Secrets via shell always ask (placed after the allows so a command
+    // merely mentioning .env cannot ride an allow pattern).
+    { "action": "shell", "resource": "*auth.json*", "effect": "ask" },
+    { "action": "shell", "resource": "*.env*", "effect": "ask" },
+
+    // Destructive / heavy / history-rewriting operations ask. With the
+    // ask-by-default above these are belt-and-braces: they stay asks even
+    // if a future allow pattern would otherwise cover them.
+    { "action": "shell", "resource": "php artisan migrate *", "effect": "ask" },
+    // config:show can print env-derived secrets (e.g. app.key); prompt-level
+    // only — an approved/auto-resolved run still prints values (see harness.md).
+    { "action": "shell", "resource": "php artisan config:show *", "effect": "ask" },
+    { "action": "shell", "resource": "php artisan queue:flush *", "effect": "ask" },
     { "action": "shell", "resource": "git clean *", "effect": "ask" },
-    { "action": "shell", "resource": "git push *", "effect": "ask" },
-    { "action": "shell", "resource": "npm run test:e2e *", "effect": "ask" },
-
-    // Irreversible file / data loss.
-    { "action": "shell", "resource": "rm *", "effect": "ask" },
     { "action": "shell", "resource": "git restore *", "effect": "ask" },
     { "action": "shell", "resource": "git checkout -- *", "effect": "ask" },
     { "action": "shell", "resource": "git stash drop *", "effect": "ask" },
     { "action": "shell", "resource": "git stash clear *", "effect": "ask" },
     { "action": "shell", "resource": "git branch -D *", "effect": "ask" },
-    { "action": "shell", "resource": "php artisan queue:flush *", "effect": "ask" },
-
-    // History rewrite / dependency & schema changes / remote code execution.
     { "action": "shell", "resource": "composer update *", "effect": "ask" },
-    { "action": "shell", "resource": "php artisan migrate *", "effect": "ask" },
     { "action": "shell", "resource": "git rebase *", "effect": "ask" },
     { "action": "shell", "resource": "git commit --amend *", "effect": "ask" },
+    // `-n` as a substring also matches commit messages (e.g. `-m "see -n
+    // flag"`), so the general position asks; the precise leading-flag
+    // form is denied at the tail below.
+    { "action": "shell", "resource": "git commit *-n *", "effect": "ask" },
+    // Combined short flags (e.g. -anm) also land here: ask only, because
+    // the substring additionally matches messages; precise leading and
+    // trailing -n forms are denied at the tail.
+    { "action": "shell", "resource": "git commit -*n*", "effect": "ask" },
     { "action": "shell", "resource": "chmod *", "effect": "ask" },
     { "action": "shell", "resource": "chown *", "effect": "ask" },
     { "action": "shell", "resource": "curl * | *sh", "effect": "ask" },
+    { "action": "shell", "resource": "npm run test:e2e *", "effect": "ask" },
 
-    // Secrets / credentials access always asks.
-    { "action": "shell", "resource": "*auth.json*", "effect": "ask" },
-    { "action": "shell", "resource": "*.env*", "effect": "ask" },
+    // Irreversible operations: deny at the tail so no earlier allow or
+    // saved approval can reopen them. Push from your own terminal.
+    // --no-verify / hooksPath tampering is denied for the same reason:
+    // the agent must not be able to switch off the pre-commit gate or
+    // the formatter hook. (A terminal can still bypass these; CI is the
+    // final gate, see docs/harness.md.)
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "php artisan migrate:fresh*", "effect": "deny" },
+    { "action": "shell", "resource": "php artisan migrate:reset*", "effect": "deny" },
+    { "action": "shell", "resource": "php artisan db:wipe*", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+    { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit -n *", "effect": "deny" },
+    { "action": "shell", "resource": "git commit -n*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit * -n", "effect": "deny" },
+    { "action": "shell", "resource": "git -c *core.hooksPath*", "effect": "deny" },
+    { "action": "shell", "resource": "git config *core.hooksPath*", "effect": "deny" },
 
-    // Stitch: read-only screen reference (per AGENTS.md "Stitch MCP Usage").
+    // Stitch: read-only screen reference (per resources/views/AGENTS.md).
     // Allowed: list_projects, get_project, list_screens, get_screen.
     { "action": "stitch_create_project", "resource": "*", "effect": "deny" },
     { "action": "stitch_update_project", "resource": "*", "effect": "deny" },
@@ -126,19 +227,64 @@
       "description": "Read-only visual review via chrome-devtools-cli",
       "mode": "subagent",
       "permissions": [
+        // Shell defaults to deny for subagents: `ask` can be auto-resolved
+        // in background sessions, so only what /ui-check needs is allowed.
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        // Dev server for the page under review (ui-check template step 1).
+        { "action": "shell", "resource": "composer run dev", "effect": "allow" },
+        { "action": "shell", "resource": "php artisan serve *", "effect": "allow" },
+        { "action": "shell", "resource": "npm run build", "effect": "allow" },
+        // Pick the review target from the working-tree diff.
+        { "action": "shell", "resource": "git status *", "effect": "allow" },
+        { "action": "shell", "resource": "git diff *", "effect": "allow" },
+        // chrome-devtools-cli inspection subcommands used by /ui-check.
+        // Interaction tools (click/fill/upload_file/type_text) stay denied.
+        { "action": "shell", "resource": "chrome-devtools list_pages *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools new_page *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools navigate_page *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools resize_page *", "effect": "allow" },
+        // Below Chrome's minimum window width (e.g. true 375px), resize_page
+        // cannot reach the target; emulate sets the viewport instead. The
+        // --viewport flag is required so emulation-only calls (network
+        // conditions, geolocation, ...) stay denied.
+        { "action": "shell", "resource": "chrome-devtools emulate * --viewport *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools take_snapshot *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools take_screenshot *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools get_css_styles *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools evaluate_script *", "effect": "allow" },
+        { "action": "shell", "resource": "chrome-devtools close_page *", "effect": "allow" },
+        // Tail denies last so the array ends in deny (see reviewer.md).
+        { "action": "shell", "resource": "git push *", "effect": "deny" },
+        { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        // V2 `edit` covers edit/write/patch; separate write/patch rules
+        // are not current V2 actions and were removed.
         { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "write", "resource": "*", "effect": "deny" },
-        { "action": "patch", "resource": "*", "effect": "deny" },
       ],
     },
     "e2e-prober": {
       "description": "Investigate E2E failures and prototype Playwright locators",
       "mode": "subagent",
       "permissions": [
+        // Shell defaults to deny for subagents (see ui-reviewer above).
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        // Dev server + assets to reproduce the failing scenario.
+        { "action": "shell", "resource": "php artisan serve *", "effect": "allow" },
+        { "action": "shell", "resource": "npm run build", "effect": "allow" },
+        // Re-run the failing spec; playwright.config.ts pins it to
+        // database/e2e.sqlite on port 8017, never the dev database.
+        { "action": "shell", "resource": "npm run test:e2e *", "effect": "allow" },
+        // Identify the changed files under investigation.
+        { "action": "shell", "resource": "git status *", "effect": "allow" },
+        { "action": "shell", "resource": "git diff *", "effect": "allow" },
+        // The Playwright MCP tools this agent exists for (global deny above
+        // is overridden by this later allow for this agent only).
         { "action": "playwright_*", "resource": "*", "effect": "allow" },
+        // Tail denies last so the array ends in deny (see reviewer.md).
+        { "action": "shell", "resource": "git push *", "effect": "deny" },
+        { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
         { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "write", "resource": "*", "effect": "deny" },
-        { "action": "patch", "resource": "*", "effect": "deny" },
       ],
     },
   },
@@ -146,15 +292,21 @@
   "commands": {
     "commit": {
       "description": "Commit changes grouped by implementation unit",
-      "template": "Create commits for the current changes. Run `./vendor/bin/pest` (and `npm run build` if Blade/JS/CSS changed), `vendor/bin/pint --dirty`, and `composer analyse` if PHP files changed first; also run `composer analyse:tests` if `tests/Pest.php` or `tests/TestCase.php` changed. Fix any failure you introduced before continuing. If the working tree contains UI files (`resources/views/**`, `resources/css/**`, `resources/js/**`), launch the `ui-reviewer` subagent to run the isolated CLI visual review (`/ui-check`) before committing; resolve its findings or explicitly accept them first. Then review `git status` and `git diff`, split the working tree into logical implementation units, and create one Conventional Commit per unit in English (fix/feat/docs/test/style/chore). Verify AGENTS.md compliance for each unit. Never stage .env files, credentials, or secrets. Report the resulting commit list.",
+      "template": "Create commits for the current changes. Run `vendor/bin/pint --dirty` if PHP files changed, then `composer verify` (Pint check-only, PHPStan, ESLint, typecheck, build, calendar unit tests, Pest) and fix any failure you introduced before continuing. If the working tree contains UI files (`resources/views/**`, `resources/css/**`, `resources/js/**`), launch the `ui-reviewer` subagent to run the isolated CLI visual review (`/ui-check`) before committing; resolve its findings or explicitly accept them first. Then review `git status` and `git diff`, split the working tree into logical implementation units, and create one Conventional Commit per unit in English (fix/feat/docs/test/style/chore). Verify AGENTS.md compliance for each unit. Never stage .env files, credentials, or secrets. Report the resulting commit list.",
+    },
+    "verify": {
+      "description": "Run the unified verification gate (composer verify)",
+      "template": "Run the unified verification: `composer verify $ARGUMENTS`. With no arguments this runs every check (Pint check-only, PHPStan x2, ESLint, typecheck, build, calendar unit tests, Pest); arguments are appended to the final Pest step, so `/verify tests/Feature/Livewire/TaskListTest.php` narrows only the test run. Report the result per step. If a failure was introduced by this session's changes, apply the smallest fix and re-run. Otherwise explain each cause and wait for my approval before editing code.",
+    },
+    "review": {
+      "description": "Read-only review of the current diff via the reviewer subagent",
+      "agent": "reviewer",
+      "subagent": true,
+      "template": "Review $ARGUMENTS for correctness, regressions, and AGENTS.md conventions. If $ARGUMENTS is empty, review the current changes (`git status`, `git diff`, and `git diff --cached` for staged changes). Report findings in severity order with path:line references and end with a verdict (approve / needs changes). Do not edit files.",
     },
     "test": {
       "description": "Run PHP tests with Pest",
       "template": "Run the PHP tests: `./vendor/bin/pest $ARGUMENTS`. Report the results. If there are failures, explain each cause and the smallest fix, but wait for my approval before editing code.",
-    },
-    "check": {
-      "description": "Build frontend assets and run calendar unit tests",
-      "template": "Verify the frontend: run `npm run build`, then `npm run test:unit:calendar`. Report any build error or test failure with its cause.",
     },
     "style": {
       "description": "Format changed PHP files with Pint",
@@ -173,4 +325,38 @@
       "template": "Investigate the requested E2E failure with the Playwright MCP tools. Request: $ARGUMENTS. Do not use this for routine post-UI verification. Prerequisite: connect the playwright MCP server from the parent session via `/mcps` first; if the tools are unavailable, stop and report that prerequisite instead of guessing. Steps: 1) Reproduce the failing scenario against the dev server, with the dev database only. 2) Inspect the accessibility snapshot, console messages, and network requests to identify the cause. 3) When a locator or Playwright code is needed, prototype it with the Playwright-specific tools and report the exact snippet. 4) Report findings with severity, the exact step where each occurs, and any proposed locator/code. Do NOT edit project code. `npm run test:e2e` remains the authority for behavior contracts and screenshot baselines. After the investigation, disconnect playwright from the parent session via `/mcps`.",
     },
   },
+
+  // Hard-deny layer evaluated after permissions and saved approvals (see
+  // docs/harness.md). Placement matters: policies from broader config
+  // (global/system/Console) are evaluated later and can lift these denies,
+  // so re-check after changing global OpenCode config. Within this file
+  // the last matching statement wins. Every statement is a deny with no
+  // *.env.example exception: shell reads of the example file via these
+  // commands are blocked too (a multi-file read naming both a real env
+  // file and the example must not slip through on the example substring);
+  // use the read/grep tools for .env.example instead. The list is a
+  // speed bump, not exhaustive: interpreters (python, php -r, node -e)
+  // and directory-wide searches (grep -r .) are not covered.
+  "policies": [
+    { "action": "tool.use", "resource": "shell:cat *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:head *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:tail *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:grep *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:less *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rg *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:more *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:cut *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:strings *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:od *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:xxd *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:source *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:. *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sed *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:awk *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:cp *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:mv *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:tee *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:xargs *.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sort *.env*", "effect": "deny" },
+  ],
 }
