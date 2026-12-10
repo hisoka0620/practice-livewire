@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
-new #[Layout('components.layouts.auth')] class extends Component {
+new #[Layout('components.layouts.auth')] class extends Component
+{
     /**
      * Send an email verification notification to the user.
      */
@@ -40,7 +41,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
     </flux:text>
 
     @if (session('status') == 'verification-link-sent')
-        <flux:text class="text-center font-medium !dark:text-green-400 !text-green-600">
+        <flux:text class="text-center font-medium dark:text-green-400! text-green-600!">
             {{ __('A new verification link has been sent to the email address you provided during registration.') }}
         </flux:text>
     @endif

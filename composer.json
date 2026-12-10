@@ -14,11 +14,14 @@
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
         "livewire/flux": "^2.1.1",
+        "livewire/livewire": "^3.8.3",
         "livewire/volt": "^1.7.0",
         "wireui/wireui": "^2.4"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
+        "laravel/boost": "^1.8",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.18",
         "laravel/sail": "^1.41",
@@ -44,8 +47,12 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
+        "post-install-cmd": [
+            "@php scripts/enable-git-hooks.php"
+        ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "@php scripts/enable-git-hooks.php"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -62,6 +69,37 @@
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
+        ],
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+        ],
+        "analyse:tests": [
+            "@php vendor/bin/phpstan analyse -c phpstan.tests.neon --no-progress --memory-limit=1G"
+        ],
+        "verify:php": [
+            "@php vendor/bin/pint --test",
+            "@analyse",
+            "@analyse:tests",
+            "@php ./vendor/bin/pest"
+        ],
+        "verify:js": [
+            "npm run lint",
+            "npm run typecheck",
+            "npm run build",
+            "npm run test:unit:calendar"
+        ],
+        "verify": [
+            "@php vendor/bin/pint --test",
+            "@analyse",
+            "@analyse:tests",
+            "npm run lint",
+            "npm run typecheck",
+            "npm run build",
+            "npm run test:unit:calendar",
+            "@php ./vendor/bin/pest"
+        ],
+        "hooks:enable": [
+            "@php scripts/enable-git-hooks.php"
         ]
     },
     "extra": {

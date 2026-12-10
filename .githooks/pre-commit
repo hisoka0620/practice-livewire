@@ -1,0 +1,77 @@
+#!/bin/bash
+# Pre-commit gate (tracked in .githooks/, enabled via core.hooksPath; see
+# docs/harness.md). Deliberately light: style/lint on staged files plus the
+# whole-project static analysis for the touched side. The full suite is
+# `composer verify` locally and CI is the final gate.
+#
+# Limitations: the tools read working-tree files, so partially staged files
+# are checked with their unstaged hunks included. Bash 3.2 compatible
+# (macOS stock): no mapfile, no associative arrays.
+set -u
+
+fail=0
+
+step() {
+    desc="$1"
+    shift
+    echo "==> ${desc}"
+    if "$@"; then
+        echo "    ok"
+    else
+        echo "    FAILED: ${desc}" >&2
+        fail=1
+    fi
+}
+
+php_files=()
+js_files=()
+has_ts=0
+
+while IFS= read -r f; do
+    if [ -n "$f" ]; then php_files+=("$f"); fi
+done < <(git diff --cached --name-only --diff-filter=ACM -- '*.php')
+
+while IFS= read -r f; do
+    if [ -n "$f" ]; then
+        js_files+=("$f")
+        case "$f" in
+            *.ts|*.tsx) has_ts=1 ;;
+        esac
+    fi
+done < <(git diff --cached --name-only --diff-filter=ACM -- '*.js' '*.ts' '*.tsx' '*.jsx' '*.mjs')
+
+if [ "${#php_files[@]}" -gt 0 ]; then
+    if [ -x vendor/bin/pint ]; then
+        step "pint --test (staged PHP)" vendor/bin/pint --test "${php_files[@]}"
+    else
+        echo "pre-commit: vendor/bin/pint missing; run composer install" >&2
+        fail=1
+    fi
+    if [ -x vendor/bin/phpstan ]; then
+        # phpstan.neon pins the analyzed paths, so this is whole-project.
+        step "composer analyse (PHPStan)" composer analyse
+    else
+        echo "pre-commit: vendor/bin/phpstan missing; run composer install" >&2
+        fail=1
+    fi
+fi
+
+if [ "${#js_files[@]}" -gt 0 ]; then
+    if [ -x node_modules/.bin/eslint ]; then
+        step "eslint (staged JS/TS)" ./node_modules/.bin/eslint "${js_files[@]}"
+    else
+        echo "pre-commit: node_modules/.bin/eslint missing; run npm install" >&2
+        fail=1
+    fi
+    if [ "$has_ts" -eq 1 ]; then
+        step "npm run typecheck" npm run typecheck
+    fi
+fi
+
+if [ "$fail" -ne 0 ]; then
+    echo "pre-commit: blocked. Fix the failures above, or run \`composer verify\` for the full check." >&2
+    exit 1
+fi
+
+echo "pre-commit: ok"
+exit 0

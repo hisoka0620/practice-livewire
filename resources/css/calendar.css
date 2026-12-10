@@ -1,0 +1,1141 @@
+/* Theme tokens (docs/design/DESIGN.md §9.2). Light is the default and the
+   `.dark` block below flips the same variables, so every shared rule keeps a
+   single declaration for both themes. Status rings and time badges are not
+   tokenized: they keep their dark values in both themes (§9.2 note). */
+#task-calendar {
+    position: relative; /* Reference point for overlays */
+    background: var(--cal-panel-bg);
+    color: var(--cal-text-strong);
+    width: 100%;
+    /* Single fallback for the weekday header row height (JS measures the real
+       value and overwrites this). Used by the no-events overlay offset too. */
+    --fc-header-height: var(--calendar-header-height-fallback);
+    /* Deadline status tones are intentionally theme-invariant (DESIGN §9.2):
+       deep 700/600 hues stay distinct from the bright priority bands. */
+    --cal-status-in-progress: #0369a1;
+    --cal-status-due-soon: #d97706;
+    --cal-status-overdue: #b91c1c;
+    --cal-status-completed: #64748b;
+    /* Neutralize FullCalendar's default light "today" tint (it leaks onto the
+       weekday header of today's column); today is styled explicitly below */
+    --fc-today-bg-color: transparent;
+    /* Sky tone for the current-time indicator in the week view, matching the
+       today column wash below (FullCalendar's default is fire-engine red) */
+    --fc-now-indicator-color: rgba(56, 189, 248, 0.8);
+
+    /* Light theme (§9.2) */
+    --cal-panel-bg: #ffffff;
+    --cal-chip-bg: #ffffff;
+    --cal-chip-border: rgba(148, 163, 184, 0.35);
+    --cal-chip-text: #1e293b;
+    --cal-grid-border: rgba(148, 163, 184, 0.3);
+    --cal-text-strong: #1e293b;
+    --cal-text-muted: #475569;
+    --cal-text-faint: #94a3b8;
+    --cal-today-text: #0284c7;
+    --cal-selected-bg: rgba(56, 189, 248, 0.12);
+    --cal-selected-ring: rgba(2, 132, 199, 0.75);
+    --cal-action-hover-bg: rgba(15, 23, 42, 0.08);
+    --cal-overlay-bg: rgba(255, 255, 255, 0.6);
+}
+
+/* Dark theme (§2, unchanged values) */
+.dark #task-calendar {
+    --cal-panel-bg: rgba(38, 38, 38, 0.9);
+    --cal-chip-bg: rgba(39, 39, 42, 0.92);
+    --cal-chip-border: rgba(148, 163, 184, 0.22);
+    --cal-chip-text: #ffffff;
+    --cal-grid-border: rgba(148, 163, 184, 0.16);
+    --cal-text-strong: #e2e8f0;
+    --cal-text-muted: #cbd5e1;
+    --cal-text-faint: #94a3b8;
+    --cal-today-text: #7dd3fc;
+    --cal-selected-bg: rgba(56, 189, 248, 0.16);
+    --cal-selected-ring: rgba(56, 189, 248, 0.75);
+    --cal-action-hover-bg: rgba(255, 255, 255, 0.2);
+    --cal-overlay-bg: rgba(9, 9, 11, 0.6);
+}
+
+#calendar-container {
+    /* Measured at 1440x800: viewport 800 - page header 56 - command surface
+       (toolbar + filter row) - 8px gap
+       - weekday header 29 = the six equal week rows. The default density
+       keeps the 88px month cell floor; the max-height tiers below trade
+       cell height and type size for short viewports (CSS only, no JS
+       branching). */
+    --calendar-month-cell-min-height: 88px;
+    --calendar-weekday-height: 29px;
+    --calendar-command-padding-y: 8px;
+    --calendar-filter-padding-y: 6px;
+    --calendar-grid-gap: 8px;
+    /* Shared layout constants. The JS breakpoint (639px) and dot cap (3)
+       live in options.js; these are the matching CSS sizes. */
+    --calendar-header-height-fallback: 33px;
+    --calendar-mobile-cell-height: 44px;
+    --calendar-mobile-event-height: 8px;
+    --calendar-mobile-dot-size: 6px;
+}
+
+/* Month-view weekdays are uppercase short labels (SUN, MON, …) at every
+   width. The scoping keeps FullCalendar's locale short labels in week view. */
+#task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
+    text-transform: uppercase;
+}
+
+@media (min-width: 640px) {
+    #calendar-container {
+        margin-top: var(--calendar-grid-gap);
+        /* 12px covers FullCalendar's scrollgrid inset, the table row
+           overhead, and the 1px surface border; without it the scroller
+           overflows by ~4px at the 48px floor and creates the inner
+           scrollbar §4.7 forbids. */
+        min-height: calc(
+            6 * var(--calendar-month-cell-min-height) +
+                var(--calendar-weekday-height) + 12px
+        );
+    }
+
+    /* The command surface owns the border; the two bars inside it only
+       separate with a horizontal rule, so their vertical padding is the
+       knob the height tiers shrink. */
+    #calendar-controls {
+        padding-block: var(--calendar-command-padding-y);
+    }
+
+    #calendar-view-shell [data-calendar-filter-bar] {
+        padding-block: var(--calendar-filter-padding-y);
+    }
+
+    /* Rows are stretched by FullCalendar's expandRows over the sized
+       container. Content must never grow a row: the day frame clips at the
+       row boundary, so dense days fold into "+N more" instead of making
+       their week taller than the others. Tablet and desktop share the same
+       natural event flow below the date header (no fixed event offset). */
+    #task-calendar .fc-daygrid-day-frame {
+        display: block;
+        height: 100%;
+        min-height: var(--calendar-month-cell-min-height);
+        overflow: hidden;
+    }
+
+    #task-calendar .fc-daygrid-day-events {
+        min-height: 0;
+    }
+
+    /* Month-grid skin (internal grid lines, page fill, and upper-right date
+       numbers) is identical from tablet up. Week view keeps its own --fc-*
+       block below and is unaffected by the scoping. */
+    #task-calendar .fc-dayGridMonth-view {
+        --fc-border-color: var(--cal-grid-border);
+        --fc-page-bg-color: var(--cal-panel-bg);
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
+        flex-direction: row-reverse;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-number {
+        padding: 0.5rem 0.5rem 0;
+    }
+}
+
+#task-calendar .fc-col-header-cell-cushion,
+#task-calendar .fc-daygrid-day-number,
+#task-calendar .fc-daygrid-event-title,
+#task-calendar .fc-timegrid-event-title {
+    color: var(--cal-text-strong);
+}
+
+#task-calendar .fc-col-header-cell,
+#task-calendar .fc-col-header-cell-cushion,
+#task-calendar .fc-timegrid-col .fc-col-header-cell,
+#task-calendar .fc-col-header {
+    background: var(--cal-panel-bg);
+    color: var(--cal-text-muted);
+}
+
+/* Height tiers (desktop and tablet only). The month view must fit the
+   viewport from 500px up at every width from 640px. Below the 48px cell
+   floor the whole page scrolls; the month view itself never scrolls. Type
+   and padding shrink with the cell so the date number, one event row, and
+   "+N more" stay visible. */
+@media (min-width: 640px) and (max-height: 799px) {
+    #calendar-container {
+        --calendar-month-cell-min-height: 70px;
+        --calendar-weekday-height: 26px;
+        --calendar-command-padding-y: 4px;
+        --calendar-filter-padding-y: 4px;
+        --calendar-grid-gap: 6px;
+    }
+
+    #task-calendar .fc-col-header-cell-cushion {
+        padding-block: 2px;
+        font-size: 0.75rem;
+    }
+
+    #task-calendar .fc-daygrid-day-number {
+        padding: 2px 4px;
+        font-size: 0.8rem;
+    }
+
+    #task-calendar .fc-daygrid-event {
+        margin-top: 0;
+        font-size: 0.75rem;
+    }
+
+    #task-calendar .fc-daygrid-event .fc-event-title {
+        font-size: 0.75rem;
+    }
+}
+
+@media (min-width: 640px) and (max-height: 649px) {
+    #calendar-container {
+        --calendar-month-cell-min-height: 48px;
+        --calendar-weekday-height: 23px;
+        --calendar-command-padding-y: 2px;
+        --calendar-filter-padding-y: 2px;
+        --calendar-grid-gap: 4px;
+    }
+
+    #task-calendar .fc-col-header-cell-cushion {
+        padding-block: 1px;
+        font-size: 0.7rem;
+    }
+
+    #task-calendar .fc-daygrid-day-number {
+        padding: 1px 4px;
+        font-size: 0.7rem;
+        line-height: 1.1;
+    }
+
+    #task-calendar .fc-daygrid-event {
+        margin-top: 0;
+        font-size: 0.7rem;
+    }
+
+    #task-calendar .fc-daygrid-event .fc-event-title,
+    #task-calendar .fc-custom-event .fc-event-title {
+        font-size: 0.7rem;
+    }
+
+    /* The minimised chip: one text row, no padding above/below. */
+    #task-calendar .fc-daygrid-event .fc-custom-event {
+        padding-block: 0;
+    }
+
+    #task-calendar .fc-custom-event .fc-event-actions-trigger {
+        display: none;
+    }
+
+    #task-calendar .fc-daygrid-more-link {
+        font-size: 0.65rem;
+        line-height: 1.1;
+    }
+}
+
+@media (min-width: 1024px) {
+    #calendar-view-shell.calendar-month-desktop #calendar-command-surface {
+        display: grid;
+        gap: 0.5rem;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        border: 1px solid var(--color-zinc-200);
+        border-radius: 0.5rem;
+        background: var(--color-white);
+        padding-inline: 1rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .dark #calendar-view-shell.calendar-month-desktop #calendar-controls {
+        border-color: var(--color-zinc-700);
+        background: var(--color-zinc-800);
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls [data-calendar-period] {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: start;
+        text-align: left;
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls [data-calendar-date-picker] {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    #calendar-view-shell.calendar-month-desktop #calendar-controls > [role="group"] {
+        grid-column: 4;
+        grid-row: 1;
+    }
+
+    #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
+        border: 1px solid var(--color-zinc-200);
+        border-radius: 0.5rem;
+        background: var(--color-white);
+        padding: 0.5rem 1rem;
+        box-shadow: var(--shadow-sm);
+    }
+
+    /* At the narrowest desktop width the filters and the one-line legend
+       share the row, so reclaim the side padding that the roomier 1440px
+       layout can afford. */
+    @media (max-width: 1279px) {
+        #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
+            padding-inline: 0.625rem;
+        }
+    }
+
+    .dark #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] {
+        border-color: var(--color-zinc-700);
+        background: var(--color-zinc-800);
+    }
+
+    #calendar-view-shell.calendar-month-desktop [data-calendar-filter-bar] > div:last-child {
+        border: 0;
+        padding: 0;
+    }
+
+    @media (min-width: 1440px) {
+        #calendar-view-shell.calendar-week-desktop [data-calendar-period] {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            grid-column: 1 / -1;
+            transform: translate(-50%, -50%);
+        }
+    }
+
+}
+
+
+/* Adjacent-month dates and all their contents are subdued as one unit. */
+#task-calendar .fc-daygrid-day.fc-day-other .fc-daygrid-day-frame {
+    opacity: 0.45;
+}
+
+/* Distinguish weekend columns with a subtle background (the today rule below comes later and overrides it) */
+#task-calendar .fc-daygrid-day.fc-day-sat,
+#task-calendar .fc-daygrid-day.fc-day-sun {
+    background: rgba(148, 163, 184, 0.05);
+}
+
+#task-calendar .fc-daygrid-day.fc-day-today,
+#task-calendar .fc-timegrid-col .fc-col-header-cell.fc-day-today {
+    /* Subtle sky wash that ties into the sky-300 date number below */
+    background: rgba(56, 189, 248, 0.08);
+}
+
+/* Emphasize today's date number */
+#task-calendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+    color: var(--cal-today-text);
+    font-weight: 700;
+}
+
+/* Selected day of the mobile daily task list (resources/js/calendar.js
+   toggles .fc-day-selected on the day cell): a stronger sky wash plus a sky
+   ring, visually apart from the faint today tint. Must stay after the today
+   rule — both can apply to the same cell and this one wins on purpose. */
+#task-calendar .fc-daygrid-day.fc-day-selected {
+    background: var(--cal-selected-bg);
+    box-shadow: inset 0 0 0 2px var(--cal-selected-ring);
+}
+
+/* Use the default mouse cursor over the whole event element */
+#task-calendar .fc-event {
+    cursor: default;
+    /* The chip fill stays neutral in both themes; deadline status surfaces as
+       a tinted ring (`:has(.fc-status--*)` below), priority as the left band,
+       and completed tasks fade out. The mapper carries semantics only — no
+       FullCalendar `color` prop — so no inline style needs overriding here. */
+    background-color: var(--cal-chip-bg);
+    border-color: var(--cal-chip-border);
+}
+
+/* Layout inside an event */
+#task-calendar .fc-custom-event {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    /* The left padding reserves the priority band's 3px width plus a 1px gap,
+       so no blank column is left between the band and the content */
+    padding: 0 0.125rem 0 0.25rem;
+}
+
+#task-calendar .fc-event-actions-trigger {
+    display: flex;
+    flex: 0 0 1.25rem;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-left: auto;
+    border: 0;
+    border-radius: 0.2rem;
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    opacity: 0;
+    cursor: pointer;
+}
+
+#task-calendar .fc-event:hover .fc-event-actions-trigger,
+#task-calendar .fc-event:focus-within .fc-event-actions-trigger,
+#task-calendar .fc-event-actions-trigger:focus-visible {
+    opacity: 1;
+}
+
+#task-calendar .fc-event-actions-trigger:hover,
+#task-calendar .fc-event-actions-trigger:focus-visible {
+    background: var(--cal-action-hover-bg);
+}
+
+/* Touch devices have no ⋮ trigger anywhere (day cells, week lanes, and the
+   "+N more" popover): a tap on the chip (or the mobile priority dot) opens
+   the action menu instead (calendar.js routes event taps through the shared
+   touch rule below), whose Edit / Mark as Complete / Delete items replace
+   the trigger. Mobile month cells render dot markup without a trigger at
+   all; the touch rule keeps the week lanes and desktop-width chips safe. */
+@media (hover: none) and (pointer: coarse) {
+    #task-calendar .fc-event .fc-event-actions-trigger,
+    #task-calendar .fc-popover .fc-daygrid-event .fc-event-actions-trigger {
+        display: none;
+    }
+}
+
+/* Touch chips keep the freed trigger space for the title: let the content
+   absorb the row and hide the month time label as before. The media query
+   string matches TOUCH_POINTER_MEDIA_QUERY in resources/js/calendar/options.js
+   (the shared touch rule). */
+@media (hover: none) and (pointer: coarse) {
+    #task-calendar .fc-custom-event .fc-event-content {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    #task-calendar .fc-daygrid-event .fc-event-time {
+        display: none;
+    }
+}
+
+/* The priority band: a slim vertical stripe on the chip's left edge, out of
+   the flex flow so it costs no lane width (the left padding above reserves
+   its space). It replaces the old in-flow priority dot everywhere. */
+#task-calendar .fc-custom-event .fc-priority-band {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    /* Keep the rounding below the 3px band width so the band's left edge
+       stays visible instead of being rounded away (looks like blank space) */
+    border-radius: 0.125rem 0 0 0.125rem;
+}
+
+#task-calendar .fc-custom-event .fc-event-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+}
+
+#task-calendar .fc-custom-event .fc-event-time {
+    font-size: 0.75rem;
+    color: var(--cal-chip-text);
+    white-space: nowrap;
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#task-calendar .fc-custom-event .fc-event-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--cal-chip-text);
+}
+
+/* Deadline status on the time label: overdue and due-soon deadlines get a
+   tinted badge instead of the plain time text. The backgrounds mirror the
+   rings' deep tones; white text stays readable on this depth (the deep
+   700/600-level hues, unlike the washed-out translucent attempt). */
+#task-calendar .fc-custom-event .fc-event-time--overdue,
+#task-calendar .fc-custom-event .fc-event-time--due-soon {
+    padding: 0 0.25rem;
+    border-radius: 0.2rem;
+    color: #ffffff;
+}
+
+#task-calendar .fc-custom-event .fc-event-time--overdue {
+    background: var(--cal-status-overdue);
+}
+
+#task-calendar .fc-custom-event .fc-event-time--due-soon {
+    background: var(--cal-status-due-soon);
+}
+
+/* Deadline status ring: eventContent (options.js) tags every chip with a
+   `fc-status--*` class on its content root. The ring is a flat 1px line —
+   no fill, no glow — and the status is read from the HUE of a deep,
+   theme-harmonized tone: these chips sit on a dark theme, so bright
+   500-level hues glare next to the zinc fill AND collide with the bright
+   priority-band colors on the same chip, so every status rides a 600/700-
+   level hue that stays clearly apart from its bright band neighbor
+   (deep red vs #ef4444, deep sky vs #3b82f6, ...). Completed joins the
+   ring in a neutral gray distinct from the light #94a3b8 fallback.
+   Month/daygrid chips already have a 1px border, so only its color changes;
+   the 16px-tall week chip has border-width: 0 (a border would eat 2px of its
+   row, see the .fc-v-event rule below), so it gets a layout-neutral inset
+   box-shadow ring instead — it follows the chip's own border-radius there.
+   The time-label badges and the legend swatches mirror the same tones.
+   The mapper no longer sends a FullCalendar `color` prop, so no inline
+   border-color needs overriding: these :has() rules outrank the neutral
+   .fc-event fill by specificity alone. */
+#task-calendar .fc-daygrid-event:has(.fc-status--in-progress) {
+    border-color: var(--cal-status-in-progress);
+}
+
+#task-calendar .fc-daygrid-event:has(.fc-status--due-soon) {
+    border-color: var(--cal-status-due-soon);
+}
+
+#task-calendar .fc-daygrid-event:has(.fc-status--overdue) {
+    border-color: var(--cal-status-overdue);
+}
+
+#task-calendar .fc-daygrid-event:has(.fc-event-completed) {
+    border-color: var(--cal-status-completed);
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-status--in-progress) {
+    box-shadow: inset 0 0 0 1px var(--cal-status-in-progress);
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-status--due-soon) {
+    box-shadow: inset 0 0 0 1px var(--cal-status-due-soon);
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-status--overdue) {
+    box-shadow: inset 0 0 0 1px var(--cal-status-overdue);
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:has(.fc-event-completed) {
+    box-shadow: inset 0 0 0 1px var(--cal-status-completed);
+}
+
+/* A completed task fades out: muted text and a strikethrough title (the
+   priority band/dot keeps its color so the priority mapping stays readable).
+   The dot's day-cell copy is display:none (calendar.css mobile block); this
+   rule is what the "+N more" popover's completed rows pick up. */
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-time,
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-title,
+#task-calendar .fc-dot-event.fc-event-completed .fc-event-title {
+    color: var(--cal-text-faint);
+}
+
+#task-calendar .fc-custom-event.fc-event-completed .fc-event-title,
+#task-calendar .fc-dot-event.fc-event-completed .fc-event-title {
+    text-decoration: line-through;
+}
+
+@media (min-width: 640px) and (max-width: 900px) {
+    #task-calendar .fc-daygrid-event .fc-event-main,
+    #task-calendar .fc-daygrid-event .fc-custom-event {
+        min-width: 0;
+        gap: 0.125rem;
+    }
+
+    #task-calendar .fc-daygrid-event .fc-event-time {
+        display: none;
+    }
+
+    #task-calendar .fc-daygrid-event .fc-event-content {
+        flex: 1 1 0%;
+        min-width: 0;
+    }
+
+    #task-calendar .fc-daygrid-event .fc-event-title {
+        flex: 1 1 0%;
+        min-width: 0;
+    }
+}
+
+#task-calendar .fc-daygrid-more-link {
+    color: var(--cal-text-muted);
+}
+
+#task-calendar .fc-daygrid-more-link:hover {
+    opacity: 0.9;
+}
+
+/* Whether the full "+N more" label fits is a property of the DAY CELL's
+   width, not the viewport, so the label visibility is driven by a container
+   query on the link's own row wrapper (.fc-daygrid-day-bottom — a plain
+   block div whose inline size equals the day cell's content width, ~5px
+   narrower than the td):
+
+   - Mobile keeps the compact "+N" as the default and only shows " more"
+     once the row can fit it. The 50px threshold sits between the ~47px row at
+     390px (compact) and the ~52px row at 424px (full label) — the mobile
+     font is reduced to 0.6rem in the override block below. Above 639px the
+     rows are wider and always show the label.
+   - FullCalendar writes no inline styles on this link, so plain rules are
+     enough (no !important). */
+#task-calendar .fc-daygrid-day-bottom {
+    container-type: inline-size;
+}
+
+@container (max-width: 50px) {
+    #task-calendar .fc-daygrid-more-link .fc-more-link-label {
+        display: none;
+    }
+}
+
+/* Safety net for pathological counts (3-digit "+N more") or font-metric
+   outliers: cap the link at its row and clip the text at the cell edge
+   instead of letting it paint over the adjacent day cell. Unreachable while
+   the container query above governs the label. */
+#task-calendar .fc-daygrid-more-link {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+#task-calendar .fc-daygrid-event:hover {
+    opacity: 0.9;
+}
+
+/* ============================================================
+   timeGridWeek only: compact single-row chips (band | time | title | ⋮)
+   that inherit the shared month-view event layout above and sit inside
+   a 22px eventMinHeight chip (~35 minutes of grid space at the view's
+   ~0.6px/min scale). Deadlines closer than that overlap and are laid
+   out side by side (slotEventOverlap false) instead of covering each
+   other.
+   ============================================================ */
+#task-calendar .fc-timeGridWeek-view .fc-event-content {
+    /* The content (time + title) must be able to shrink inside the narrow
+       lane; without flex-basis 0 the nowrap time text (flex-shrink: 0 by
+       default from FullCalendar) lays itself outside the chip box and
+       zero-widths the title */
+    flex: 1 1 0%;
+    min-width: 0;
+    /* The shared layout has no gap, so the fully rendered time ran flush
+       into the title ("2:00Tier p…"). Half the shared 0.25rem gap keeps a
+       readable seam while saving lane space (the 1rem trigger above and the
+       tightened .fc-custom-event gaps already freed several px). The
+       popover rule below needs the same treatment for the same reason. */
+    gap: 0.125rem;
+}
+
+#task-calendar .fc-timeGridWeek-view ~ .fc-popover .fc-event-content {
+    gap: 0.125rem;
+}
+
+/* Tighten the dot|content and content|trigger gaps of the shared single-row
+   layout inside the week chip: desktop lane space is scarce and the trigger
+   is down to 1rem. */
+#task-calendar .fc-timeGridWeek-view .fc-custom-event {
+    gap: 0.125rem;
+}
+
+/* FullCalendar pads the event main box vertical by `padding: 1px 1px 0` and
+   renders the event `border: 1px solid` (the border color equals the fill, so
+   it is invisible but still eats 2px of the 16px chip). Zero them out so the
+   single-row content fills the chip edge to edge with no empty band below. */
+#task-calendar .fc-timeGridWeek-view .fc-v-event {
+    border-width: 0;
+}
+
+/* The 1px default margin shrinks the top/bottom-inset box of the absolutely
+   positioned chip by 1px and leaves the content poking out below */
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event {
+    margin-bottom: 0;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event .fc-event-main {
+    padding: 0;
+}
+
+/* Pin the single-row content to the chip box: if font metrics or zoom make
+   the row compute taller than the 22px chip, overflow: hidden clips inside
+   this box instead of the text painting below the pill's bottom edge. The
+   horizontal padding insets the row from the pill's rounded edges so the
+   content does not sit flush against them (the left padding reserves the
+   priority band's width, as in the shared layout). The row is also the
+   inline-size query container for the progressive time notation below: its
+   content-box width tells how much of the time text fits next to the band
+   and trigger. */
+#task-calendar .fc-timeGridWeek-view .fc-custom-event {
+    height: 100%;
+    padding: 0 0.25rem;
+    container-type: inline-size;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-event-time {
+    /* Unlike the shared month layout nothing may partially shrink here:
+       flex-shrinking the time produces "10:0…" fragments at every lane
+       width. The container-query tiers below decide between the notations
+       (or hiding the time) as a whole; the title absorbs the difference. */
+    /* Tailwind's preflight line-height (1.5) makes this 12px text an 18px
+       line box that inflates the single-row chip; the glyphs are 1em tall */
+    line-height: 1;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-event-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-event-actions-trigger {
+    /* Vertical room is scarce at ~0.6px per grid minute; keep the glyph's own
+       line box so the chip stays at eventMinHeight instead of growing taller */
+    height: auto;
+    align-self: center;
+    /* Desktop only: the 20px default trigger eats a fifth of an already
+       narrow lane. Narrow it to the 1rem glyph box. Touch devices hide the
+       trigger entirely (the shared touch rule further up), so the chip itself
+       remains the row-wide tap surface for opening the action menu. */
+    flex: 0 0 1rem;
+    width: 1rem;
+    max-height: 16px;
+}
+
+/* Progressive time notation as the lane narrows (the row above is the query
+   container). The meridiem goes first — the chip's position on the time axis
+   already disambiguates am/pm — then the whole time. The priority band is out
+   of the flex flow (only its reserved 4px padding costs lane space), so the
+   fixed row overhead (padding, 0.125rem gaps, 1rem desktop trigger) is ~24px.
+   Measured at the 12px chip font: "10:00 am" is ~51px and "10:00" ~31px — the
+   uppercase "10:00 AM" meridiem (§4.3) is within ~1px of that, so
+   the thresholds keep ~24px (2-3 glyphs) of title: the full notation fits
+   above ~99px of row content and the compact one above ~79px. (An
+   overdue/due-soon badge adds ~8px of padding around the time, so those
+   chips may drop the meridiem slightly earlier — the chip's position on the
+   time axis disambiguates. Touch devices hide the trigger, leaving the freed
+   ~8px to the title.) */
+@container (max-width: 99px) {
+    #task-calendar .fc-timeGridWeek-view .fc-event-time-meridiem {
+        display: none;
+    }
+}
+
+@container (max-width: 79px) {
+    #task-calendar .fc-timeGridWeek-view .fc-event-time {
+        display: none;
+    }
+}
+
+#task-calendar .fc-timegrid-more-link.fc-more-link {
+    background: var(--cal-panel-bg);
+    color: var(--cal-text-muted);
+}
+
+#task-calendar .fc-timegrid-more-link.fc-more-link:hover {
+    opacity: 0.9;
+}
+
+/* ============================================================
+   timeGridWeek: vertically center the event internals
+   ============================================================ */
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-event:hover {
+    opacity: 0.9;
+}
+
+/* ============================================================
+   timeGridWeek: the "+N more" link becomes a compact badge that
+   shares the chip row of its own collision slot.
+
+   FullCalendar stretches the link across the hidden events' whole
+   time range with inline `top`/`bottom`, covering the lane chips.
+   moreLinkDidMount (event-utils.js) keeps the inline `top` — it
+   anchors the badge to the start of its own collision slot, so
+   separate collision clusters in one day keep separate badges — and
+   drops the `bottom` stretch so the badge becomes a compact overlay
+   pinned to the row's right edge, painted over its cluster's
+   right-hand chip (the visible chips keep their natural lanes).
+
+   Sharing the chip row keeps the badge inside its own hour band:
+   a badge pushed below the chips would spill past the next hour
+   grid line whenever the deadline is not aligned to the hour
+   (e.g. 11:30), because the chips already fill the top 22px of
+   the ~50px band. The !important below guards the `bottom` drop:
+   FullCalendar re-applies its inline styles when it patches an
+   existing link in place (e.g. a fourth event joins the same
+   collision group), and only !important beats an inline style
+   (same pattern as the .fc-popover rules).
+   ============================================================ */
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-more-link.fc-more-link {
+    position: absolute;
+    right: 0;
+    /* The app is LTR-only; `left: auto` also defeats FullCalendar's RTL rule */
+    left: auto;
+    width: auto;
+    /* The badge is a chip-like pill, not a wide padded bar: match the chip
+       row (22px, eventMinHeight in calendar/options.js) and center the
+       compact "+N" in it. Border-box via Tailwind's preflight, so the
+       horizontal padding stays inside the row. */
+    display: flex;
+    align-items: center;
+    height: 22px;
+    /* !important: FullCalendar writes `bottom` as an inline style that
+       stretches the link over the hidden events' time range */
+    bottom: auto !important;
+    margin: 0;
+    padding: 0 0.25rem;
+    border-radius: 0.25rem;
+    max-width: 50%;
+    overflow: hidden;
+}
+
+/* Badge typography lives on the inner element, keeping the outer link a
+   pure positioning box (FullCalendar sizes it at 0.85em for slot math). */
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-more-link-inner.fc-sticky {
+    position: static;
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Keep " more" for assistive tech while the badge stays compact: sr-only
+   hides it visually without removing it from the accessibility tree. */
+#task-calendar .fc-timeGridWeek-view .fc-more-link-label {
+    @apply sr-only;
+}
+
+/* ============================================================
+   timeGridWeek only: finish the dark skin for the grid interior.
+   FullCalendar injects light defaults that calendar.css does not cover
+   (--fc-border-color #ddd, --fc-page-bg-color #fff); the month grid
+   predates this section and keeps its current look.
+   ============================================================ */
+#task-calendar .fc-timeGridWeek-view {
+    --fc-border-color: var(--cal-grid-border);
+    /* FullCalendar draws a 1px "separation" ring around timed events (and
+       drag mirrors) via box-shadow: 0 0 0 1px var(--fc-page-bg-color, #fff);
+       pointing the variable at the panel color removes the light-theme ring */
+    --fc-page-bg-color: var(--cal-panel-bg);
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-slot-label {
+    color: var(--cal-text-faint); /* Tone down the hour labels to the header-row text tone */
+}
+
+/* Weekend tint for the week view columns (the daygrid weekend rule above only
+   covers the month grid). Today stays explicit below because the shared
+   --fc-today-bg-color is intentionally transparent at the component root. */
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-col.fc-day-sat,
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-col.fc-day-sun {
+    background: rgba(148, 163, 184, 0.05);
+}
+
+#task-calendar .fc-timeGridWeek-view .fc-timegrid-col.fc-day-today {
+    /* Same sky wash as the today weekday header rule below (must come after
+       the weekend rule so a Saturday/Sunday today keeps the today tint) */
+    background: rgba(56, 189, 248, 0.08);
+}
+
+/* ============================================================
+   Adjust the popover appearance
+   ============================================================ */
+#task-calendar .fc-popover {
+    background: var(--cal-panel-bg);
+    border: 1px solid var(--cal-chip-border);
+    color: var(--cal-text-muted);
+}
+
+/* ============================================================
+   Overlay shown when there are no events
+   ============================================================ */
+#task-calendar .fc-no-events-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    /* Offset down by the calendar header / weekday row height to align to the visual center */
+    padding-top: var(--fc-header-height, var(--calendar-header-height-fallback));
+    padding-bottom: 0;
+    /* Cover only the grid part with a faint shutter */
+    background: var(--cal-overlay-bg);
+    background-clip: content-box; /* Restrict the background to the content box only */
+    pointer-events: none;
+    z-index: 10;
+    border-radius: 0 0 0.75rem 0.75rem;
+}
+
+#task-calendar .fc-no-events-overlay__icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+#task-calendar .fc-no-events-overlay__title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--cal-text-strong);
+    margin: 0;
+}
+
+#task-calendar .fc-no-events-overlay__sub {
+    font-size: 0.75rem;
+    color: var(--cal-text-muted);
+    margin: 0;
+}
+
+/* ============================================================
+   Mobile month grid (≤ 639px) — the single source for all mobile
+   rules. It stays after the shared month/week/popover rules so the
+   compact dot layout wins by cascade order, without !important.
+   Day cells are visual dot targets; the day list below the grid owns
+   inspection and creation. Sizes mirror the JS breakpoint (639px)
+   and dot cap (3) in calendar/options.js.
+   ============================================================ */
+@media (max-width: 639px) {
+    #calendar-container {
+        /* The FullCalendar height option is "auto" here, so the container
+           must not force a height; the page scrolls on short phones. */
+        height: auto;
+    }
+
+    #task-calendar {
+        --fc-border-color: transparent;
+        /* FullCalendar defaults this to white and the desktop override lives
+           in a min-width query, so mobile needs its own themed page fill. */
+        --fc-page-bg-color: var(--cal-panel-bg);
+    }
+
+    /* Flat weekday row: no panel fill or separators. Uppercase short labels
+       come from the shared month-view rule. The sticky header <th> sits
+       outside .fc-col-header, so clear it too. */
+    #task-calendar .fc-scrollgrid-section-header th,
+    #task-calendar .fc-col-header,
+    #task-calendar .fc-col-header-cell,
+    #task-calendar .fc-col-header-cell-cushion {
+        background: transparent;
+        border-color: transparent;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion {
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 1.2;
+        padding: 6px 0 4px;
+    }
+
+    /* Fixed 44px rows: a "+N more" row must not make its week taller than
+       the five empty ones. Date number on top, small gap before the dots. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-frame {
+        height: var(--calendar-mobile-cell-height);
+        min-height: var(--calendar-mobile-cell-height);
+        overflow: hidden;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-top {
+        flex-direction: row;
+        justify-content: center;
+        padding: 0;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-number {
+        font-size: 0.8125rem;
+        line-height: 1.1;
+        padding: 2px 0 0;
+    }
+
+    /* Dots share one centered row instead of stacking into event lanes. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-events {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        justify-content: center;
+        margin-top: 2px;
+        min-height: 0;
+        padding: 0;
+    }
+
+    /* A day-cell event is only a colored dot: clear every chip surface and
+       collapse it to dot height. The mapper writes no inline color, so no
+       !important is needed to beat one. */
+    #task-calendar .fc-daygrid-day .fc-daygrid-event.fc-event {
+        align-items: center;
+        background: transparent;
+        border-color: transparent;
+        border-radius: 0;
+        border-width: 0;
+        box-shadow: none;
+        display: inline-flex;
+        height: var(--calendar-mobile-event-height);
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+        width: auto;
+    }
+
+    /* FullCalendar sizes event harnesses at 24px; collapse them to the dot
+       height so the harness row + more link stay inside the cell. The harness
+       itself must be a flex container: as an inline-flex child the event is
+       baseline-aligned ~11px lower and overlaps the more link. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-events > .fc-daygrid-event-harness {
+        align-items: center;
+        display: flex;
+        height: var(--calendar-mobile-event-height);
+        min-height: var(--calendar-mobile-event-height);
+    }
+
+    /* The more-link row is a flex sibling of the dot row: without an
+       explicit basis it shrinks to 0px and its container query hides the
+       label at every width. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day-bottom {
+        display: flex;
+        flex: 1 1 100%;
+        justify-content: center;
+        min-width: 0;
+        text-align: center;
+        width: 100%;
+    }
+
+    #task-calendar .fc-daygrid-day .fc-dot-event {
+        align-items: center;
+        display: flex;
+        gap: 0.375rem;
+        height: 100%;
+        justify-content: center;
+    }
+
+    /* The dot size applies in day cells and in the "+N more" popover rows
+       (the popover un-hides the same dot markup). */
+    #task-calendar .fc-daygrid-day .fc-priority-dot {
+        border-radius: 9999px;
+        flex-shrink: 0;
+        height: var(--calendar-mobile-dot-size);
+        width: var(--calendar-mobile-dot-size);
+    }
+
+    #task-calendar .fc-daygrid-day .fc-dot-event.fc-status--overdue .fc-priority-dot {
+        box-shadow: 0 0 0 1px var(--cal-status-overdue), 0 0 0 2px var(--cal-panel-bg);
+    }
+
+    /* A completed task's dot dims instead of graying (the priority color
+       stays readable, same trade as the chip's band). */
+    #task-calendar .fc-daygrid-day .fc-dot-event.fc-event-completed {
+        opacity: 0.45;
+    }
+
+    #task-calendar .fc-daygrid-day .fc-dot-event-text {
+        display: none;
+    }
+
+    /* Adjacent-month days fade as a whole, including their dots. */
+    #task-calendar .fc-daygrid-day.fc-day-other .fc-daygrid-day-frame {
+        opacity: 0.3;
+    }
+
+    /* No weekend tint and no today wash on the flat mobile grid. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day.fc-day-sat,
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day.fc-day-sun,
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day.fc-day-today,
+    #task-calendar .fc-dayGridMonth-view .fc-col-header-cell.fc-day-today {
+        background: transparent;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+        color: var(--cal-today-text);
+    }
+
+    /* The selected day reads as a small rounded tile, not a full-cell wash. */
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day.fc-day-selected {
+        background: var(--cal-selected-bg);
+        border-radius: 0.5rem;
+        box-shadow: inset 0 0 0 1px var(--cal-selected-ring);
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-day.fc-day-selected .fc-daygrid-day-number {
+        color: var(--cal-selected-ring);
+        font-weight: 700;
+    }
+
+    #task-calendar .fc-dayGridMonth-view .fc-daygrid-more-link {
+        font-size: 0.6rem;
+        letter-spacing: -0.01em;
+        line-height: 1;
+        margin: 0;
+        /* Visual only: the more-link handler must not see the click, so no
+           popover DOM is created. The cell tap selects the day instead. */
+        pointer-events: none;
+    }
+
+    /* Popovers are visual only on mobile: keep the box measurable for
+       FullCalendar's placement code but never paint it. Never override its
+       inline top/left — that breaks Popover.updateSize(). */
+    #task-calendar .fc-popover {
+        visibility: hidden;
+        display: none;
+        max-width: calc(100% - 1rem);
+    }
+
+    #task-calendar .fc-popover .fc-popover-arrow {
+        display: none;
+    }
+
+    #task-calendar .fc-popover-body {
+        max-height: min(60vh, 360px);
+        overflow-y: auto;
+    }
+
+    /* The "+N more" popover un-hides the dot rows' time and title nodes. */
+    #task-calendar .fc-popover .fc-dot-event {
+        align-items: center;
+        display: flex;
+        gap: 0.375rem;
+        padding: 0.25rem 0.375rem;
+    }
+
+    #task-calendar .fc-popover .fc-dot-event .fc-dot-event-text {
+        align-items: center;
+        display: flex;
+        flex: 1 1 auto;
+        gap: 0.375rem;
+        min-width: 0;
+    }
+
+    #task-calendar .fc-popover .fc-dot-event .fc-event-time {
+        color: var(--cal-text-muted);
+        flex-shrink: 0;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    #task-calendar .fc-popover .fc-dot-event .fc-event-title {
+        color: var(--cal-chip-text);
+        flex: 1 1 auto;
+        font-size: 0.85rem;
+        font-weight: 600;
+        line-height: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

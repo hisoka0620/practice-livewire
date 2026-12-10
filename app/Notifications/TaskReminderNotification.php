@@ -4,7 +4,6 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
@@ -71,7 +70,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
             ->icon('/favicon.ico')
             ->body($body)
             ->action('View Tasks', 'view_tasks')
-            ->data(['url' => url('/todo-list'), 'due_count' => $this->dueCount])
+            ->data(['url' => url('/tasks'), 'due_count' => $this->dueCount])
             ->options(['TTL' => 86400]); // 24 hours in seconds
     }
 }
