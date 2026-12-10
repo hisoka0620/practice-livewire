@@ -20,7 +20,7 @@ Personal Todo application with calendar view and web-push notifications.
 - `docs/design/screenshot/*.png` are layout, structure, and proportion references only. Follow `DESIGN.md` when visual styling differs.
 - Read only design files relevant to the screen. Do not read `docs/design/stitch/*.html` unless asked.
 - Recreate designs using Flux UI and the project Tailwind setup; never copy Stitch HTML or its Tailwind configuration.
-- After implementing a screen, compare it with its reference in a live browser using the `chrome-devtools-cli` skill; use the widths listed in "UI verification with chrome-devtools-cli".
+- After implementing a screen, compare it with its reference in a live browser using the `chrome-devtools-cli` skill; follow the "UI検証" section in `resources/views/AGENTS.md`.
 
 ### Stitch MCP
 
@@ -50,7 +50,8 @@ Personal Todo application with calendar view and web-push notifications.
 ## Commands & Workflow
 
 - Dev stack: `composer run dev`
-- PHP formatting: `vendor/bin/pint --dirty` after PHP changes
+- Unified verification: `composer verify` (all checks, build before Pest), `composer verify:php` (Pint check-only, PHPStan, Pest), `composer verify:js` (ESLint, typecheck, build, calendar unit tests). Run the applicable command and fix failures you introduced before reporting completion or committing. On a fresh clone without built assets, run `composer verify` (or `verify:js` first) so Pest has a Vite manifest.
+- Git hooks: `composer install` enables the tracked `.githooks/` pre-commit gate via `composer hooks:enable` (see `docs/harness.md`).
 - PHP tests: `./vendor/bin/pest` (or a specific file, e.g. `./vendor/bin/pest tests/Feature/Livewire/TaskListTest.php`)
 - Static analysis: `composer analyse` (Larastan, level 5, `app/` + `database/factories/` + `database/seeders/`)
 - Static analysis (Pest config): `composer analyse:tests` (level 5, `tests/Pest.php` + `tests/TestCase.php`)
@@ -58,32 +59,11 @@ Personal Todo application with calendar view and web-push notifications.
 - JavaScript lint and type check: `npm run lint` and `npm run typecheck` after project JavaScript/TypeScript changes
 - After significant calendar UI changes, update `docs/mobile-manual-qa.md` with real-device checks. Keep its checklist in sync with calendar UI changes.
 
-### UI verification with chrome-devtools-cli
+### UI verification
 
-- Use the `chrome-devtools-cli` skill for all UI implementation and routine visual review in `resources/views/`, `resources/css/`, or `resources/js/` (especially responsive and calendar work). Load it before iterating on markup or styles. Playwright MCP is not part of this routine flow (see "Playwright MCP (on demand)" below).
-- A project `postToolUse` hook injects a short reminder only after a UI file edit; when it appears, load the skill immediately. No hook runs before build or E2E commands.
-- Drive the live dev server with the CLI: `new_page`, `resize_page`, `take_snapshot`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. The background server starts implicitly, so do not run `start`/`status`/`stop` before each use. Inspect the relevant widths (320, 375, 390, 480, 639, 768, 1024, 1440).
-- Diagnose layout and cascade problems in the live browser with `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) instead of adding throwaway E2E specs or repeating full rebuild/test cycles.
-- When a transient UI glitch is suspected, instrument event listeners before the action to record state, then turn a reproduction into an E2E test.
-- Routine visual review runs as an isolated read-only subagent via `/ui-check`; it uses the same CLI and returns findings only, never fixes.
-- Keep Playwright E2E for behavior contracts and screenshot baselines; refresh baselines only for intentional visual changes.
-- The CLI is deliberately not registered as an MCP server and no extra skills are added; invoke it through the skill and shell commands only.
-
-### Playwright MCP (on demand)
-
-- Playwright MCP is disconnected by default and denied globally; only the `e2e-prober` subagent may use it via `/e2e-probe`.
-- Connect it from the parent session with `/mcps` before running `/e2e-probe`; the child session cannot connect servers itself. Disconnect it again when the investigation is done.
-- Call it only for: interactive reproduction of a failing `npm run test:e2e` case; prototyping locators or Playwright code for a spec; verifying behavior in an independent browser when CLI page state may be stale or contaminated; dialogs, tabs, or wait-sensitive scenarios; browser-engine-specific checks.
-- Do not call it for routine styling iteration, CSS cascade diagnosis (`get_css_styles` is CLI-only), routine width checks, Lighthouse audits, or network mocking. Use the CLI for those.
-- `npm run test:e2e` remains the authority for behavior contracts and screenshot baselines; do not refresh baselines from an ad-hoc MCP session.
-
-### Post-implementation UI verification
-
-- While iterating on markup or styles, keep using the CLI directly in the current session. Do not run `/ui-check` or `/e2e-probe` until the UI change is settled.
-- Once a UI change is settled (or before committing any UI file), run the isolated visual review via `/ui-check`, which launches the `ui-reviewer` subagent using the CLI. It reports findings only; the parent session applies fixes.
-- If `npm run test:e2e` fails or a failing case needs interactive reproduction, connect playwright with `/mcps` in the parent session and run `/e2e-probe <details>`; disconnect afterwards. This is reactive investigation, not a routine post-UI check.
-- A UI change that may affect behavior contracts or screenshot baselines: review with `/ui-check`, then run `npm run test:e2e`; investigate failures with `/e2e-probe`. Refresh baselines only for intentional visual changes.
-- When a transient glitch is suspected, instrument listeners with the CLI and turn the reproduction into an E2E test rather than reaching for `/e2e-probe`.
+- Read the "UI検証" section in `resources/views/AGENTS.md` before any UI work (`resources/views/`, `resources/css/`, or `resources/js/`) and follow it; that section is the single source of truth for the procedure.
+- Routine visual checks use the `chrome-devtools-cli` skill (CLI via shell, not MCP); Playwright MCP is reserved for `/e2e-probe`.
+- Once a UI change is settled, run `/ui-check`; use `/e2e-probe` only when `npm run test:e2e` fails.
 
 ### Commits
 
@@ -96,6 +76,7 @@ Personal Todo application with calendar view and web-push notifications.
 
 - Never run `migrate:fresh`, `migrate:reset`, `db:wipe`, or `git reset --hard` without explicit user permission.
 - Never expose or commit `.env` files, credentials, secret keys, or VAPID private keys. Generate VAPID keys only with `php artisan webpush:vapid`.
+- Never bypass the `.githooks/` pre-commit gate with `--no-verify`. The hook is a local sensor only; CI is the final gate (see `docs/harness.md`).
 
 ## Laravel Boost (OpenCode MCP)
 

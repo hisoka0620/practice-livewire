@@ -2,6 +2,7 @@
 
 Rules for JavaScript under `resources/js/`. Cross-cutting rules (language,
 commits, safety) live in the root `AGENTS.md`.
+UI変更の検証手順は `resources/views/AGENTS.md` の「UI検証」節に従うこと。
 
 ## Requirements
 
