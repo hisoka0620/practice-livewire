@@ -47,8 +47,12 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
+        "post-install-cmd": [
+            "@php scripts/enable-git-hooks.php"
+        ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
+            "@php scripts/enable-git-hooks.php"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -71,6 +75,31 @@
         ],
         "analyse:tests": [
             "@php vendor/bin/phpstan analyse -c phpstan.tests.neon --no-progress --memory-limit=1G"
+        ],
+        "verify:php": [
+            "@php vendor/bin/pint --test",
+            "@analyse",
+            "@analyse:tests",
+            "@php ./vendor/bin/pest"
+        ],
+        "verify:js": [
+            "npm run lint",
+            "npm run typecheck",
+            "npm run build",
+            "npm run test:unit:calendar"
+        ],
+        "verify": [
+            "@php vendor/bin/pint --test",
+            "@analyse",
+            "@analyse:tests",
+            "npm run lint",
+            "npm run typecheck",
+            "npm run build",
+            "npm run test:unit:calendar",
+            "@php ./vendor/bin/pest"
+        ],
+        "hooks:enable": [
+            "@php scripts/enable-git-hooks.php"
         ]
     },
     "extra": {
