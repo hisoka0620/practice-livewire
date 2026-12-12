@@ -1,7 +1,8 @@
 # Harness Notes — OpenCode
 
-Why the project harness (`opencode.jsonc`, `.opencode/agents/`, composer
-scripts, git hooks) is shaped the way it is, and what to do when it bites.
+Why the project harness (`opencode.jsonc`, `.opencode/agents/`,
+`.opencode/commands/`, `.opencode/skills/`, composer scripts, git hooks)
+is shaped the way it is, and what to do when it bites.
 The root `AGENTS.md` stays a short map; UI verification procedure lives in
 `resources/views/AGENTS.md` ("UI検証") and is not repeated here.
 
@@ -26,6 +27,41 @@ The root `AGENTS.md` stays a short map; UI verification procedure lives in
   only the test run.
 - Pint in verification is always `--test` (check-only). Rewriting stays
   explicit: `vendor/bin/pint --dirty` (`/style`) or the auto-formatter.
+- Local/CI version skew is accepted: local runs may use newer PHP/Node
+  than CI (PHP 8.4 / Node 22 in the workflows). CI remains the final
+  gate; write PHP 8.2-compatible code regardless of the local runtime.
+
+## Agent and command definitions
+
+- Agent and command definitions live in Markdown files, one per
+  definition: `.opencode/agents/<id>.md` (frontmatter `description` /
+  `mode` / `model` / `permissions`, body = system prompt) and
+  `.opencode/commands/<name>.md` (frontmatter `description` / `agent` /
+  `subagent` / `model`, body = prompt template). `opencode.jsonc` holds
+  machine configuration only (formatter, watcher, compaction, MCP,
+  permissions, policies) — no `agents` or `commands` blocks; do not
+  reintroduce them, or the same definition will exist in two places.
+- Subagent delegation for `/review`, `/ui-check`, and `/e2e-probe` is
+  declared in the command frontmatter (`agent` + `subagent: true`),
+  not in the template body.
+- `/e2e-probe` investigation steps live in
+  `.opencode/agents/e2e-prober.md`; the command template only carries
+  the request and the prerequisite. Disconnecting Playwright via
+  `/mcps` after an investigation is the parent session's job — a child
+  session cannot disconnect the parent's MCP servers.
+- Read-only subagents are enforced by permissions in their frontmatter
+  (see Permissions rationale), never by prompt text alone.
+- `/harness-stats` is read-only: it summarizes `opencode stats`
+  against `docs/harness-evaluation.md` and never writes to the ledger.
+  Ledger entries are added only on explicit request.
+
+## Harness evaluation
+
+- Measurement base is `opencode stats --project . --json`; the ledger,
+  baseline snapshot, metrics caveats, and comparison procedure live in
+  `docs/harness-evaluation.md`. Tool `failed` counts mix intentional
+  permission denials with real errors and cannot be separated from
+  stats alone — record denials observed in-session separately.
 
 ## Permissions rationale (`opencode.jsonc`)
 
@@ -178,10 +214,29 @@ with mode `100755`.
 
 ## Prerequisites and assumptions
 
-- The `chrome-devtools-cli` skill lives globally at
-  `~/.config/opencode/skills/chrome-devtools-cli/` (not vendored). UI
-  verification needs it installed on each machine; see "UI検証" in
-  `resources/views/AGENTS.md`.
+- The `chrome-devtools-cli` skill is vendored at
+  `.opencode/skills/chrome-devtools-cli/` from upstream
+  `ChromeDevTools/chrome-devtools-mcp` (npm `chrome-devtools-mcp`,
+  Apache-2.0; vendored at 1.16.0 — see the note at the top of its
+  `SKILL.md`). Project skills shadow global ones, so updating the
+  global copy alone has no effect here: to sync, update the npm
+  package to a pinned version, re-copy the folder from
+  `$(npm root -g)/chrome-devtools-mcp/skills/chrome-devtools-cli`
+  plus the package-root `LICENSE` (kept in the skill folder), and
+  reapply the vendoring note. The CLI binary itself still needs a
+  global install on each machine (see the skill's
+  `references/installation.md`).
+- The `laravel-livewire` skill (`.opencode/skills/laravel-livewire/`)
+  is this project's cross-layer playbook. It summarizes the workflow
+  and points to the nearest `AGENTS.md` files for area rules; on any
+  conflict the nearest `AGENTS.md` (and `docs/requirements.md`) win.
+  Keep invariants there, procedures here.
+- OpenCode is the canonical harness client. Cursor / Cline / Copilot
+  files (`.cursor/`, `.clinerules/`, `.github/`) are deliberately not
+  changed by harness work unless explicitly requested; several are
+  thin pointers to `AGENTS.md`. Known debt: Cline's completion
+  criteria in `.clinerules/00-core.md` differ slightly from the
+  `composer verify` flow above — revisit only if Cline use grows.
 - `opencode2` on this machine is a local shell shim that execs
   `opencode` (both report v2.5.0); upstream documents a single `opencode`
   command. Nothing in the harness depends on the shim name.
@@ -193,14 +248,17 @@ with mode `100755`.
 
 ## Compaction
 
-`hy4-flash-free` catalog limits (checked via `/api/model`): context
-1048576, input 983040, output 65536. The compaction window follows the
-input limit, so `buffer: "20%"` keeps ~197k tokens free and starts
-automatic compaction near ~786k; `keep.tokens: 24000` (default 15000)
-retains more recent tool output beside the summary. The same percentage
-on a 128k model compacts at ~80% full, so the setting is portable. The
-project's provider override sets only `context` (same value as the
-catalog); `input` is deliberately left at the catalog value.
+No model is pinned in project config; provider catalog limits apply
+as-is. Baseline model recorded at design time (2026-12): the active
+free session model was `opencode/muse-ember-1.1-free` with catalog
+context 1048576 / output 270000 / cost 0 (checked via `/api/model`;
+re-check there if the active model changes). The compaction settings
+are model-independent: `buffer` is a percentage of the active model's
+context window kept free (`"20%"` ⇒ compaction near ~80% full on any
+window size), and `keep.tokens: 24000` (default 15000) retains more
+recent tool output beside the summary. An earlier per-model provider
+override (for a since-rotated free model) was removed as stale; do not
+re-add per-model limit overrides without a catalog mismatch to fix.
 
 ## Failure handling
 

@@ -1,0 +1,7 @@
+---
+description: Isolated read-only visual review via chrome-devtools-cli; run after a UI change is settled, not during implementation
+agent: ui-reviewer
+subagent: true
+---
+
+Visually verify the current UI. Target: $ARGUMENTS (if empty, use the UI files in the working tree diff; if there is no UI diff, ask the user for a target instead of reviewing the whole app). Steps: 1) Reuse an already-running dev server (`composer run dev`) if present; otherwise run `npm run build` and start `php artisan serve` in the background. 2) Load the `chrome-devtools-cli` skill and drive the live dev server with its shell commands: `new_page`, `resize_page`, `take_snapshot`, `take_screenshot`, `get_css_styles`, and `evaluate_script`. Inspect each target page at 320, 375, 390, 480, 639, 768, 1024, and 1440 px widths (resize between passes). 3) Inspect screenshots and the accessibility snapshot to check structure, focus order, and obvious contrast issues. For any layout or cascade defect, use `get_css_styles` (matched rules, `@media`, computed values) and `evaluate_script` (`getBoundingClientRect`, `getComputedStyle`) to identify the cause. 4) Compare against the referenced design or mockup if any was provided. 5) Report visual / layout / spacing / responsive defects with severity and the exact page + viewport where each was found. Do NOT fix code in this run unless explicitly asked; the parent session applies fixes. Testing on the dev server only, never the app database.
