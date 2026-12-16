@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -13,6 +14,15 @@ use Tests\TestCase;
 class SendTaskRemindersTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Pin noon so arrange/command `now()` comparisons and all-day
+        // boundaries cannot flip between setup and execution.
+        $this->travelTo(Carbon::parse('2026-01-15 12:00:00'));
+    }
 
     public function test_it_sends_push_notifications_to_users_with_due_tasks()
     {

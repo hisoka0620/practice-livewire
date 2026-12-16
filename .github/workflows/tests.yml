@@ -33,7 +33,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Node Dependencies
-        run: npm i
+        run: npm ci
 
       - name: Add Flux Credentials Loaded From ENV
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
@@ -71,3 +71,12 @@ jobs:
 
       - name: Verify PHP (Pint check, PHPStan, Pest)
         run: composer verify:php
+
+      - name: Upload PHPUnit result on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-junit
+          path: storage/logs/phpunit-junit.xml
+          retention-days: 7
+          if-no-files-found: ignore

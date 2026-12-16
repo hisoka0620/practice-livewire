@@ -31,7 +31,7 @@ jobs:
       - name: Install Dependencies
         run: |
           composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-          npm install
+          npm ci
 
       # Check-only: --test fails the job instead of rewriting files
       # (the former auto-commit step was disabled, so plain `pint` never gated).
