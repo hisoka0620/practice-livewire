@@ -227,10 +227,53 @@ with mode `100755`.
   global install on each machine (see the skill's
   `references/installation.md`).
 - The `laravel-livewire` skill (`.opencode/skills/laravel-livewire/`)
-  is this project's cross-layer playbook. It summarizes the workflow
-  and points to the nearest `AGENTS.md` files for area rules; on any
-  conflict the nearest `AGENTS.md` (and `docs/requirements.md`) win.
-  Keep invariants there, procedures here.
+  is this project's cross-layer playbook, scoped by its description to
+  project-specific concepts (TaskForm, TaskActions/TaskQuery,
+  TaskPolicy, user scoping, deadline semantics). It summarizes the
+  workflow and points to the nearest `AGENTS.md` files for area rules;
+  on any conflict the nearest `AGENTS.md` (and `docs/requirements.md`)
+  win. Keep invariants there, procedures here. Generic Livewire, Volt,
+  and Flux APIs belong to the Boost-generated skills below.
+- **Laravel Boost skills (v2.11.1, generated; guidelines not enabled).**
+  Boost-generated skills live in `.agents/skills/` (Boost's default
+  path; OpenCode v2 detects it as a project compatibility skill
+  source, verified 2026-12-15). Adopted: `livewire-development`,
+  `volt-development`, `fluxui-development`, `laravel-best-practices`,
+  `testing-best-practices`. Excluded via `config/boost.php`
+  `skills.exclude` (the only customized part of the published
+  template): `tailwindcss-development` (overlaps the project
+  Tailwind/FullCalendar rules and triggers too broadly),
+  `infer-conventions` (would create a second rule store in
+  `.ai/rules`), and `deploying-to-cloud` (this project does not use
+  Laravel Cloud; `boost.json` `"cloud": false` disables its discovery
+  and was verified to affect only that integration skill).
+  `pest-testing` appears in upstream docs but is not generated for
+  this stack (verified in an isolated copy). Generated-skill rules:
+  - Never hand-edit `.agents/skills/*`. `boost:update` deletes and
+    rewrites managed skill directories, and `boost.json` `skills` is
+    a tracking output, not a selection input — removing an entry
+    there does not exclude a skill. Permanent exclusion belongs in
+    `config/boost.php` `skills.exclude`.
+  - Hand-written skills stay in `.opencode/skills/`
+    (`laravel-livewire`, `chrome-devtools-cli`) and win over
+    `.agents/skills/` on ID collision (verified experimentally). No
+    custom skills under `.ai/skills/` are used today; if one is added
+    later, Boost treats that directory as the protected source and
+    mirrors it into `.agents/skills/` (symlink for plain Markdown).
+  - Precedence: `docs/requirements.md` and the nearest `AGENTS.md`,
+    then the project-specific `laravel-livewire` skill, then the
+    Boost-generated generic skills (which themselves instruct
+    following existing project conventions first).
+  - To update, run `php artisan boost:update --no-discover` and
+    review the diff; generated files are tracked in git. New upstream
+    skills are added automatically on update unless excluded —
+    re-check the adopted/excluded list above when that happens.
+  - Boost v2 MCP surface changed: `application-info` and
+    `list-routes` were removed. Available tools are `search-docs`,
+    `browser-logs`, the `database-*` tools, `last-error`,
+    `read-log-entries`, `get-absolute-url`, and `record-rule` (do not
+    call `record-rule` unless recording a rule was explicitly
+    requested).
 - OpenCode is the canonical harness client. Cursor / Cline / Copilot
   files (`.cursor/`, `.clinerules/`, `.github/`) are deliberately not
   changed by harness work unless explicitly requested; several are
@@ -242,9 +285,72 @@ with mode `100755`.
   command. Nothing in the harness depends on the shim name.
 - Laravel Boost MCP tools use the dev MySQL database; never point them at
   `database/e2e.sqlite` (root `AGENTS.md`).
-- MCP posture is unchanged: laravel-boost connected (tinker asks),
-  Playwright and Stitch disabled and globally denied, re-allowed only for
-  their on-demand subagents via `/mcps`.
+- MCP posture: laravel-boost connected. The `laravel-boost_tinker`
+  permission rule remains `ask` in `opencode.jsonc` as an independent
+  permission control; the Boost v2 MCP catalog currently exposes no
+  tinker tool (see the Boost skills bullet above for the actual tool
+  list), so Artisan tinker via shell stays approval-gated by policy
+  rather than by that rule alone. Playwright and Stitch disabled and
+  globally denied, re-allowed only for their on-demand subagents via
+  `/mcps`.
+
+## AGENTS.md hierarchy and Boost guidelines
+
+- **Hierarchy.** Root `AGENTS.md` is the short map: overview,
+  precedence, repository-wide rules, commands, safety, and the Boost
+  Guidelines/Skills/MCP index. Area rules live in the nearest nested
+  file (`app/`, `database/`, `resources/views/`, `resources/css/`,
+  `resources/js/`, `tests/`); there is no `resources/AGENTS.md`.
+  Generic framework detail belongs in skills, not in `AGENTS.md`
+  files. Precedence is defined once in root `AGENTS.md`
+  (user instructions and `docs/requirements.md` > project-specific
+  `AGENTS.md` decisions > Boost Guidelines/Skills > official docs >
+  general conventions); nested files do not restate it.
+- **Guidelines are curated, not generated into the tree.**
+  `boost.json` `"guidelines": false` disables guideline generation
+  in `boost:update`/`boost:install` (verified against the v2.11.1
+  source and in an isolated copy: with `false`, updates leave
+  `AGENTS.md` byte-identical while skill sync still runs; with
+  `true`, an update appends the full generated block). The full
+  `<laravel-boost-guidelines>` block is therefore not committed.
+  Selected v2
+  guideline items were redistributed into the nested files they
+  belong to (Artisan/make and Laravel 12 structure in `app/`,
+  column-attribute retention in `database/`,
+  single-root/`wire:key` in `resources/views/`, Livewire test
+  assertions in `tests/`). Deliberately not adopted: the Pint
+  guideline (`pint --dirty` — the project gate is check-only
+  `pint --test`), the `.ai/rules` must-read block (that directory is
+  not used), the deployments guideline (Cloud is disabled), and the
+  documentation-files restriction (this project maintains harness
+  docs proactively). `resources/css/` and `resources/js/` needed no
+  guideline changes: the v2 Tailwind guideline is not generated for
+  this stack, and Alpine loading already matches Boost's guidance
+  (`resources/js/app.js` registers on `window.Alpine` from
+  `livewire:init` and does not bundle Alpine itself).
+- **Update procedure.** Never run `boost:update` in the main tree
+  without reviewing the block it appends or replaces in root
+  `AGENTS.md`. Instead: copy the project to an isolated directory
+  (no `.env` or secrets, no symlinked `vendor/` — `base_path()` must
+  resolve inside the copy; run with `APP_ENV=local APP_DEBUG=true`),
+  run `php artisan boost:install --guidelines --no-interaction`
+  there, classify each generated section (adopt as-is / duplicate /
+  conflict-project-wins / move to skill / not needed / verify first),
+  redistribute only the adopted items, then re-check with
+  `git diff` that no existing rule was lost and no generated block
+  was committed. Skills follow the sync rules in the Boost skills
+  bullet above.
+- **MCP v2 policy** (conditional use; full text in root `AGENTS.md`):
+  `search-docs` for API/version-dependent questions only,
+  `database-schema` before schema work, `database-query` read-only
+  unless a write was explicitly confirmed, log tools only for logged
+  errors, `get-absolute-url` when sharing project URLs. Never call
+  `record-rule` without an explicit request, never point database
+  tools at SQLite files, and keep the tinker `ask` permission.
+  Removed in v2: `application-info`, `list-routes`,
+  `list-artisan-commands`, `get-config` — use `php artisan list`,
+  `route:list`, and `config:show` via the shell instead (the last
+  stays `ask` because it can print env-derived secrets).
 
 ## Compaction
 

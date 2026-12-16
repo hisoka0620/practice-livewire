@@ -122,6 +122,28 @@ change, and defects found via `/e2e-probe`.
 | Date | Task | Type / scale | Model | Sessions | First verify pass | Fix iterations | Unrelated failures | Tool failure pattern | Review findings | E2E defects |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-12 | Harness Phase 4 steps 1–8 (agent/command unification, skills, evaluation, model cleanup) | harness / 20 files (3 tracked edited; new agent, commands, skills, docs untracked at recording) | opencode/muse-ember-1.1-free | 1 main session + 4 archived `opencode run` smoke sessions + 9 PTY-driven TUI smoke sessions (manual) | Yes — `composer verify` fully green on first full run (Pint, PHPStan x2, ESLint, typecheck, build, calendar unit 109, Pest 185) | 0 post-failure cycles (1 wording typo in the new command template fixed before verification) | None in `composer verify` | Intentional denials observed (manual): reviewer non-allowlisted `git branch`, compound `git push` probe rejected whole, `cat .env.example` policy-blocked; CLI `run` treats `/e2e-probe` as a plain prompt (expected, commands expand in the TUI) | `/review` via TUI: approve, Critical 0 / Warning 0 / Nit 2 (vendored LICENSE copy and a harness.md wording fix, both applied) | n/a (no behavior change) |
+| 2026-12-15 | Boost v1→v2 upgrade, Skills adoption, Guidelines curation (Phase 2-A–2-D) | harness / 10 tracked files (1008+/587−) + untracked `.agents/skills` (33 files) and `config/boost.php` | opencode/muse-ember-1.1-free | 1 main session + 6 `opencode run` probe sessions (manual) | No — first `composer verify` was green, but a platform-php re-resolve (Symfony 8.2→7.4) was then required; re-verified green | 1 platform fix cycle after first green verify | None in `composer verify`; `composer audit` improved 166→60 advisories (0 new), remainder filed as a separate security task | Intentional denials observed (manual): Plan-mode edit blocks during Phase 2-A (boost.json migration deferred to the next phase), `cp *.env*` policy block (scratch used `APP_ENV=local` instead), `rm -rf` scratch cleanup rejected | n/a (user phase-gate reviews between 2-A/2-B/2-C/2-D instead of `/review`) | n/a (no behavior change; E2E not run) |
+| 2026-12-15 | Phase 2-E final integration verification (inventory, consistency, live probes; no file changes) | harness / verification only; 0 files changed | opencode/muse-ember-1.1-free | 1 main session + 13 `opencode run` probe sessions in 2-E/2-F (manual) | Yes — `verify:php` green (Pint, PHPStan x2, Pest 185); agent/command/skill detection and 3 development-task probes passed | 0 (no code changes made or needed) | None in `verify:php`; audit advisories remain a separate task (see 2-A row) | No new tool failures observed; earlier intentional denials (Plan-mode edits, `cp *.env*`, `rm -rf`) unchanged | n/a (user phase-gate review; minor B findings recorded in the 2-E report instead) | n/a (no behavior change; JS/E2E not run) |
+
+### Phase 2-E outcome (2026-12-15)
+
+Conditional pass: no critical findings. Verified live in the main
+tree: Boost skills (5 adopted) and hand-written skills (2) are
+detected with the intended precedence; `laravel-livewire` loads for
+project-specific questions and Boost skills for generic ones (3/3
+generic testing-design probes loaded `testing-best-practices`
+alone; the earlier project-specific test probe correctly preferred
+`laravel-livewire` + `tests/AGENTS.md`, so its description was left
+unchanged in Phase 2-F). Three development-task probes (Eloquent
+relationship, task-modal field, overdue Feature Test) all reflected
+project rules correctly. Minor items carried into Phase 2-F and
+fixed there: `pint --dirty` wording in the commit/style commands
+vs. the check-only gate, and tinker wording (MCP catalog has no
+tinker tool; the `ask` permission rule is independent). Remaining
+independent tasks: composer-audit advisories (60; 0 new from the
+Boost v2 update, down from 166) and the unused `alpinejs` npm
+dependency inventory. JS/E2E were not run in 2-E/F (no JS or
+behavior changes).
 
 ## Comparison snapshots
 
