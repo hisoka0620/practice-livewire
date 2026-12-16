@@ -4,6 +4,7 @@ use App\Application\Tasks\TaskActions;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -100,7 +101,7 @@ it('cannot modify another users task', function () {
     $task = Task::factory()->for($otherUser)->create();
 
     app(TaskActions::class)->toggleCompletion($user, $task->id);
-})->throws(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+})->throws(ModelNotFoundException::class);
 
 it('updates a task deadline', function () {
     $user = User::factory()->create();

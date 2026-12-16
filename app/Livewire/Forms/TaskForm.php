@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Enums\TaskStatus;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Validate;
 use Livewire\Form;
@@ -80,7 +81,7 @@ class TaskForm extends Form
             $data['completed_at'] = Carbon::now();
         }
 
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = auth('web')->user();
         $user->tasks()->create($data);
     }

@@ -3,6 +3,7 @@
 use App\Livewire\TaskModal;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -192,7 +193,7 @@ it('does not allow opening another users task for quick actions', function () {
     expect(fn () => Livewire::test(TaskModal::class)
         ->call('open', $task->id)
         ->assertSet('task.id', $task->id)
-    )->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+    )->toThrow(ModelNotFoundException::class);
 });
 
 it('keeps the modal open and reports validation errors when saving an invalid edit', function () {

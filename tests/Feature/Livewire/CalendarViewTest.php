@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Calendar;
 use App\Livewire\CalendarView;
 use App\Models\Task;
 use App\Models\User;
@@ -300,7 +301,7 @@ it('syncs the calendar filters with the URL parameters', function () {
         'priority' => 'high',
         'status' => 'overdue',
     ])
-        ->test(\App\Livewire\Calendar::class)
+        ->test(Calendar::class)
         ->assertSet('filters', [
             'priority' => 'high',
             'taskStatus' => 'overdue',
@@ -319,7 +320,7 @@ it('ignores array calendar URL values', function () {
         'priority' => ['high'],
         'status' => ['overdue'],
     ])
-        ->test(\App\Livewire\Calendar::class)
+        ->test(Calendar::class)
         ->assertSet('priority', '')
         ->assertSet('taskStatus', '')
         ->assertSet('filters', [

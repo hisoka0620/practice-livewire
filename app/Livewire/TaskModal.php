@@ -6,6 +6,7 @@ use App\Application\Tasks\TaskActions;
 use App\Livewire\Attributes\Url;
 use App\Livewire\Forms\TaskForm;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -41,7 +42,7 @@ class TaskModal extends Component
         $this->reset(['task', 'editTaskId', 'createTask']);
 
         if ($taskId) {
-            /** @var \App\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
             $task = $user->tasks()->findOrFail($taskId);
             $this->authorize('view', $task);

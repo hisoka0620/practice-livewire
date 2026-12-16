@@ -6,6 +6,7 @@ use App\Application\Tasks\TaskActions;
 use App\Application\Tasks\TaskFilters;
 use App\Application\Tasks\TaskQuery;
 use App\Livewire\Attributes\Url;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Modelable;
@@ -116,7 +117,7 @@ class TaskList extends Component
 
     public function toggleComplete(int $taskId): void
     {
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = Auth::user();
         $task = $user->tasks()->findOrFail($taskId);
 

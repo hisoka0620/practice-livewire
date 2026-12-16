@@ -7,6 +7,7 @@ use App\Enums\TaskDueFilter;
 use App\Enums\TaskSort;
 use App\Enums\TaskSortDirection;
 use App\Enums\TaskStatus;
+use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -43,7 +44,7 @@ use Illuminate\Support\Carbon;
  */
 class Task extends Model
 {
-    /** @use HasFactory<\Database\Factories\TaskFactory> */
+    /** @use HasFactory<TaskFactory> */
     use HasFactory;
 
     protected $fillable = [
