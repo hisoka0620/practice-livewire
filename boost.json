@@ -2,8 +2,14 @@
     "agents": [
         "opencode"
     ],
-    "editors": [
-        "opencode"
-    ],
-    "guidelines": []
+    "cloud": false,
+    "guidelines": false,
+    "mcp": true,
+    "skills": [
+        "laravel-best-practices",
+        "testing-best-practices",
+        "fluxui-development",
+        "livewire-development",
+        "volt-development"
+    ]
 }
