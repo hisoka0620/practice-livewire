@@ -27,6 +27,12 @@ rules live in the root `AGENTS.md`.
 - Write tests using Pest. Do not remove tests without approval. Use specific
   assertion helpers such as `assertForbidden()` and `assertNotFound()` for
   response status codes.
+- For Livewire component tests, use `Livewire::test(...)` assertions such as
+  `assertSet`, `call`, and `assertSee`, plus `assertSeeLivewire` for
+  page-level component checks. Detailed patterns live in the
+  `testing-best-practices` and `livewire-development` skills.
+- Verify Pest/Livewire API syntax with Boost `search-docs` when unsure;
+  test design guidance lives in the `testing-best-practices` skill.
 
 ## Environment
 

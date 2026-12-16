@@ -27,7 +27,9 @@ conventions and required build checks live in the root `AGENTS.md`.
   validation, and authorization must follow the application-layer rules in
   `app/AGENTS.md`.
   - Follow the existing class-based or functional Volt style when adding a
-    component.
+    component. Generic Volt API and examples live in the
+    `volt-development` skill; verify version-specific syntax with
+    `search-docs`.
 
 ## Markup, Styling & Accessibility
 
@@ -63,6 +65,10 @@ Tailwind can silently drop invalid utilities. Use canonical v4 forms:
 
 - `wire:model` is deferred by default; use `.live` and debounce only when
   immediate synchronization is required.
+- A Livewire component template needs a single root element.
+- In loops, give each item root a stable `wire:key` (e.g. the model ID);
+  generic Livewire API and testing patterns live in the
+  `livewire-development` skill.
 - Alpine may orchestrate presentation; persistence must use Livewire actions
   that authorize inside the action method (see `app/AGENTS.md`).
 

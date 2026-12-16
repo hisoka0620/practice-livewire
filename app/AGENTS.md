@@ -14,6 +14,8 @@ rules live in the root `AGENTS.md`.
 - Use PHP 8.2 syntax only. Do not use typed class constants or `#[\Override]`.
 - Use curly braces for control structures, explicit return types, and
   appropriate parameter types.
+- Prefer PHPDoc blocks over inline comments; add inline comments only
+  for exceptionally complex logic.
 - Use constructor property promotion when a constructor is needed; do not add
   empty constructors.
 
@@ -27,9 +29,34 @@ rules live in the root `AGENTS.md`.
 - **`app/Presenters/`**: Map models/DTOs for the UI; do not put presentation
   formatting in Livewire components.
 - **`app/Enums/`**: Use backed enums for status, priority, filter, and view
-  states instead of bare string/integer constants.
+  states instead of bare string/integer constants. Enum keys in TitleCase.
 - **`app/Policies/`**: Enforce authorization through `TaskPolicy`, not
   hand-written conditions.
+
+## Laravel 12 Structure & Artisan
+
+- Streamlined structure: register middleware, exceptions, and routing
+  in `bootstrap/app.php`; providers in `bootstrap/providers.php`. There
+  is no `app/Http/Kernel.php` or `app/Console/Kernel.php`; commands in
+  `app/Console/Commands/` auto-register.
+- Create new files with `php artisan make:*` (migrations, models,
+  Livewire components, tests); use `make:class` for a generic PHP
+  class. Check `php artisan list` and `php artisan <command> --help`
+  for options, and pass `--no-interaction` to Artisan commands.
+- When creating a model, also create its factory. Seeders are
+  local-development data only (see `database/AGENTS.md`); ask the user
+  if a seeder is actually needed.
+
+## Eloquent & Configuration
+
+- Give Eloquent relationship methods explicit return types. Prefer
+  Eloquent models and `Model::query()` over raw `DB::` calls; use the
+  query builder only for genuinely complex operations.
+- Read configuration via `config()`; use `env()` only inside
+  `config/` files.
+- Prefer named routes and the `route()` helper for links to pages.
+- Declare casts in a model's `casts()` method, following the existing
+  models.
 
 ## Scoping & Authorization
 

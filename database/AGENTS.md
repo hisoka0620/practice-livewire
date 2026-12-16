@@ -17,6 +17,8 @@ commits, safety) live in the root `AGENTS.md`.
   (`add_priority_to_tasks_table`, `add_deadline_to_tasks_table`,
   `add_deadline_notified_at_to_tasks_table`): one concern per migration,
   anonymous class, `change()` or explicit `up()`/`down()`.
+- When modifying an existing column, repeat all of its previously
+  defined attributes in the migration; omitted attributes are dropped.
 - A deadline-related schema change must not skip
   `deadline_notified_at` semantics (see `app/AGENTS.md`).
 - Choose column types that work on both MySQL (dev/prod) and SQLite (tests,

@@ -1,6 +1,6 @@
 ---
 name: Laravel Livewire
-description: Use when implementing, modifying, or reviewing task features in this Laravel 12 + Livewire 3 (Volt) todo application: Livewire components and forms, Application task logic, authorization, deadline semantics, Blade/Alpine wiring, and their Pest tests. This is the project-specific playbook (layering, invariants, pitfalls); the nearest AGENTS.md governs area rules.
+description: Use when implementing, modifying, or reviewing Practice Livewire's project-specific task features: TaskForm, TaskActions, TaskQuery and TaskFilters, TaskPolicy authorization and user scoping ($user->tasks()), deadline_notified_at semantics, and this app's layering (Application/Tasks, Livewire orchestration, Presenters, Enums). Project-specific playbook only — for generic Livewire, Volt, or Flux UI APIs use the livewire-development, volt-development, and fluxui-development skills instead. The nearest AGENTS.md and docs/requirements.md win on conflicts.
 ---
 
 # Laravel Livewire — project playbook
