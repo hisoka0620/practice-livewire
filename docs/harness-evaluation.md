@@ -124,6 +124,7 @@ change, and defects found via `/e2e-probe`.
 | 2026-12-12 | Harness Phase 4 steps 1–8 (agent/command unification, skills, evaluation, model cleanup) | harness / 20 files (3 tracked edited; new agent, commands, skills, docs untracked at recording) | opencode/muse-ember-1.1-free | 1 main session + 4 archived `opencode run` smoke sessions + 9 PTY-driven TUI smoke sessions (manual) | Yes — `composer verify` fully green on first full run (Pint, PHPStan x2, ESLint, typecheck, build, calendar unit 109, Pest 185) | 0 post-failure cycles (1 wording typo in the new command template fixed before verification) | None in `composer verify` | Intentional denials observed (manual): reviewer non-allowlisted `git branch`, compound `git push` probe rejected whole, `cat .env.example` policy-blocked; CLI `run` treats `/e2e-probe` as a plain prompt (expected, commands expand in the TUI) | `/review` via TUI: approve, Critical 0 / Warning 0 / Nit 2 (vendored LICENSE copy and a harness.md wording fix, both applied) | n/a (no behavior change) |
 | 2026-12-15 | Boost v1→v2 upgrade, Skills adoption, Guidelines curation (Phase 2-A–2-D) | harness / 10 tracked files (1008+/587−) + untracked `.agents/skills` (33 files) and `config/boost.php` | opencode/muse-ember-1.1-free | 1 main session + 6 `opencode run` probe sessions (manual) | No — first `composer verify` was green, but a platform-php re-resolve (Symfony 8.2→7.4) was then required; re-verified green | 1 platform fix cycle after first green verify | None in `composer verify`; `composer audit` improved 166→60 advisories (0 new), remainder filed as a separate security task | Intentional denials observed (manual): Plan-mode edit blocks during Phase 2-A (boost.json migration deferred to the next phase), `cp *.env*` policy block (scratch used `APP_ENV=local` instead), `rm -rf` scratch cleanup rejected | n/a (user phase-gate reviews between 2-A/2-B/2-C/2-D instead of `/review`) | n/a (no behavior change; E2E not run) |
 | 2026-12-15 | Phase 2-E final integration verification (inventory, consistency, live probes; no file changes) | harness / verification only; 0 files changed | opencode/muse-ember-1.1-free | 1 main session + 13 `opencode run` probe sessions in 2-E/2-F (manual) | Yes — `verify:php` green (Pint, PHPStan x2, Pest 185); agent/command/skill detection and 3 development-task probes passed | 0 (no code changes made or needed) | None in `verify:php`; audit advisories remain a separate task (see 2-A row) | No new tool failures observed; earlier intentional denials (Plan-mode edits, `cp *.env*`, `rm -rf`) unchanged | n/a (user phase-gate review; minor B findings recorded in the 2-E report instead) | n/a (no behavior change; JS/E2E not run) |
+| 2026-12-18 | Phase 3-A to C12 dependency security updates and CI reproducibility (Composer advisories 166→0 across A1–A5b incl. Pint formatting follow-up, npm alpinejs/axios removal, npm ci + Node 22 pin in lint workflow, reminder-test time pin, JUnit artifacts) | deps+harness / 22 files in 3 commits (712+/702−) + D-series uncommitted edits at recording | opencode/muse-ember-1.1-free (main sessions; window also includes hy4-flash-free/deepseek probe sessions) | 1 main session + Phase 2/3 `opencode run` probe sessions (manual; exact per-session count not tracked) | No — Pint 1.33 formatting failures required a follow-up formatting pass (A5b fix), and the PHPUnit update was initially blocked by the Pest 4.1.6 conflict (resolved via Pest 4.7.8 + PHPUnit 12.5.33 in A5a); thereafter gates green | 2 fix cycles (Pint formatting follow-up; Pest/PHPUnit resolver investigation) | None in final verify gates; one intermittent Pest failure in the A5b first verify (184/185, test name not captured) never recurred in later local or CI runs | Intentional denials observed (manual): `git push` denied by policy in C7 (user pushed from terminal), `cp *.env*` policy, Plan-mode edit blocks in Phase 2-A | n/a (user phase-gate reviews per sub-phase instead of `/review`) | None found (CI E2E 77 passed 2026-12-17; local calendar-actions 4/4) |
 
 ### Phase 2-E outcome (2026-12-15)
 
@@ -145,6 +146,30 @@ Boost v2 update, down from 166) and the unused `alpinejs` npm
 dependency inventory. JS/E2E were not run in 2-E/F (no JS or
 behavior changes).
 
+### Phase 3 outcome (2026-12-18)
+
+Composer advisories went from 166 (pre-Phase-2 baseline) to **0**:
+JWT/PKI 56 (A1), Symfony 25 newly reported during Phase 3-A and
+fixed to 7.4.27 (A2), Livewire 1 (A3), PsySH 1 (A4), PHPUnit 1 via
+Pest 4.7.8 + PHPUnit 12.5.33 (A5a), Pint 1 via 1.33.0 plus the
+formatting follow-up it required (A5b). npm direct dependencies
+`alpinejs` and `axios` were removed after proving no imports
+(B1; build output unchanged, E2E smoke passed). CI reproducibility:
+`npm ci` in both workflows, Node.js 22 pinned in the lint workflow
+(C9, verified live in CI), reminder-test time pinned to noon, and
+JUnit XML preserved as a failure-only artifact (C2). GitHub
+Actions on PR #18 head `9b781f6` ran green on PHP 8.4.28 /
+Node 22.23.5 / npm 10.9.9 (tests: E2E 77 passed, Pest 185/636;
+linter: Pint + verify:js). Harness reviews in D2-1–D2-4 trimmed
+agent/command/skill duplication without behavior changes; D2-3
+found the vendored chrome-devtools-cli skill (1.16.0) equal to the
+latest upstream release, so no sync was applied. This ledger
+update is D2-5 itself; the statistics it records were captured
+read-only in D2-6. Residual: failure-time JUnit upload is
+configured but not yet exercised live, and the one-off Pest
+flake from A5b remains unexplained (not reproduced since,
+including in CI).
+
 ## Comparison snapshots
 
 Append a snapshot row after each capture; compare against the baseline
@@ -155,3 +180,17 @@ not raw totals alone.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-11 | 30d | 27 | 193 | 25.7 | 98.0% | 115 (unfinished 3) | 0 | Pre-implementation reference (Phase 0 aggregates; per-tool tail truncated in source) |
 | 2026-12-12 | 30d | 29 | 196 | 25.0 | 98.0% | 115 (unfinished 1) | 0 | Implementation-period snapshot at step 5 (after steps 1–4); not a pre-change baseline |
+| 2026-12-18 | 30d | 47 | 224 | 20.3 | 97.8% | 121 (unfinished 1) | 0 | Window 2026-11-18T15:00Z–2026-12-17T15:33Z; probe sessions inflate session count and dilute steps/prompt; model churn (hy4-flash-free majority) — compare normalized only, windows overlap baseline/step-5 |
+
+Caveats for the 2026-12-18 snapshot: (a) many short `opencode run`
+probe sessions from Phases 2–3 inflate the session count (47) and
+dilute steps/prompt — do not read 47 as normal development
+sessions; (b) the model mix changed mid-window (hy4-flash-free
+2,585 steps, muse-ember family 1,010, deepseek-v4.1-flash-free
+family 944) versus the single-model baseline, so step/token
+deltas are not attributable to harness changes alone; (c) the
+30-day windows overlap heavily with baseline/step-5 — not
+independent periods; (d) failed counts mix intentional permission
+denials with real errors and cannot be separated from stats
+alone; (e) per-agent/per-skill load counts, per-task pass rates,
+and flake quality are not in stats and remain ledger/manual items.
