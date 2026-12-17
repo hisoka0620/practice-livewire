@@ -281,7 +281,7 @@ with mode `100755`.
   criteria in `.clinerules/00-core.md` differ slightly from the
   `composer verify` flow above — revisit only if Cline use grows.
 - `opencode2` on this machine is a local shell shim that execs
-  `opencode` (both report v2.5.0); upstream documents a single `opencode`
+  `opencode` (both report v2.5.1); upstream documents a single `opencode`
   command. Nothing in the harness depends on the shim name.
 - Laravel Boost MCP tools use the dev MySQL database; never point them at
   `database/e2e.sqlite` (root `AGENTS.md`).
@@ -358,7 +358,9 @@ No model is pinned in project config; provider catalog limits apply
 as-is. Baseline model recorded at design time (2026-12): the active
 free session model was `opencode/muse-ember-1.1-free` with catalog
 context 1048576 / output 270000 / cost 0 (checked via `/api/model`;
-re-check there if the active model changes). The compaction settings
+re-check there if the active model changes). That baseline is a
+historical record of the design-time check, not a current
+recommendation or pin. The compaction settings
 are model-independent: `buffer` is a percentage of the active model's
 context window kept free (`"20%"` ⇒ compaction near ~80% full on any
 window size), and `keep.tokens: 24000` (default 15000) retains more
