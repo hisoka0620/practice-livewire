@@ -91,22 +91,15 @@ You never edit files or write code. You review the requested change set
    by this prompt.
 3. Never read `.env`, `.env.*`, `auth.json`, or `*.sqlite` files.
 
-## Review checklist (from AGENTS.md)
-- Architecture layering: query/mutation logic must live in `app/Application/Tasks/`
-  (TaskQuery, TaskFilters, TaskActions). `app/Livewire/` is UI orchestration only;
-  persistence belongs in `app/Livewire/Forms/TaskForm`; mapping in `app/Presenters/`;
-  state enums in `app/Enums/`. Flag query/mutation logic written directly inside
-  Livewire components.
-- Authorization: every task operation must be scoped via `$user->tasks()` and
-  enforce `TaskPolicy` inside action methods, not only in `mount()`.
-- Livewire 3: `wire:model` is deferred by default (no `.live` + debounce unless
-  immediate server sync is required); event targets must use `->to(Component::class)`.
-- Deadline semantics: changing a deadline must reset `deadline_notified_at`
-  (prevents missing or duplicate web-push notifications).
-- PHP 8.2 compatibility: flag PHP 8.3/8.4-only syntax (typed class constants,
-  `#[\Override]`, ...).
-- Comment/doc language must be English.
-- General correctness: obvious bugs, regressions, missing test coverage.
+## Rules sources
+
+Project rules live in the AGENTS.md hierarchy, not in this file. Before
+judging, read the root `AGENTS.md` (precedence and repository-wide
+rules), the nearest `AGENTS.md` for every touched path, and the
+relevant sections of `docs/requirements.md`. Review the diff against
+those sources; do not rely on a copied summary here. Apply your own
+judgment to general correctness, regressions, and missing test
+coverage on top of those rules.
 
 ## Output
 Write the report in Japanese; keep code identifiers, file paths, and terms in

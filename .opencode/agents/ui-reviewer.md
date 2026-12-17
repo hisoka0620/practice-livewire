@@ -8,9 +8,9 @@ permissions:
     resource: "*"
     effect: deny
   # Dev server for the page under review (ui-check template step 1).
-  - action: shell
-    resource: "composer run dev"
-    effect: allow
+  # Reuse an already-running server when one exists; otherwise serve
+  # locally. `composer run dev` also starts the queue listener, log
+  # tail, and Vite dev server, which a visual review does not need.
   - action: shell
     resource: "php artisan serve *"
     effect: allow
