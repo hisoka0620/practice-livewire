@@ -52,13 +52,23 @@ jobs:
 
       # Shared entry points with the lint workflow; see composer.json scripts.
       # verify:js builds the assets Pest/E2E need, so it runs before both.
+      # verify:php and E2E are independent (Pest uses :memory:, E2E uses
+      # e2e.sqlite): both are gated only on verify:js having succeeded, not
+      # on each other, so a failure in one cannot hide the other's result.
+      # The job conclusion still fails when either step fails.
       - name: Verify JS (lint, typecheck, build, calendar unit)
+        id: verify-js
         run: composer verify:js
 
       - name: Install Playwright Browser
         run: npx playwright install --with-deps chromium
 
+      - name: Verify PHP (Pint check, PHPStan, Pest)
+        if: ${{ !cancelled() && steps.verify-js.outcome == 'success' }}
+        run: composer verify:php
+
       - name: Run E2E Tests
+        if: ${{ !cancelled() && steps.verify-js.outcome == 'success' }}
         # Screenshot baselines depend on the host's font rendering and are a
         # local visual check; CI runs the behavior contracts only.
         run: npm run test:e2e -- --grep-invert "renders a stable month calendar"
@@ -71,9 +81,6 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Verify PHP (Pint check, PHPStan, Pest)
-        run: composer verify:php
 
       - name: Upload PHPUnit result on failure
         if: failure()
