@@ -158,6 +158,12 @@
     { "action": "shell", "resource": "composer update *", "effect": "ask" },
     { "action": "shell", "resource": "git rebase *", "effect": "ask" },
     { "action": "shell", "resource": "git commit --amend *", "effect": "ask" },
+    // Normal push asks: the interactive operator approves each push (a
+    // saved always-approval can auto-approve future pushes — the
+    // operator's choice). Force-push forms stay denied at the tail, and
+    // subagents keep their own git push deny because background ask can
+    // be auto-resolved (see docs/harness.md).
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
     // `-n` as a substring also matches commit messages (e.g. `-m "see -n
     // flag"`), so the general position asks; the precise leading-flag
     // form is denied at the tail below.
@@ -172,12 +178,18 @@
     { "action": "shell", "resource": "npm run test:e2e *", "effect": "ask" },
 
     // Irreversible operations: deny at the tail so no earlier allow or
-    // saved approval can reopen them. Push from your own terminal.
+    // saved approval can reopen them. Normal git push asks above;
+    // force-push forms stay denied here.
     // --no-verify / hooksPath tampering is denied for the same reason:
     // the agent must not be able to switch off the pre-commit gate or
     // the formatter hook. (A terminal can still bypass these; CI is the
     // final gate, see docs/harness.md.)
-    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git push --force*", "effect": "deny" },
+    { "action": "shell", "resource": "git push --force-with-lease*", "effect": "deny" },
+    { "action": "shell", "resource": "git push -f*", "effect": "deny" },
+    { "action": "shell", "resource": "git push * --force*", "effect": "deny" },
+    { "action": "shell", "resource": "git push * -f *", "effect": "deny" },
+    { "action": "shell", "resource": "git push * -f", "effect": "deny" },
     { "action": "shell", "resource": "php artisan migrate:fresh*", "effect": "deny" },
     { "action": "shell", "resource": "php artisan migrate:reset*", "effect": "deny" },
     { "action": "shell", "resource": "php artisan db:wipe*", "effect": "deny" },

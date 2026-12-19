@@ -84,8 +84,10 @@ never override a `deny`, and if no rule matches the effect is `ask`.
   read-only git inspection. The built-in scanner splits compound commands
   (`&&`, `;`, pipes) into subcommands and applies the rules to every one:
   any `deny` denies the whole command, any `ask` prompts for it. Verified
-  live: `git status --short && git push --dry-run ...` was rejected as a
-  whole. Unanalyzable input (`eval`, malformed syntax) fails with a
+  live: appending a tail-denied command to an allowed one rejects the
+  whole compound command; appending an `ask` command such as a normal
+  `git push` prompts for the whole command instead. Unanalyzable input
+  (`eval`, malformed syntax) fails with a
   scanner error while any deny rule exists — simplify the command instead
   of working around it. Directory inference from command text is
   best-effort, which is why the allowlist stays narrow.
@@ -143,18 +145,26 @@ never override a `deny`, and if no rule matches the effect is `ask`.
   view): the write happened outside the repository without an
   `external_directory` decision being observed. Do not rely on that rule
   to confine paths that only appear inside tool arguments.
-- **Tail denies** (last, so nothing reopens them): `git push`,
-  `migrate:fresh/reset`, `db:wipe`, `git reset --hard`, `rm -rf`, `sudo`,
-  plus hook tampering — `*--no-verify*`, leading `git commit -n`, and
+- **Tail denies** (last, so nothing reopens them): force-push forms
+  (`git push --force*` / `-f` forms), `migrate:fresh/reset`, `db:wipe`,
+  `git reset --hard`, `rm -rf`, `sudo`, plus hook tampering —
+  `*--no-verify*`, leading `git commit -n`, and
   `git -c ...core.hooksPath` / `git config ...core.hooksPath`.
+  Normal `git push` is `ask` in the global rules above the tail: the
+  interactive operator approves each push (a saved always-approval can
+  auto-approve future pushes — that choice belongs to the operator).
+  Subagents keep `git push *` deny in their own tail re-assertions
+  because background `ask` can be auto-resolved (see below).
   `git commit *-n *` general position is only `ask`: as a substring it
   also matches commit messages such as `-m "see -n flag"`, so denying it
   would false-positive; the unambiguous leading-flag form is denied.
 - **Agent-append trap**: because agent rules are appended after global
   rules, a broad agent `shell * ask` would downgrade the global tail
   denies to asks for that agent. The `reviewer` therefore re-asserts the
-  critical denies after its allows. Keep this pattern for new subagents
-  that declare shell rules.
+  critical denies after its allows — including `git push *` deny, which
+  must stay denied for subagents even though the main agent's normal
+  push now only asks. Keep this pattern for new subagents that declare
+  shell rules.
 - **Read-only subagents are enforced by permissions, not prompts.** The
   `edit` deny removes the tool entirely (confirmed: the reviewer session
   has no edit tool), pint is allowlisted only with `--test`, and every
