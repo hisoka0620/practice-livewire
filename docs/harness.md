@@ -202,8 +202,12 @@ with mode `100755`.
   so a bypassed local hook still faces the full check before merge.
 - **Partial staging limitation.** The hook inspects staged paths but the
   tools read working-tree files, so unstaged hunks of a partially staged
-  file are included in the check. Deleted files are excluded
-  (`--diff-filter=ACM`). For exactness, run `composer verify`.
+  file are included in the check. Deleted files are excluded and renames
+  are included at their new path (`--diff-filter=ACMR`), so a rename-only
+  commit cannot bypass the gate. Type changes (`T`, e.g. a file replaced
+  by a symlink) stay excluded: there is no edited source text to lint at
+  the path, and `composer verify`/CI cover the whole tree regardless.
+  For exactness, run `composer verify`.
 - **Measured cost**: 2026-12-10, one staged PHP file — Pint `--test` +
   PHPStan (warm cache) completed in ~4.9s total; a probe file with a
   PHPStan type error correctly exited 1. At this scale `analyse` stays

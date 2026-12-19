@@ -29,7 +29,7 @@ has_ts=0
 
 while IFS= read -r f; do
     if [ -n "$f" ]; then php_files+=("$f"); fi
-done < <(git diff --cached --name-only --diff-filter=ACM -- '*.php')
+done < <(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
 
 while IFS= read -r f; do
     if [ -n "$f" ]; then
@@ -38,7 +38,7 @@ while IFS= read -r f; do
             *.ts|*.tsx) has_ts=1 ;;
         esac
     fi
-done < <(git diff --cached --name-only --diff-filter=ACM -- '*.js' '*.ts' '*.tsx' '*.jsx' '*.mjs')
+done < <(git diff --cached --name-only --diff-filter=ACMR -- '*.js' '*.ts' '*.tsx' '*.jsx' '*.mjs')
 
 if [ "${#php_files[@]}" -gt 0 ]; then
     if [ -x vendor/bin/pint ]; then
