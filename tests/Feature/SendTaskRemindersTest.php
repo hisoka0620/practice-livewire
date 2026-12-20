@@ -9,6 +9,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
+use Mockery;
+use Mockery\MockInterface;
+use NotificationChannels\WebPush\WebPushChannel;
+use RuntimeException;
 use Tests\TestCase;
 
 class SendTaskRemindersTest extends TestCase
@@ -125,5 +129,108 @@ class SendTaskRemindersTest extends TestCase
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('tasks:send-reminders', $output);
         $this->assertStringContainsString('0 9 * * *', $output);
+    }
+
+    public function test_it_does_not_notify_again_when_the_command_runs_twice()
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+        $user->updatePushSubscription('https://example.test/endpoint', 'public_key', 'auth_token', 'aesgcm');
+
+        $task = Task::factory()->for($user)->create([
+            'deadline' => now(),
+            'status' => 'todo',
+            'is_completed' => false,
+            'deadline_notified_at' => null,
+        ]);
+        $futureTask = Task::factory()->for($user)->create([
+            'deadline' => now()->addDays(2),
+            'status' => 'todo',
+            'is_completed' => false,
+            'deadline_notified_at' => null,
+        ]);
+
+        $this->artisan('tasks:send-reminders')->assertExitCode(0);
+
+        $this->assertSame(1, Notification::sent($user, TaskReminderNotification::class)->count());
+        $firstStamp = $task->fresh()->deadline_notified_at;
+        $this->assertNotNull($firstStamp);
+        $this->assertTrue(Carbon::parse($firstStamp)->eq(now()));
+
+        $this->artisan('tasks:send-reminders')->assertExitCode(0);
+
+        $this->assertSame(1, Notification::sent($user, TaskReminderNotification::class)->count());
+        $this->assertSame($firstStamp, $task->fresh()->deadline_notified_at);
+        $this->assertNull($futureTask->fresh()->deadline_notified_at);
+    }
+
+    public function test_it_rolls_back_the_notified_stamp_when_sending_fails_and_can_retry()
+    {
+        // Notification::fake() can never fail, so fail at the channel
+        // boundary instead: send() throwing is the exception the
+        // command's per-user catch is built to handle.
+        $this->mock(WebPushChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('send')
+                ->atLeast()
+                ->once()
+                ->andThrow(new RuntimeException('Simulated push channel failure.'));
+        });
+
+        $user = User::factory()->create();
+        $user->updatePushSubscription('https://example.test/endpoint', 'public_key', 'auth_token', 'aesgcm');
+
+        $task = Task::factory()->for($user)->create([
+            'deadline' => now(),
+            'status' => 'todo',
+            'is_completed' => false,
+            'deadline_notified_at' => null,
+        ]);
+
+        $this->artisan('tasks:send-reminders')->assertExitCode(0);
+
+        $this->assertNull($task->fresh()->deadline_notified_at);
+
+        Notification::fake();
+
+        $this->artisan('tasks:send-reminders')->assertExitCode(0);
+
+        Notification::assertSentTo([$user], TaskReminderNotification::class);
+        $this->assertNotNull($task->fresh()->deadline_notified_at);
+    }
+
+    public function test_a_failing_user_does_not_prevent_notifications_to_other_users()
+    {
+        $failingUser = User::factory()->create();
+        $failingUser->updatePushSubscription('https://example.test/failing', 'public_key', 'auth_token', 'aesgcm');
+        $failingTask = Task::factory()->for($failingUser)->create([
+            'deadline' => now(),
+            'status' => 'todo',
+            'is_completed' => false,
+            'deadline_notified_at' => null,
+        ]);
+
+        $healthyUser = User::factory()->create();
+        $healthyUser->updatePushSubscription('https://example.test/healthy', 'public_key', 'auth_token', 'aesgcm');
+        $healthyTask = Task::factory()->for($healthyUser)->create([
+            'deadline' => now(),
+            'status' => 'todo',
+            'is_completed' => false,
+            'deadline_notified_at' => null,
+        ]);
+
+        $this->mock(WebPushChannel::class, function (MockInterface $mock) use ($failingUser) {
+            $mock->shouldReceive('send')
+                ->with(Mockery::on(fn ($notifiable) => $notifiable->id === $failingUser->id), Mockery::any())
+                ->andThrow(new RuntimeException('Simulated push channel failure.'));
+            $mock->shouldReceive('send')
+                ->with(Mockery::on(fn ($notifiable) => $notifiable->id !== $failingUser->id), Mockery::any())
+                ->andReturnNull();
+        });
+
+        $this->artisan('tasks:send-reminders')->assertExitCode(0);
+
+        $this->assertNull($failingTask->fresh()->deadline_notified_at);
+        $this->assertNotNull($healthyTask->fresh()->deadline_notified_at);
     }
 }
