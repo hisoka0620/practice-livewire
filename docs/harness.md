@@ -35,9 +35,11 @@ The root `AGENTS.md` stays a short map; UI verification procedure lives in
   PHP-only changes; when they are missing Pint aborts (fail-closed,
   never skips). Project-level Prettier config is not read by Pint's
   Blade pipeline.
-- Local/CI version skew is accepted: local runs may use newer PHP/Node
-  than CI (PHP 8.4 / Node 22 in the workflows). CI remains the final
-  gate; write PHP 8.2-compatible code regardless of the local runtime.
+- Local and CI both run PHP 8.5.x (local 8.5.2; CI resolves the latest
+  8.5.x patch), with Node 22 in the workflows. CI remains the final
+  gate; write PHP 8.2-compatible application code regardless (the
+  `^8.2` Composer requirement is the application floor, while the
+  current dev toolchain itself requires PHP 8.3+).
 
 ## Agent and command definitions
 
