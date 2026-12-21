@@ -1,6 +1,5 @@
 <div>
-    <div
-        class="top-(--todo-header-height) sticky z-10 mb-2 grid grid-cols-5 gap-2 rounded-md bg-zinc-200 px-4 py-2 text-center text-sm font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
+    <div class="sticky top-(--todo-header-height) z-10 mb-2 grid grid-cols-5 gap-2 rounded-md bg-zinc-200 px-4 py-2 text-center text-sm font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
         <div>Title</div>
         <div>Description</div>
         <div>Priority</div>
@@ -13,11 +12,7 @@
             <x-tasks.task-not-found />
         @else
             @foreach ($tasks as $task)
-                <x-tasks.task
-                    :$task
-                    :search="$filters['search'] ?? ''"
-                    :key="$task->id"
-                />
+                <x-tasks.task :$task :search="$filters['search'] ?? ''" :key="$task->id" />
             @endforeach
         @endif
     </div>
@@ -49,9 +44,7 @@
             role="status"
             class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 shadow-lg dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
         >
-            <span>
-                {{ $undoState['title'] }} was completed.
-            </span>
+            <span> {{ $undoState['title'] }} was completed. </span>
             <button
                 type="button"
                 wire:click="undoComplete"

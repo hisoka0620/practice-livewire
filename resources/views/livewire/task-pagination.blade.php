@@ -12,11 +12,7 @@
             <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $paginator->total() }}</span>
         </p>
 
-        <nav
-            role="navigation"
-            aria-label="Pagination"
-            class="flex flex-wrap items-center gap-1"
-        >
+        <nav role="navigation" aria-label="Pagination" class="flex flex-wrap items-center gap-1">
             <button
                 type="button"
                 wire:click="previousPage"

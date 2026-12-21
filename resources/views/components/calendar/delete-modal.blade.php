@@ -3,10 +3,16 @@
         <!-- Header area: icon and title -->
         <div class="flex items-start gap-x-4">
             <!-- Warning icon (red circular background) -->
-            <div
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400">
-                <svg xmlns="http://w3.org" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round"
-                    stroke-linejoin="round" class="h-5 w-5 stroke-current">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400">
+                <svg
+                    xmlns="http://w3.org"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-5 w-5 stroke-current"
+                >
                     <path d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
                 </svg>
             </div>
@@ -27,8 +33,15 @@
             <flux:button size="sm" variant="subtle" class="px-4" x-on:click="$flux.modal('confirm').close()">
                 Cancel
             </flux:button>
-            <flux:button size="sm" variant="danger" class="px-4 shadow-sm"
-                x-on:click="deleteTaskFromMenu(); $flux.modal('confirm').close()">
+            <flux:button
+                size="sm"
+                variant="danger"
+                class="px-4 shadow-sm"
+                x-on:click="
+                    deleteTaskFromMenu();
+                    $flux.modal('confirm').close();
+                "
+            >
                 Delete
             </flux:button>
         </div>

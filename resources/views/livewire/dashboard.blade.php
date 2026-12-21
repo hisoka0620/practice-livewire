@@ -116,9 +116,7 @@
 
         {{-- Priority breakdown (§4.6) --}}
         <section class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
-            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Incomplete by priority
-            </h2>
+            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Incomplete by priority</h2>
 
             <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div data-dashboard-priority class="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">

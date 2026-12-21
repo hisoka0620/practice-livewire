@@ -7,9 +7,7 @@
     <span @class(['size-2 shrink-0 rounded-full', $presenter->priorityDotClasses()])></span>
 
     <span class="min-w-0 flex-1">
-        <span class="block truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {{ $task->title }}
-        </span>
+        <span class="block truncate text-sm font-medium text-zinc-900 dark:text-zinc-100"> {{ $task->title }} </span>
         <span @class([
             'block text-xs',
             'text-red-600 dark:text-red-300' => $presenter->visualStatus() === 'overdue',
@@ -23,12 +21,6 @@
     </span>
 
     @if ($badge = $presenter->badge())
-        <flux:badge
-            size="sm"
-            variant="subtle"
-            :color="$badge['color']"
-        >
-            {{ $badge['label'] }}
-        </flux:badge>
+        <flux:badge size="sm" variant="subtle" :color="$badge['color']"> {{ $badge['label'] }} </flux:badge>
     @endif
 </button>

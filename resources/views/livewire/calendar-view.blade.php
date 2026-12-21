@@ -1,14 +1,13 @@
 <div>
     <div
         id="calendar-view-shell"
-        class="flex flex-col text-zinc-900 dark:text-zinc-100 max-sm:rounded-xl max-sm:border max-sm:border-zinc-200 max-sm:bg-white/90 max-sm:p-2 max-sm:shadow-sm max-sm:dark:border-zinc-700 max-sm:dark:bg-zinc-800/90 sm:h-[calc(100dvh-56px)] sm:min-h-0"
+        class="flex flex-col text-zinc-900 max-sm:rounded-xl max-sm:border max-sm:border-zinc-200 max-sm:bg-white/90 max-sm:p-2 max-sm:shadow-sm sm:h-[calc(100dvh-56px)] sm:min-h-0 dark:text-zinc-100 max-sm:dark:border-zinc-700 max-sm:dark:bg-zinc-800/90"
         x-data="taskCalendar($wire)"
         :class="{
             'calendar-month-desktop': activeView === 'dayGridMonth',
-            'calendar-week-desktop': activeView === 'timeGridWeek'
+            'calendar-week-desktop': activeView === 'timeGridWeek',
         }"
     >
-
         {{-- The toolbar and filter bar share a bordered surface except in
              desktop month view, where they get separate frames. Below 640px
              the wrapper is display:contents so the toolbar keeps its mobile
@@ -23,14 +22,14 @@
             {{-- Desktop and tablet filters remain visible below the command bar. --}}
             <div
                 data-calendar-filter-bar
-                class="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-zinc-900 dark:text-zinc-100 max-sm:hidden sm:flex-nowrap sm:border-t sm:border-zinc-200 sm:dark:border-zinc-700 sm:px-2 md:px-2.5"
+                class="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-zinc-900 max-sm:hidden sm:flex-nowrap sm:border-t sm:border-zinc-200 sm:px-2 md:px-2.5 dark:text-zinc-100 sm:dark:border-zinc-700"
             >
                 <div class="flex min-w-0 flex-[1_1_26rem] flex-wrap items-center gap-2 sm:flex-[1_1_auto] sm:flex-nowrap sm:gap-1.5">
                     <x-calendar.filters />
                 </div>
                 {{-- The filters and the legend share one row from 640px;
                      below that the filter bar is hidden behind the popover. --}}
-                <div class="w-full border-t border-zinc-200 pt-1.5 dark:border-zinc-700 sm:min-w-0 sm:w-auto sm:max-w-[17.5rem] sm:flex-none sm:border-t-0 sm:border-l sm:pt-0 sm:ps-2 md:max-w-none md:ps-2.5">
+                <div class="w-full border-t border-zinc-200 pt-1.5 sm:w-auto sm:max-w-[17.5rem] sm:min-w-0 sm:flex-none sm:border-t-0 sm:border-l sm:ps-2 sm:pt-0 md:max-w-none md:ps-2.5 dark:border-zinc-700">
                     <x-calendar.legend />
                 </div>
             </div>
@@ -40,9 +39,8 @@
         <div
             id="calendar-container"
             wire:ignore
-            class="relative mt-3 min-h-0 flex-1 max-sm:rounded-xl max-sm:bg-white max-sm:pb-2 max-sm:dark:bg-zinc-900/90 sm:mt-2 sm:rounded-lg sm:border sm:border-zinc-200 sm:dark:border-zinc-700"
+            class="relative mt-3 min-h-0 flex-1 max-sm:rounded-xl max-sm:bg-white max-sm:pb-2 sm:mt-2 sm:rounded-lg sm:border sm:border-zinc-200 max-sm:dark:bg-zinc-900/90 sm:dark:border-zinc-700"
         >
-
             <x-calendar.loading-spinner />
 
             <div

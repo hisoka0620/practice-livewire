@@ -4,22 +4,15 @@
     wire:click="$dispatchTo('task-modal', 'open-task-modal', { taskId: {{ $task->id }} })"
 >
     <div class="grid grid-cols-5 items-center gap-2 text-sm">
-
         {{-- Title --}}
-        <div class="line-clamp-2 font-medium">
-            {!! $presenter->title() !!}
-        </div>
+        <div class="line-clamp-2 font-medium">{!! $presenter->title() !!}</div>
 
         {{-- Description --}}
-        <div class="line-clamp-2 text-zinc-500 dark:text-zinc-400">
-            {!! $presenter->description() !!}
-        </div>
+        <div class="line-clamp-2 text-zinc-500 dark:text-zinc-400">{!! $presenter->description() !!}</div>
 
         {{-- Priority --}}
         <div class="flex justify-center">
-            <span @class($presenter->priorityBadgeClasses())>
-                {{ $presenter->priorityLabel() }}
-            </span>
+            <span @class($presenter->priorityBadgeClasses())> {{ $presenter->priorityLabel() }} </span>
         </div>
 
         {{-- Deadline / Status --}}
@@ -27,20 +20,12 @@
             <span @class($presenter->deadlineClasses())>
                 {{ $presenter->deadlineLabel() }}
                 @if ($presenter->deadlineHumanDiff())
-                    <span class="ml-1 text-xs font-medium">
-                        ({{ $presenter->deadlineHumanDiff() }})
-                    </span>
+                    <span class="ml-1 text-xs font-medium"> ({{ $presenter->deadlineHumanDiff() }}) </span>
                 @endif
             </span>
 
             @if ($badge = $presenter->badge())
-                <flux:badge
-                    size="sm"
-                    variant="subtle"
-                    :color="$badge['color']"
-                >
-                    {{ $badge['label'] }}
-                </flux:badge>
+                <flux:badge size="sm" variant="subtle" :color="$badge['color']"> {{ $badge['label'] }} </flux:badge>
             @endif
         </div>
 

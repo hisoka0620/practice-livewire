@@ -18,11 +18,7 @@
                 x-text="dayHeading"
             ></p>
 
-            <ul
-                x-show="dayTasks.length"
-                class="flex flex-col"
-                data-calendar-day-tasks
-            >
+            <ul x-show="dayTasks.length" class="flex flex-col" data-calendar-day-tasks>
                 <template x-for="task in dayTasks" :key="task.id">
                     <li>
                         <button
@@ -36,7 +32,7 @@
                                 aria-hidden="true"
                             ></span>
                             <span
-                                class="w-14 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400"
+                                class="w-14 shrink-0 text-xs text-zinc-500 tabular-nums dark:text-zinc-400"
                                 x-text="task.timeLabel"
                             ></span>
                             <span
@@ -52,7 +48,7 @@
             </ul>
 
             <div
-                x-show="!dayTasks.length"
+                x-show="! dayTasks.length"
                 class="flex flex-col items-center gap-2 py-1 text-center"
                 data-calendar-day-empty
             >
@@ -72,7 +68,7 @@
         </div>
     </template>
 
-    <template x-if="!selectedDay">
+    <template x-if="! selectedDay">
         <p class="py-1 text-center text-sm text-zinc-500 dark:text-zinc-400" data-calendar-day-hint>
             Tap a date to see that day's tasks.
         </p>

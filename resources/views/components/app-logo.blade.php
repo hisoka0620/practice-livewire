@@ -2,5 +2,5 @@
     <flux:icon.check class="size-5" />
 </div>
 <div class="ms-2 grid flex-1 text-start text-sm">
-    <span class="truncate font-semibold leading-tight">TaskFlow</span>
+    <span class="truncate leading-tight font-semibold">TaskFlow</span>
 </div>
