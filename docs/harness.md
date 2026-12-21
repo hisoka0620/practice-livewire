@@ -27,6 +27,14 @@ The root `AGENTS.md` stays a short map; UI verification procedure lives in
   only the test run.
 - Pint in verification is always `--test` (check-only). Rewriting stays
   explicit: `vendor/bin/pint --dirty` (`/style`) or the auto-formatter.
+- `pint.json` enables `Pint/laravel_blade`, so the same Pint `--test`
+  step also checks Blade files (via Prettier) in `verify`, `verify:php`,
+  the pre-commit hook (staged `*.blade.php` matches the hook's `*.php`
+  pathspec), and CI. Blade formatting requires Node.js and the Prettier
+  devDependencies, so run `npm ci` before `verify:php` even for
+  PHP-only changes; when they are missing Pint aborts (fail-closed,
+  never skips). Project-level Prettier config is not read by Pint's
+  Blade pipeline.
 - Local/CI version skew is accepted: local runs may use newer PHP/Node
   than CI (PHP 8.4 / Node 22 in the workflows). CI remains the final
   gate; write PHP 8.2-compatible code regardless of the local runtime.
@@ -190,8 +198,9 @@ including when hidden behind `&&` in a compound command.
 ## Git hooks (`.githooks/`)
 
 A tracked, dependency-free pre-commit gate: Pint `--test` on staged PHP
-files plus `composer analyse`; ESLint on staged JS/TS plus typecheck when
-TS changes. Pest is intentionally excluded (covered by `composer verify`
+and Blade files (see `pint.json`) plus `composer analyse`; ESLint on
+staged JS/TS plus typecheck when TS changes. Pest is intentionally
+excluded (covered by `composer verify`
 and CI). Bash 3.2 compatible (no `mapfile`); the file is recorded in git
 with mode `100755`.
 
