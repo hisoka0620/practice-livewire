@@ -156,6 +156,7 @@ class SendTaskRemindersTest extends TestCase
         $this->assertSame(1, Notification::sent($user, TaskReminderNotification::class)->count());
         $firstStamp = $task->fresh()->deadline_notified_at;
         $this->assertNotNull($firstStamp);
+        $this->assertNotNull($task->fresh()->reminder_claim_token);
         $this->assertTrue(Carbon::parse($firstStamp)->eq(now()));
 
         $this->artisan('tasks:send-reminders')->assertExitCode(0);
@@ -189,7 +190,10 @@ class SendTaskRemindersTest extends TestCase
 
         $this->artisan('tasks:send-reminders')->assertExitCode(0);
 
+        // The sync failure path releases the whole claim (stamp and token),
+        // via the notification's failed() hook and the command's catch.
         $this->assertNull($task->fresh()->deadline_notified_at);
+        $this->assertNull($task->fresh()->reminder_claim_token);
 
         Notification::fake();
 
@@ -197,6 +201,7 @@ class SendTaskRemindersTest extends TestCase
 
         Notification::assertSentTo([$user], TaskReminderNotification::class);
         $this->assertNotNull($task->fresh()->deadline_notified_at);
+        $this->assertNotNull($task->fresh()->reminder_claim_token);
     }
 
     public function test_a_failing_user_does_not_prevent_notifications_to_other_users()
@@ -231,6 +236,8 @@ class SendTaskRemindersTest extends TestCase
         $this->artisan('tasks:send-reminders')->assertExitCode(0);
 
         $this->assertNull($failingTask->fresh()->deadline_notified_at);
+        $this->assertNull($failingTask->fresh()->reminder_claim_token);
         $this->assertNotNull($healthyTask->fresh()->deadline_notified_at);
+        $this->assertNotNull($healthyTask->fresh()->reminder_claim_token);
     }
 }

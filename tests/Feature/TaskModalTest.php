@@ -76,6 +76,7 @@ it('resets reminder state only when the deadline changes', function () {
     $task = Task::factory()->for($user)->create([
         'deadline' => Carbon::parse('2026-09-23 18:30:00', 'Asia/Tokyo'),
         'deadline_notified_at' => Carbon::parse('2026-09-23 17:00:00', 'Asia/Tokyo'),
+        'reminder_claim_token' => 'claim-token',
     ]);
     $notifiedAt = '2026-09-23 17:00:00';
 
@@ -83,14 +84,16 @@ it('resets reminder state only when the deadline changes', function () {
         ->call('open', $task->id)
         ->call('save');
 
-    expect($task->refresh()->deadline_notified_at)->toBe($notifiedAt);
+    expect($task->refresh()->deadline_notified_at)->toBe($notifiedAt)
+        ->and($task->refresh()->reminder_claim_token)->toBe('claim-token');
 
     Livewire::test(TaskModal::class)
         ->call('open', $task->id)
         ->set('form.deadline', '2026-09-24T09:30:00.000Z')
         ->call('save');
 
-    expect($task->refresh()->deadline_notified_at)->toBeNull();
+    expect($task->refresh()->deadline_notified_at)->toBeNull()
+        ->and($task->refresh()->reminder_claim_token)->toBeNull();
 });
 
 it('resets form values on close and supports reopening for create and edit', function () {

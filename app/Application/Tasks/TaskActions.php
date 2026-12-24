@@ -123,6 +123,7 @@ final class TaskActions
 
         if ($task->isDirty('deadline')) {
             $task->deadline_notified_at = null;
+            $task->reminder_claim_token = null;
         }
 
         $task->save();

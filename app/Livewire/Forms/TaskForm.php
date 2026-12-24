@@ -99,6 +99,7 @@ class TaskForm extends Form
 
         if ($this->task->isDirty('deadline')) {
             $this->task->deadline_notified_at = null;
+            $this->task->reminder_claim_token = null;
         }
 
         // Keep the completion rule in §3 consistent when the status changes:

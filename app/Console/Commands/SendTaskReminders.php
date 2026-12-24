@@ -7,7 +7,9 @@ use App\Models\Task;
 use App\Notifications\TaskReminderNotification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class SendTaskReminders extends Command
 {
@@ -72,29 +74,57 @@ class SendTaskReminders extends Command
                     $taskIds = $userTasks->pluck('id');
 
                     try {
-                        // Stamp deadline_notified_at before sending to prevent double sends
+                        // Claim and queue insert commit or roll back together
+                        // (database queue on the default connection with
+                        // after_commit=false). The token records this
+                        // notification's ownership so a later final failure
+                        // can release only its own claim.
+                        $claimedCount = DB::transaction(function () use ($now, $taskIds, $user) {
+                            $claimToken = (string) Str::uuid();
 
-                        $updated = Task::whereIn('id', $taskIds)
-                            ->whereNull('deadline_notified_at') // Double-check as a safeguard
-                            ->update(['deadline_notified_at' => $now]);
+                            $updated = Task::whereIn('id', $taskIds)
+                                ->whereNull('deadline_notified_at') // Double-check as a safeguard
+                                ->update([
+                                    'deadline_notified_at' => $now,
+                                    'reminder_claim_token' => $claimToken,
+                                ]);
 
-                        if ($updated === 0) {
-                            continue;
+                            if ($updated === 0) {
+                                return 0;
+                            }
+
+                            $claimedTaskIds = Task::whereIn('id', $taskIds)
+                                ->where('reminder_claim_token', $claimToken)
+                                ->pluck('id');
+
+                            if ($claimedTaskIds->isEmpty()) {
+                                return 0;
+                            }
+
+                            $user->notify(new TaskReminderNotification(
+                                $claimedTaskIds->all(),
+                                $claimedTaskIds->count(),
+                                $claimToken,
+                            ));
+
+                            return $claimedTaskIds->count();
+                        });
+
+                        if ($claimedCount > 0) {
+                            $notifiedTaskCount += $claimedCount;
+
+                            Log::info('Task reminder notification sent', [
+                                'user_id' => $user->id,
+                                'due_count' => $claimedCount,
+                            ]);
                         }
-
-                        $user->notify(new TaskReminderNotification($userTasks->count()));
-
-                        $notifiedTaskCount += $userTasks->count();
-
-                        Log::info('Task reminder notification sent', [
-                            'user_id' => $user->id,
-                            'due_count' => $userTasks->count(),
-                        ]);
                     } catch (\Throwable $e) {
-                        // Reset deadline_notified_at on failure so the task can be retried
-                        Task::whereIn('id', $taskIds)
-                            ->update(['deadline_notified_at' => null]);
-
+                        // The transaction has already rolled back (or its
+                        // outcome is unknown when the connection was lost
+                        // during commit). Never clear the claim here: a
+                        // committed job may still exist, and clearing would
+                        // let the next sweep claim the task again while the
+                        // committed job is in flight.
                         Log::error('Failed to send task reminder', [
                             'user_id' => $userId,
                             'task_ids' => $taskIds->toArray(),
