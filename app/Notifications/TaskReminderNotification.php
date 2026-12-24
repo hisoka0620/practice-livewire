@@ -127,7 +127,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      */
     public function backoff(): array
     {
-        return [60, 300, 900]; // 1 minute, 5 minutes, 15 minutes
+        return [60, 300]; // 1 minute, 5 minutes
     }
 
     /**

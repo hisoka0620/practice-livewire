@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Notifications\Channels\ReliableWebPushChannel;
 use App\Notifications\TaskReminderNotification;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -120,15 +121,18 @@ class SendTaskRemindersTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_it_is_scheduled_daily_at_nine_in_tokyo()
+    public function test_it_is_scheduled_hourly_in_tokyo()
     {
-        $exitCode = Artisan::call('schedule:list');
+        // Schedule events are registered when Artisan starts; listing them
+        // populates the shared Schedule instance without running any of them.
+        Artisan::call('schedule:list');
 
-        $output = Artisan::output();
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event) => str_contains((string) $event->command, 'tasks:send-reminders'));
 
-        $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString('tasks:send-reminders', $output);
-        $this->assertStringContainsString('0 9 * * *', $output);
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->getExpression());
+        $this->assertSame('Asia/Tokyo', $event->timezone);
     }
 
     public function test_it_does_not_notify_again_when_the_command_runs_twice()
