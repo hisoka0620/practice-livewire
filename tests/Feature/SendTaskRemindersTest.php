@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\Channels\ReliableWebPushChannel;
 use App\Notifications\TaskReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -11,7 +12,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Mockery;
 use Mockery\MockInterface;
-use NotificationChannels\WebPush\WebPushChannel;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -171,7 +171,7 @@ class SendTaskRemindersTest extends TestCase
         // Notification::fake() can never fail, so fail at the channel
         // boundary instead: send() throwing is the exception the
         // command's per-user catch is built to handle.
-        $this->mock(WebPushChannel::class, function (MockInterface $mock) {
+        $this->mock(ReliableWebPushChannel::class, function (MockInterface $mock) {
             $mock->shouldReceive('send')
                 ->atLeast()
                 ->once()
@@ -224,7 +224,7 @@ class SendTaskRemindersTest extends TestCase
             'deadline_notified_at' => null,
         ]);
 
-        $this->mock(WebPushChannel::class, function (MockInterface $mock) use ($failingUser) {
+        $this->mock(ReliableWebPushChannel::class, function (MockInterface $mock) use ($failingUser) {
             $mock->shouldReceive('send')
                 ->with(Mockery::on(fn ($notifiable) => $notifiable->id === $failingUser->id), Mockery::any())
                 ->andThrow(new RuntimeException('Simulated push channel failure.'));

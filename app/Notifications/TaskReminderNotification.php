@@ -3,10 +3,10 @@
 namespace App\Notifications;
 
 use App\Models\Task;
+use App\Notifications\Channels\ReliableWebPushChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
-use NotificationChannels\WebPush\WebPushChannel;
 use Illuminate\Support\Facades\Log;
 use NotificationChannels\WebPush\WebPushMessage;
 use Throwable;
@@ -119,7 +119,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return [WebPushChannel::class];
+        return [ReliableWebPushChannel::class];
     }
 
     /**
@@ -138,7 +138,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            WebPushChannel::class => 'push-notifications',
+            ReliableWebPushChannel::class => 'push-notifications',
         ];
     }
 
