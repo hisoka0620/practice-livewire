@@ -109,8 +109,16 @@ rules live in the root `AGENTS.md`.
 - If a test fails because of a change, fix the change; do not weaken or delete
   assertions to get a green run.
 - Report unrelated failures instead of fixing unrelated code.
-- Use the configured synchronous queue; do not start real queue workers in
-  tests.
+- Use the configured synchronous queue by default; do not start resident
+  or out-of-process queue workers in tests.
+- Exception: asynchronous queue integration tests may, within the test
+  process only, switch the queue connection to `database` and process
+  queued jobs in-process with `queue:work --once`, bounded to the named
+  queue with explicit tries/timeout, with the network/channel boundary
+  mocked. Reset worker static state between tests.
+- Apply this exception only when the test must verify queue lifecycle
+  behaviour (retry/backoff, max tries, failed_jobs); tests that only
+  assert enqueueing should use the queue fake or the synchronous queue.
 
 ## Verify
 
