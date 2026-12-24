@@ -161,6 +161,44 @@ it('keeps deadline_notified_at when the deadline is unchanged', function () {
         ->and($task->refresh()->reminder_claim_token)->toBe('claim-token');
 });
 
+it('resets the claim when only is_all_day changes', function () {
+    $user = User::factory()->create();
+
+    $task = Task::factory()->for($user)->create([
+        'deadline' => Carbon::parse('2026-09-20 00:00:00'),
+        'is_all_day' => false,
+    ]);
+    $task->forceFill([
+        'deadline_notified_at' => Carbon::parse('2026-09-19 10:00:00'),
+        'reminder_claim_token' => 'claim-token',
+    ])->save();
+
+    app(TaskActions::class)->updateDeadline($user, $task->id, $task->deadline, true);
+
+    expect($task->refresh()->deadline_notified_at)->toBeNull()
+        ->and($task->refresh()->reminder_claim_token)->toBeNull()
+        ->and($task->refresh()->is_all_day)->toBeTrue();
+});
+
+it('keeps the claim when is_all_day is unchanged', function () {
+    $user = User::factory()->create();
+    $notifiedAt = Carbon::parse('2026-09-19 10:00:00');
+
+    $task = Task::factory()->for($user)->create([
+        'deadline' => Carbon::parse('2026-09-20 00:00:00'),
+        'is_all_day' => true,
+    ]);
+    $task->forceFill([
+        'deadline_notified_at' => $notifiedAt,
+        'reminder_claim_token' => 'claim-token',
+    ])->save();
+
+    app(TaskActions::class)->updateDeadline($user, $task->id, $task->deadline, true);
+
+    expect($task->refresh()->deadline_notified_at)->toBe('2026-09-19 10:00:00')
+        ->and($task->refresh()->reminder_claim_token)->toBe('claim-token');
+});
+
 it('creates a task for the user', function () {
     $user = User::factory()->create();
 

@@ -173,8 +173,8 @@ class SendTaskRemindersTest extends TestCase
     public function test_it_rolls_back_the_notified_stamp_when_sending_fails_and_can_retry()
     {
         // Notification::fake() can never fail, so fail at the channel
-        // boundary instead: send() throwing is the exception the
-        // command's per-user catch is built to handle.
+        // boundary instead: send() throwing propagates through the
+        // per-user transaction, which rolls the claim back.
         $this->mock(ReliableWebPushChannel::class, function (MockInterface $mock) {
             $mock->shouldReceive('send')
                 ->atLeast()
@@ -194,8 +194,9 @@ class SendTaskRemindersTest extends TestCase
 
         $this->artisan('tasks:send-reminders')->assertExitCode(0);
 
-        // The sync failure path releases the whole claim (stamp and token),
-        // via the notification's failed() hook and the command's catch.
+        // The sync failure rolls back the whole claim (stamp and token) as
+        // part of the per-user transaction. In database-queue mode, the
+        // asynchronous final failure is released by failed() instead.
         $this->assertNull($task->fresh()->deadline_notified_at);
         $this->assertNull($task->fresh()->reminder_claim_token);
 

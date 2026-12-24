@@ -35,9 +35,9 @@ use Tests\TestCase;
  * against starting real (resident/external) queue workers is respected by
  * keeping every run inside the test process and stopping after one job.
  *
- * Behaviours that Phase B4/B5/B6 will change (stamp retained after final
- * failure, no Notification::failed() hook, backoff 900 tail) are pinned as
- * characterization tests of the current implementation, marked as such.
+ * Claim release after the final failure (token-scoped failed()), the
+ * transactional claim + queue insert, and the [60, 300] backoff are all
+ * covered by the tests in this file.
  */
 class SendTaskRemindersDatabaseQueueTest extends TestCase
 {

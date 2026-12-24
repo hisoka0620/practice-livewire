@@ -27,7 +27,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      *
      * @var array<int, int>
      */
-    protected array $taskIds;
+    protected array $taskIds = [];
 
     protected int $dueCount;
 
@@ -35,7 +35,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      * Token identifying this notification's claim on the tasks. A terminal
      * failure may only release tasks whose current token still matches it.
      */
-    protected ?string $claimToken;
+    protected ?string $claimToken = null;
 
     /**
      * Create a new notification instance.

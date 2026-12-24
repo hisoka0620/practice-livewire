@@ -96,6 +96,27 @@ it('resets reminder state only when the deadline changes', function () {
         ->and($task->refresh()->reminder_claim_token)->toBeNull();
 });
 
+it('resets reminder state when only the all-day flag changes', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    $task = Task::factory()->for($user)->create([
+        'deadline' => Carbon::parse('2026-09-23 00:00:00', 'Asia/Tokyo'),
+        'is_all_day' => false,
+        'deadline_notified_at' => Carbon::parse('2026-09-23 00:00:00', 'Asia/Tokyo'),
+        'reminder_claim_token' => 'claim-token',
+    ]);
+
+    Livewire::test(TaskModal::class)
+        ->call('open', $task->id)
+        ->set('form.allDay', true)
+        ->set('form.deadline', '2026-09-23')
+        ->call('save');
+
+    expect($task->refresh()->is_all_day)->toBeTrue()
+        ->and($task->refresh()->deadline_notified_at)->toBeNull()
+        ->and($task->refresh()->reminder_claim_token)->toBeNull();
+});
+
 it('resets form values on close and supports reopening for create and edit', function () {
     $user = User::factory()->create();
     $this->actingAs($user);

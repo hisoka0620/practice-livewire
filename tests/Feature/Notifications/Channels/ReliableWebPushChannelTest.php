@@ -258,6 +258,11 @@ class ReliableWebPushChannelTest extends TestCase
         $notification = new TaskReminderNotification([$task->id], 1, 'claim-token');
 
         $this->channelExpectingNoSend()->send($user, $notification);
+
+        // The stale claim is released (token-scoped), so un-completing the
+        // task later makes it claimable by a future sweep again.
+        $this->assertNull($task->fresh()->deadline_notified_at);
+        $this->assertNull($task->fresh()->reminder_claim_token);
     }
 
     public function test_it_does_not_send_after_the_deadline_changed_and_claim_was_reset(): void
@@ -278,6 +283,9 @@ class ReliableWebPushChannelTest extends TestCase
         $notification = new TaskReminderNotification([$task->id], 1, 'claim-token');
 
         $this->channelExpectingNoSend()->send($user, $notification);
+
+        $this->assertNull($task->fresh()->deadline_notified_at);
+        $this->assertNull($task->fresh()->reminder_claim_token);
     }
 
     public function test_it_sends_only_valid_tasks_with_a_corrected_due_count(): void
@@ -310,6 +318,63 @@ class ReliableWebPushChannelTest extends TestCase
 
         $this->assertCount(1, $capturedPayloads);
         $this->assertSame(1, json_decode($capturedPayloads[0], true)['data']['due_count']);
+
+        // The completed task's matching claim is released; the task claimed
+        // under a different token is untouched.
+        $this->assertNull($completedTask->fresh()->deadline_notified_at);
+        $this->assertNull($completedTask->fresh()->reminder_claim_token);
+        $this->assertSame('other-token', $otherTokenTask->fresh()->reminder_claim_token);
+        $this->assertSame('claim-token', $validTask->fresh()->reminder_claim_token);
+    }
+
+    public function test_a_report_handler_failure_does_not_abort_aggregation(): void
+    {
+        [$user, $subscriptions] = $this->userWithSubscriptions(2);
+        $notification = $this->notificationForClaimedTasks($user, 1);
+
+        $handlerCalls = 0;
+        $handler = Mockery::mock(ReportHandlerInterface::class);
+        $handler->shouldReceive('handleReport')
+            ->times(2)
+            ->andReturnUsing(function () use (&$handlerCalls) {
+                $handlerCalls++;
+
+                if ($handlerCalls === 1) {
+                    throw new \RuntimeException('Simulated report handler failure.');
+                }
+            });
+
+        $webPush = Mockery::mock(WebPush::class);
+        $webPush->shouldReceive('queueNotification')->times(2)->andReturnNull();
+        $webPush->shouldReceive('flush')->andReturn($this->reportGenerator([
+            $this->report($subscriptions[0]->endpoint, 201, true),
+            $this->report($subscriptions[1]->endpoint, 500),
+        ]));
+
+        $channel = new ReliableWebPushChannel($webPush, $handler);
+
+        // One success still settles the job successfully despite the first
+        // handler failure, and both reports were processed.
+        $channel->send($user, $notification);
+
+        $this->assertSame(2, $handlerCalls);
+    }
+
+    public function test_a_legacy_payload_without_claim_properties_does_not_error(): void
+    {
+        // Simulate a job payload serialized before taskIds/claimToken
+        // existed: construct without the constructor and set only dueCount.
+        $reflection = new \ReflectionClass(TaskReminderNotification::class);
+        $notification = $reflection->newInstanceWithoutConstructor();
+        $dueCountProperty = $reflection->getProperty('dueCount');
+        $dueCountProperty->setValue($notification, 1);
+
+        $this->assertSame([], $notification->taskIds());
+        $this->assertNull($notification->claimToken());
+
+        $notification->failed(new \RuntimeException('Simulated final failure.'));
+
+        $this->assertInstanceOf(TaskReminderNotification::class, $notification);
     }
 
     public function test_a_transient_http_failure_is_retried_by_the_queue_and_then_succeeds(): void
@@ -319,7 +384,7 @@ class ReliableWebPushChannelTest extends TestCase
         $user = User::factory()->create();
         $subscription = $user->updatePushSubscription('https://example.test/endpoint', 'public_key', 'auth_token', 'aesgcm');
         $task = Task::factory()->for($user)->create([
-            'deadline' => now(),
+            'deadline' => now()->addHour(),
             'status' => 'todo',
             'is_completed' => false,
             'deadline_notified_at' => null,
@@ -330,9 +395,27 @@ class ReliableWebPushChannelTest extends TestCase
         $claimToken = $task->fresh()->reminder_claim_token;
         $this->assertNotNull($claimToken);
 
-        $this->bindChannelReplyingWith([
-            $this->report($subscription->endpoint, 503),
-        ]);
+        // One bound channel whose transport fails transiently on the first
+        // attempt and succeeds on the retry. (Rebinding a new channel
+        // instance mid-test would not take effect because the notification
+        // manager caches its driver.)
+        $webPush = Mockery::mock(WebPush::class);
+        $webPush->shouldReceive('queueNotification')->times(2)->andReturnNull();
+        $flushCalls = 0;
+        $webPush->shouldReceive('flush')->andReturnUsing(function () use (&$flushCalls, $subscription) {
+            $flushCalls++;
+
+            return $this->reportGenerator([
+                $flushCalls === 1
+                    ? $this->report($subscription->endpoint, 503)
+                    : $this->report($subscription->endpoint, 201, true),
+            ]);
+        });
+        $this->app->instance(
+            ReliableWebPushChannel::class,
+            new ReliableWebPushChannel($webPush, new ReportHandler(app(Dispatcher::class))),
+        );
+
         $this->runQueueWorkerOnce();
 
         $job = DB::table('jobs')->sole();
@@ -341,9 +424,6 @@ class ReliableWebPushChannelTest extends TestCase
         $this->assertSame($claimToken, $task->fresh()->reminder_claim_token);
 
         $this->travelTo(now()->addSeconds(61));
-        $this->bindChannelReplyingWith([
-            $this->report($subscription->endpoint, 201, true),
-        ]);
         $this->runQueueWorkerOnce();
 
         $this->assertSame(0, DB::table('jobs')->count());
@@ -457,7 +537,7 @@ class ReliableWebPushChannelTest extends TestCase
     private function channelReplyingWith(array $reports): ReliableWebPushChannel
     {
         $webPush = Mockery::mock(WebPush::class);
-        $webPush->shouldReceive('queueNotification')->zeroOrMoreTimes()->andReturnNull();
+        $webPush->shouldReceive('queueNotification')->times(count($reports))->andReturnNull();
         $webPush->shouldReceive('flush')->andReturn($this->reportGenerator($reports));
 
         return new ReliableWebPushChannel($webPush, new ReportHandler(app(Dispatcher::class)));

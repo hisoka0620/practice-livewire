@@ -121,7 +121,9 @@ final class TaskActions
             'is_all_day' => $isAllDay,
         ]);
 
-        if ($task->isDirty('deadline')) {
+        // Toggling all-day changes the effective deadline (start vs end of
+        // day) even when the stored date itself is unchanged.
+        if ($task->isDirty('deadline') || $task->isDirty('is_all_day')) {
             $task->deadline_notified_at = null;
             $task->reminder_claim_token = null;
         }

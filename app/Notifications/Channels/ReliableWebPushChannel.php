@@ -99,7 +99,19 @@ class ReliableWebPushChannel extends WebPushChannel
             ];
 
             if (filled($subscription)) {
-                $this->reportHandler->handleReport($report, $subscription, $message);
+                try {
+                    $this->reportHandler->handleReport($report, $subscription, $message);
+                } catch (\Throwable $handlerException) {
+                    // A handler failure (e.g. expired-subscription deletion)
+                    // must not abort aggregation for the remaining reports.
+                    // The classification above already recorded this result.
+                    Log::error('Web Push report handling failed', [
+                        'classification' => $results[array_key_last($results)]['result']->value,
+                        'status' => $results[array_key_last($results)]['status'],
+                        'subscription_id' => $subscription->id,
+                        'exception_class' => $handlerException::class,
+                    ]);
+                }
             }
         }
 
@@ -125,23 +137,39 @@ class ReliableWebPushChannel extends WebPushChannel
 
         $now = Carbon::now();
 
-        $validTaskCount = Task::whereIn('id', $taskIds)
+        $claimedTasks = Task::whereIn('id', $taskIds)
             ->where('reminder_claim_token', $claimToken)
             ->whereNotNull('deadline_notified_at')
-            ->where('status', '!=', TaskStatus::Done->value)
-            ->get()
-            ->filter(function (Task $task) use ($now) {
-                if ($task->deadline === null) {
-                    return false;
-                }
+            ->get();
 
-                $effectiveDeadline = $task->is_all_day
-                    ? $task->deadline->copy()->endOfDay()
-                    : $task->deadline;
+        $validTasks = $claimedTasks->filter(function (Task $task) use ($now) {
+            if ($task->status === TaskStatus::Done || $task->deadline === null) {
+                return false;
+            }
 
-                return $effectiveDeadline->gte($now);
-            })
-            ->count();
+            $effectiveDeadline = $task->is_all_day
+                ? $task->deadline->copy()->endOfDay()
+                : $task->deadline;
+
+            return $effectiveDeadline->gte($now);
+        });
+
+        // Release this job's claim on tasks that are no longer valid (for
+        // example completed in the meantime), so a later state change such
+        // as un-completing can be claimed again by a future sweep. The
+        // token condition keeps newer claims untouched.
+        $invalidTaskIds = $claimedTasks->diff($validTasks)->pluck('id');
+
+        if ($invalidTaskIds->isNotEmpty()) {
+            Task::whereIn('id', $invalidTaskIds)
+                ->where('reminder_claim_token', $claimToken)
+                ->update([
+                    'deadline_notified_at' => null,
+                    'reminder_claim_token' => null,
+                ]);
+        }
+
+        $validTaskCount = $validTasks->count();
 
         if ($validTaskCount === 0) {
             return null;

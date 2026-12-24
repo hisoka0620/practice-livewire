@@ -97,7 +97,7 @@ class TaskForm extends Form
 
         $this->task->fill($data);
 
-        if ($this->task->isDirty('deadline')) {
+        if ($this->task->isDirty('deadline') || $this->task->isDirty('is_all_day')) {
             $this->task->deadline_notified_at = null;
             $this->task->reminder_claim_token = null;
         }
