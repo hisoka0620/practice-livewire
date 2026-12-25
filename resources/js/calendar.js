@@ -1,0 +1,504 @@
+import { Calendar } from "@fullcalendar/core";
+import flatpickr from "flatpickr";
+import monthSelectPlugin from "flatpickr/dist/plugins/monthSelect/index.js";
+import { getUserTimeZone } from "./deadline";
+import {
+    attachOverlayToHarness as attachOverlay,
+    observeCalendarLayout as observeLayout,
+    toggleNoEventsMessage as toggleEmptyMessage,
+} from "./calendar/overlays";
+import { popoverMethods } from "./calendar/popover";
+import {
+    closeContextMenu,
+    deleteTaskFromMenu,
+    editTaskFromMenu,
+    openContextMenu,
+    toggleTaskCompletion,
+} from "./calendar/context-menu";
+import { createLoadingState } from "./calendar/loading-state";
+import {
+    disposeCalendarResources,
+    resetCalendarBindings,
+} from "./calendar/disposer";
+import { registerCalendarCommitLoadingHook } from "./calendar/commit-hook";
+import {
+    observeMoreOverlayBadges,
+    processEventsByView,
+} from "./calendar/event-utils";
+import {
+    createCalendarOptions,
+    createEventTooltipController,
+} from "./calendar/options";
+import { createCalendarCallbacks } from "./calendar/interactions";
+import {
+    scheduleResponsiveSync as scheduleResponsive,
+    syncResponsiveView as syncResponsive,
+} from "./calendar/responsive";
+import {
+    buildCalendarSearch,
+    calendarUrlState,
+    hasCalendarFilter,
+    parseDateParam,
+    viewFromParam,
+} from "./calendar/url-state";
+import { formatDayKey } from "./calendar/daily-list";
+import {
+    applySelectedDayHighlight as highlightSelectedDay,
+    openCreateForSelectedDay as openCreateForDay,
+    openTaskFromDayList as openDayListTask,
+    refreshDayTasks as refreshDayList,
+    selectDay as selectDayForList,
+} from "./calendar/daily-list-state";
+
+//
+const LOADING_DELAY_MS = 200;
+
+/**
+ * Alpine data for the calendar view.
+ */
+export default (wire) => ({
+    calendar: null,
+    userTimeZone: getUserTimeZone(),
+    flatPickr: null, // flatpickr (month select) instance
+    isLoading: false,
+    _loadingState: null,
+    errorMessage: "",
+    datePickerViewType: "dayGridMonth",
+    _skipDatePickerSync: false, // Skips overwriting the displayed date when gotoDate was triggered by flatpickr's own selection
+    _preferredView: "dayGridMonth", // The view restored from the URL `view` parameter
+    _destroyed: false, // Guards against Livewire.hook running after this component is destroyed
+    _offCommitHook: null,
+    _onScroll: null, // Function reference passed to document.addEventListener("scroll", ...) (kept so removeEventListener gets the same reference)
+    _onWindowResize: null,
+    _onOrientationChange: null,
+    _responsiveFrame: null, // Debounced resize/orientation sync
+    _responsiveUpdateTimer: null, // FullCalendar updateSize after the resize storm
+    _popoverObserver: null, // Removes popovers FullCalendar re-creates while mobile
+    _moreLinkAnchor: null, // Last mounted "+N more" link, used to reposition its popover
+    _calendarEl: null,
+    _onCalendarMouseDown: null,
+    _wasMobile: null, // Last breakpoint state; entering mobile closes the popover
+    _lastViewportWidth: null, // Last measured width, used to reposition popovers
+    _popoverRepositionTimer: null, // Deferred second pass after FullCalendar re-renders
+    _layoutResizeObserver: null, // ResizeObserver watching the weekday header height (reflects --fc-header-height)
+    _commandSurfaceResizeObserver: null, // ResizeObserver watching the toolbar + filter bar; triggers FullCalendar updateSize()
+    _moreBadgeObserver: null, // MutationObserver re-applying the "+N more" badge placement and the day-end chip clamp
+    _eventTooltipController: null,
+    _initialDate: null, // The displayed period restored from the URL `date` parameter
+    activeView: "dayGridMonth", // Mirrors calendar.view.type so the toolbar's Month/Week toggle can mark the active segment
+    periodTitle: "", // Mirrors calendar.view.title for the command bar's period heading
+    isMobile: false, // Drives the toolbar's Week toggle (x-show/:disabled) — reactive so Livewire morphs cannot wipe it
+    selectedDay: null, // Local "YYYY-MM-DD" key of the highlighted day in the month grid (the mobile daily list); null = no selection
+    dayTasks: [], // Sorted tasks of selectedDay for the mobile daily list
+    dayHeading: "", // Human label of selectedDay ("Saturday, Oct 3") for the daily list
+    _rawEvents: [], // Last fetched raw events (the daily list filters them client-side)
+    contextMenu: {
+        visible: false,
+        x: 0,
+        y: 0,
+        taskId: null,
+        isCompleted: false,
+    }, // State of the context menu shown on right click
+    // Single source for the mobile filter badge and the Clear Filters button;
+    // nested Alpine scopes read this inherited getter.
+    get hasFilter() {
+        return hasCalendarFilter(wire.filters);
+    },
+    // Thin delegates keep the Alpine object's own type inference intact while
+    // the implementations live in cohesive modules.
+    observeMobilePopovers() {
+        return popoverMethods.observeMobilePopovers.call(this);
+    },
+    resolveWeekMoreLink(date) {
+        return popoverMethods.resolveWeekMoreLink.call(this, date);
+    },
+    repositionOpenPopover() {
+        return popoverMethods.repositionOpenPopover.call(this);
+    },
+    assertNoMobilePopover() {
+        return popoverMethods.assertNoMobilePopover.call(this);
+    },
+    closeOpenPopover() {
+        return popoverMethods.closeOpenPopover.call(this);
+    },
+    init() {
+        this._destroyed = false;
+        this._loadingState = createLoadingState(
+            LOADING_DELAY_MS,
+            (isLoading) => {
+                this.isLoading = isLoading;
+            },
+        );
+        // Restore the view and the displayed period from the URL so a reload
+        // or a bookmark reopens the same month/week (requirements §5.3).
+        const urlState = new URLSearchParams(window.location.search);
+        this._preferredView = viewFromParam(urlState.get("view"));
+        this._initialDate = parseDateParam(urlState.get("date"));
+        // The daily list opens with today selected (month navigation clears
+        // it, see onDatesSet — a restored period on another month drops it).
+        this.selectedDay = formatDayKey(new Date());
+        // Fires every time the calendarEvents property is updated
+        wire.on("calendarEventsUpdated", (payload) => {
+            if (!this.calendar) return;
+            const rawEvents = payload?.events ?? payload ?? [];
+            // Keep the raw events for the mobile daily list (client-side
+            // filtering by the selected day)
+            this._rawEvents = rawEvents;
+            // Process events according to the current view
+            const events = processEventsByView(
+                rawEvents,
+                this.calendar.view.type,
+            );
+            this.calendar.removeAllEventSources();
+            this.calendar.addEventSource(events);
+            this.toggleNoEventsMessage(events.length === 0);
+            this.refreshDayTasks();
+        });
+
+        // Detect this component's communication (property updates, method calls)
+        // and reflect only filter-related operations in isLoading (month/week
+        // navigation remains handled by datesSet → runWireAction)
+        this._offCommitHook = registerCalendarCommitLoadingHook({
+            hook: window.Livewire.hook.bind(window.Livewire),
+            componentId: wire.$id,
+            isDestroyed: () => this._destroyed,
+            startLoading: () => this.startLoading(),
+            notifyError: (message) => this.notifyError(message),
+        });
+
+        // Close the menu on scroll
+        this._onScroll = () => this.closeContextMenu();
+        document.addEventListener("scroll", this._onScroll, true);
+
+        if (this._onWindowResize) {
+            window.removeEventListener("resize", this._onWindowResize);
+        }
+        if (this._onOrientationChange) {
+            window.removeEventListener(
+                "orientationchange",
+                this._onOrientationChange,
+            );
+        }
+        // DevTools' device toolbar (and real rotation) fires resize bursts.
+        // Coalesce them into one sync on the next frame so FullCalendar is
+        // never re-rendered mid-burst by several setOption calls.
+        this._onWindowResize = () => this.scheduleResponsiveSync();
+        this._onOrientationChange = () => this.scheduleResponsiveSync();
+        window.addEventListener("resize", this._onWindowResize);
+        window.addEventListener("orientationchange", this._onOrientationChange);
+
+        this.renderCalendar();
+        this.syncResponsiveView();
+        this.initFlatPickr();
+    },
+    destroy() {
+        this._destroyed = true;
+        disposeCalendarResources(this);
+    },
+    /**
+     * Initialize flatpickr (monthSelect plugin) for month jumping.
+     * Enabling allowInput structurally avoids bugs specific to the browser's
+     * native month input widget when typing directly (auto year completion, 0000/1901, etc).
+     */
+    initFlatPickr(viewType = "dayGridMonth") {
+        const inputEl =
+            this.$refs?.datePicker ||
+            this.$el.querySelector('[x-ref="datePicker"]');
+        if (!inputEl) return;
+
+        // Prevent double initialization (guards against Livewire re-renders and Alpine re-init)
+        if (this.flatPickr) {
+            this.flatPickr.destroy();
+            this.flatPickr = null;
+        }
+
+        this.datePickerViewType = viewType;
+
+        const viewOptions =
+            viewType === "dayGridMonth"
+                ? {
+                    plugins: [
+                        // @ts-expect-error The package declaration models this plugin constructor as a void-returning function.
+                        new monthSelectPlugin({
+                            shorthand: true,
+                            dateFormat: "Y-m",
+                            altFormat: "F Y",
+                            theme: "dark",
+                        }),
+                    ],
+                    dateFormat: "Y-m",
+                    altFormat: "F Y",
+                }
+                : {
+                    dateFormat: "Y-m-d",
+                    altFormat: "F j, Y",
+                };
+
+        this.flatPickr = flatpickr(inputEl, {
+            ...viewOptions,
+            altInput: true,
+            disableMobile: true,
+            defaultDate: this.calendar?.getDate() ?? new Date(),
+            onChange: (_selectedDates, dateStr) => this.jumpToDate(dateStr),
+        });
+        // Stable hook for tests and styling: the visible altInput mirrors the
+        // displayed period (the hidden original input keeps the x-ref)
+        this.flatPickr.altInput?.setAttribute(
+            "data-calendar-toolbar-date",
+            "",
+        );
+    },
+    /**
+     * Sync only flatpickr's displayed value to the FullCalendar display period.
+     * @param {Date} currentStart - info.view.currentStart
+     */
+    syncDatePicker(currentStart) {
+        if (!this.flatPickr) return;
+
+        this.flatPickr.setDate(currentStart, false);
+    },
+    renderCalendar() {
+        if (!this.$el) {
+            return;
+        }
+
+        const calendarEl = this.$el.querySelector("#task-calendar");
+        if (!calendarEl) {
+            return;
+        }
+
+        this.calendar?.destroy();
+        this._eventTooltipController?.destroy();
+        this._eventTooltipController = null;
+        resetCalendarBindings(this);
+
+        // While the context menu is open, swallow the click that closes it
+        // during the capture phase of mousedown, so it never reaches
+        // FullCalendar's own click detection (which starts from mousedown)
+        this._calendarEl = calendarEl;
+        this._onCalendarMouseDown = (jsEvent) => {
+            if (this.contextMenu.visible) {
+                jsEvent.preventDefault();
+                jsEvent.stopPropagation();
+                this.closeContextMenu();
+            }
+        };
+        calendarEl.addEventListener(
+            "mousedown",
+            this._onCalendarMouseDown,
+            true,
+        );
+
+        // Mobile month cells are visual only, but the whole cell is the day
+        // selection target: a tap on a dot, the "+N more" link, the date
+        // number or empty space selects the day for the list below the grid.
+        // Only click is handled here, so long-press drag still works.
+        this._onCalendarDayClick = (jsEvent) => {
+            if (!this.isMobile || this.calendar?.view.type !== "dayGridMonth") {
+                return;
+            }
+            const cell = jsEvent.target.closest(".fc-daygrid-day[data-date]");
+            if (!cell) return;
+            this.selectDay(cell.getAttribute("data-date"));
+        };
+        calendarEl.addEventListener("click", this._onCalendarDayClick, true);
+
+        this._eventTooltipController = createEventTooltipController({
+            userTimeZone: this.userTimeZone,
+        });
+        this.calendar = new Calendar(
+            calendarEl,
+            createCalendarOptions({
+                userTimeZone: this.userTimeZone,
+                eventTooltipController: this._eventTooltipController,
+                isMobileEventRendering: () => this.isMobile,
+                ...createCalendarCallbacks(wire, this),
+                initialView: this._preferredView,
+                initialDate: this._initialDate,
+            }),
+        );
+
+        // Watch FullCalendar's DOM patches before the first render: it
+        // re-applies inline styles in place without re-running mount hooks
+        // (there is no moreLinkDidUpdate), which would drop the "+N more"
+        // badge placement and the day-end chip clamp. The observer
+        // re-applies them in a rAF callback, before the frame is painted.
+        this._moreBadgeObserver = observeMoreOverlayBadges(calendarEl);
+        this.calendar.render();
+        // Right after the first render, start watching the header height and attach the overlay to the harness
+        this.observeCalendarLayout();
+        this.attachOverlayToHarness();
+        this.observeMobilePopovers();
+    },
+
+    /** Responsive sync (implementation in calendar/responsive.js). */
+    scheduleResponsiveSync() {
+        return scheduleResponsive(this);
+    },
+
+    syncResponsiveView() {
+        return syncResponsive(this);
+    },
+
+    // Command bar handlers (x-calendar.toolbar). They delegate to
+    // FullCalendar; datesSet then syncs the picker, the toggle state, and
+    // the event fetch exactly as native toolbar navigation did.
+    goPrev() {
+        this.calendar?.prev();
+    },
+    goNext() {
+        this.calendar?.next();
+    },
+    goToday() {
+        this.calendar?.today();
+        // Returning to the current month re-selects today for the daily list
+        // (datesSet keeps it — the month contains today)
+        this.selectedDay = formatDayKey(new Date());
+        this.refreshDayTasks();
+        this.applySelectedDayHighlight();
+    },
+    changeView(viewType) {
+        this.calendar?.changeView(viewType);
+    },
+
+    /** Mobile daily-list helpers (implementation in calendar/daily-list-state.js). */
+    selectDay(dayKey) {
+        return selectDayForList(this, dayKey);
+    },
+
+    refreshDayTasks() {
+        return refreshDayList(this);
+    },
+
+    applySelectedDayHighlight() {
+        return highlightSelectedDay(this);
+    },
+
+    openCreateForSelectedDay() {
+        return openCreateForDay(this, wire);
+    },
+
+    openTaskFromDayList(taskId) {
+        return openDayListTask(this, wire, taskId);
+    },
+
+    removeCalendarDayClickListener() {
+        if (!this._calendarEl || !this._onCalendarDayClick) return;
+
+        this._calendarEl.removeEventListener(
+            "click",
+            this._onCalendarDayClick,
+            true,
+        );
+        this._onCalendarDayClick = null;
+    },
+
+    removeCalendarMouseDownListener() {
+        if (!this._calendarEl || !this._onCalendarMouseDown) return;
+
+        this._calendarEl.removeEventListener(
+            "mousedown",
+            this._onCalendarMouseDown,
+            true,
+        );
+        this._calendarEl = null;
+        this._onCalendarMouseDown = null;
+    },
+
+    /** Overlay helpers (implementation in calendar/overlays.js). */
+    attachOverlayToHarness() {
+        return attachOverlay(this);
+    },
+    observeCalendarLayout() {
+        return observeLayout(this);
+    },
+    /**
+     * Show isLoading only when still processing after LOADING_DELAY_MS has elapsed
+     */
+    startLoading() {
+        return this._loadingState.start();
+    },
+
+    /**
+     * Write the displayed view and period to the URL without adding a
+     * history entry (requirements §5.3).
+     * @param {object} view - FullCalendar view object (info.view)
+     */
+    syncUrlFromView(view) {
+        const state = calendarUrlState(view.type, view.currentStart);
+        const search = buildCalendarSearch(window.location.search, state);
+        const next = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
+        const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+        if (next === current) return;
+
+        window.history.replaceState(window.history.state, "", next);
+    },
+
+    /**
+     * Wraps wire method calls with common handling.
+     * @param {Promise<boolean>} promise - Return value of wire.xxx()
+     * @param {object} [options]
+     * @param {() => void} [options.onFailure] - Extra handling on failure (false or exception), e.g. info.revert()
+     */
+    async runWireAction(promise, { onFailure } = {}) {
+        const stopLoading = this.startLoading();
+        try {
+            const success = await promise;
+            if (!success) {
+                onFailure?.();
+                this.notifyError(
+                    "The operation failed. You may lack the necessary permissions, or the target may no longer exist.",
+                );
+            }
+        } catch {
+            onFailure?.();
+            this.notifyError(
+                "A communication error occurred. Please try again.",
+            );
+        } finally {
+            stopLoading();
+        }
+    },
+
+    /**
+     * Error notification
+     */
+    notifyError(message) {
+        this.errorMessage = message;
+        this.$flux.modal("error-notification").show();
+    },
+    /** Context menu actions (implementation in calendar/context-menu.js). */
+    openContextMenu(jsEvent, event, trigger = null) {
+        return openContextMenu(this, wire, jsEvent, event, trigger);
+    },
+
+    closeContextMenu() {
+        return closeContextMenu(this);
+    },
+
+    editTaskFromMenu() {
+        return editTaskFromMenu(this, wire);
+    },
+
+    toggleTaskCompletion() {
+        return toggleTaskCompletion(this, wire);
+    },
+
+    deleteTaskFromMenu() {
+        return deleteTaskFromMenu(this, wire);
+    },
+    /** Show the empty-period overlay (implementation in calendar/overlays.js). */
+    toggleNoEventsMessage(show) {
+        return toggleEmptyMessage(this, show);
+    },
+    jumpToDate(value) {
+        // value is in "2026-06" format
+        if (!this.calendar || !value) return;
+        const target = value.length === 7 ? value + "-01" : value;
+        // In the datesSet fired by this gotoDate, avoid overwriting the date
+        // currently shown by flatpickr with currentStart (week start date)
+        this._skipDatePickerSync = true;
+        this.calendar.gotoDate(target);
+    },
+});

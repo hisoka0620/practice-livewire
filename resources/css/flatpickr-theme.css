@@ -1,0 +1,157 @@
+@import "flatpickr/dist/themes/dark.css";
+@import "flatpickr/dist/plugins/monthSelect/style.css";
+
+/*
+ * Unify both flatpickr instances with the app theme:
+ * the month selection calendar (dayGridMonth, monthSelect plugin) and
+ * the date selection calendar (timeGridWeek, regular flatpickr).
+ *
+ * The week view side does not pass the theme: "dark" option (it is only
+ * dedicated to the monthSelect plugin and has no effect on core flatpickr),
+ * so `.flatpickr-monthSelect-theme-dark` is never applied.
+ * Therefore generalize the selectors on a `.flatpickr-calendar` basis
+ * so they hit both instances in common.
+ *
+ * Colors come from the light/dark tokens below (docs/design/DESIGN.md §9.3):
+ * the base rule holds the light values and the `.dark` block flips them, so
+ * the imported dark theme's defaults only act as a starting point.
+ */
+.flatpickr-calendar {
+    --fp-panel-bg: #ffffff;
+    --fp-border: var(--color-zinc-200);
+    --fp-text: var(--color-zinc-800);
+    --fp-text-hover: var(--color-zinc-600);
+    --fp-weekday: rgba(23, 23, 23, 0.6);
+    --fp-day: rgba(23, 23, 23, 0.9);
+    --fp-day-disabled: rgba(23, 23, 23, 0.3);
+    --fp-hover-bg: var(--color-zinc-100);
+    --fp-today-border: var(--color-zinc-400);
+    --fp-selected-bg: rgb(2, 132, 199);
+    --fp-selected-text: #ffffff;
+
+    background: var(--fp-panel-bg);
+    border: 1px solid var(--fp-border);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    border-radius: 0.75rem;
+}
+
+.dark .flatpickr-calendar {
+    --fp-panel-bg: rgba(38, 38, 38, 0.9); /* bg-zinc-800/90 */
+    --fp-border: var(--color-zinc-700);
+    --fp-text: var(--color-zinc-100);
+    --fp-text-hover: var(--color-zinc-300);
+    --fp-weekday: rgba(245, 245, 245, 0.7);
+    --fp-day: rgba(245, 245, 245, 0.9);
+    --fp-day-disabled: rgba(245, 245, 245, 0.3);
+    --fp-hover-bg: var(--color-zinc-700);
+    --fp-today-border: var(--color-zinc-500);
+    --fp-selected-bg: rgb(2, 132, 199);
+    --fp-selected-text: var(--color-zinc-100);
+}
+
+/* Dropdown arrows: the imported dark theme hardcodes both the border and the
+   fill tone of the little triangle, so each side is re-pointed at the tokens. */
+.flatpickr-calendar.arrowTop::before {
+    border-bottom-color: var(--fp-border);
+}
+
+.flatpickr-calendar.arrowTop::after {
+    border-bottom-color: var(--fp-panel-bg);
+}
+
+.flatpickr-calendar.arrowBottom::before {
+    border-top-color: var(--fp-border);
+}
+
+.flatpickr-calendar.arrowBottom::after {
+    border-top-color: var(--fp-panel-bg);
+}
+
+.flatpickr-calendar .flatpickr-month {
+    background: var(--fp-panel-bg);
+    border: 1px solid var(--fp-border);
+    border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month,
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month {
+    color: var(--fp-text);
+    fill: var(--fp-text);
+}
+
+.flatpickr-calendar .flatpickr-months .flatpickr-prev-month:hover,
+.flatpickr-calendar .flatpickr-months .flatpickr-next-month:hover {
+    color: var(--fp-text-hover);
+}
+
+.flatpickr-calendar .flatpickr-current-month input.cur-year {
+    color: var(--fp-text);
+}
+
+.flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months {
+    background: transparent;
+    color: var(--fp-text);
+}
+
+/* --- monthSelect plugin (month selection for dayGridMonth) --- */
+.flatpickr-calendar .flatpickr-monthSelect-month {
+    color: var(--fp-day);
+}
+
+.flatpickr-calendar .flatpickr-monthSelect-month:hover,
+.flatpickr-calendar .flatpickr-monthSelect-month:focus {
+    background: var(--fp-hover-bg);
+    border-color: var(--fp-hover-bg);
+}
+
+.flatpickr-calendar .flatpickr-monthSelect-month.selected {
+    background: var(--fp-selected-bg); /* sky-600-ish. Use sky-500 rgb(14,165,233) to match the focus ring */
+    border-color: var(--fp-selected-bg);
+    color: var(--fp-selected-text);
+}
+
+/* --- Core flatpickr (date selection for timeGridWeek) --- */
+.flatpickr-calendar .flatpickr-weekdays {
+    background: var(--fp-panel-bg);
+}
+
+.flatpickr-calendar span.flatpickr-weekday {
+    background: transparent;
+    color: var(--fp-weekday);
+}
+
+.flatpickr-calendar .flatpickr-day {
+    color: var(--fp-day);
+}
+
+.flatpickr-calendar .flatpickr-day.today {
+    border-color: var(--fp-today-border);
+}
+
+.flatpickr-calendar .flatpickr-day:hover,
+.flatpickr-calendar .flatpickr-day:focus {
+    background: var(--fp-hover-bg);
+    border-color: var(--fp-hover-bg);
+}
+
+.flatpickr-calendar .flatpickr-day.selected,
+.flatpickr-calendar .flatpickr-day.selected:hover {
+    background: var(--fp-selected-bg); /* sky-600-ish. Matches the monthSelect selection color */
+    border-color: var(--fp-selected-bg);
+    color: var(--fp-selected-text);
+}
+
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled,
+.flatpickr-calendar .flatpickr-day.prevMonthDay,
+.flatpickr-calendar .flatpickr-day.nextMonthDay {
+    color: var(--fp-day-disabled);
+}
+
+/* The toolbar's visible altInput is generated by flatpickr and does not
+   inherit the hidden input's Tailwind classes. On mobile keep it close to
+   the label width so the wrapper does not stretch across the grid row. */
+@media (max-width: 639px) {
+    #calendar-controls [data-calendar-toolbar-date] {
+        width: 6.5rem;
+    }
+}

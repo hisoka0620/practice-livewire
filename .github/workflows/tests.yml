@@ -10,6 +10,9 @@ on:
       - develop
       - main
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -22,7 +25,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.4
+          php-version: '8.5'
           tools: composer:v2
           coverage: xdebug
 
@@ -33,7 +36,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Node Dependencies
-        run: npm i
+        run: npm ci
 
       - name: Add Flux Credentials Loaded From ENV
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
@@ -47,8 +50,43 @@ jobs:
       - name: Generate Application Key
         run: php artisan key:generate
 
-      - name: Build Assets
-        run: npm run build
+      # Shared entry points with the lint workflow; see composer.json scripts.
+      # verify:js builds the assets Pest/E2E need, so it runs before both.
+      # verify:php and E2E are independent (Pest uses :memory:, E2E uses
+      # e2e.sqlite): both are gated only on verify:js having succeeded, not
+      # on each other, so a failure in one cannot hide the other's result.
+      # The job conclusion still fails when either step fails.
+      - name: Verify JS (lint, typecheck, build, calendar unit)
+        id: verify-js
+        run: composer verify:js
 
-      - name: Run Tests
-        run: ./vendor/bin/pest
+      - name: Install Playwright Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify PHP (Pint check, PHPStan, Pest)
+        if: ${{ !cancelled() && steps.verify-js.outcome == 'success' }}
+        run: composer verify:php
+
+      - name: Run E2E Tests
+        if: ${{ !cancelled() && steps.verify-js.outcome == 'success' }}
+        # Screenshot baselines depend on the host's font rendering and are a
+        # local visual check; CI runs the behavior contracts only.
+        run: npm run test:e2e -- --grep-invert "renders a stable month calendar"
+
+      - name: Upload E2E Failure Artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload PHPUnit result on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-junit
+          path: storage/logs/phpunit-junit.xml
+          retention-days: 7
+          if-no-files-found: ignore

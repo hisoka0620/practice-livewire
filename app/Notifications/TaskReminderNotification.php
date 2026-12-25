@@ -2,12 +2,14 @@
 
 namespace App\Notifications;
 
+use App\Models\Task;
+use App\Notifications\Channels\ReliableWebPushChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use NotificationChannels\WebPush\WebPushChannel;
+use Illuminate\Support\Facades\Log;
 use NotificationChannels\WebPush\WebPushMessage;
+use Throwable;
 
 class TaskReminderNotification extends Notification implements ShouldQueue
 {
@@ -20,14 +22,94 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      */
     public $tries = 3;
 
+    /**
+     * IDs of the tasks claimed by this notification.
+     *
+     * @var array<int, int>
+     */
+    protected array $taskIds = [];
+
     protected int $dueCount;
 
     /**
-     * Create a new notification instance.
+     * Token identifying this notification's claim on the tasks. A terminal
+     * failure may only release tasks whose current token still matches it.
      */
-    public function __construct(int $dueCount = 0)
+    protected ?string $claimToken = null;
+
+    /**
+     * Create a new notification instance.
+     *
+     * @param  array<int, int>  $taskIds
+     */
+    public function __construct(array $taskIds = [], int $dueCount = 0, ?string $claimToken = null)
     {
+        $this->taskIds = $taskIds;
         $this->dueCount = $dueCount;
+        $this->claimToken = $claimToken;
+    }
+
+    /**
+     * IDs of the tasks claimed by this notification.
+     *
+     * @return array<int, int>
+     */
+    public function taskIds(): array
+    {
+        return $this->taskIds;
+    }
+
+    public function claimToken(): ?string
+    {
+        return $this->claimToken;
+    }
+
+    /**
+     * Return a copy carrying a corrected task count, for use after
+     * send-time revalidation narrows the claimed tasks.
+     */
+    public function withDueCount(int $dueCount): static
+    {
+        $clone = clone $this;
+        $clone->dueCount = $dueCount;
+
+        return $clone;
+    }
+
+    /**
+     * Release this notification's claim after the final queue attempt failed.
+     *
+     * Only tasks still carrying this notification's claim token are reset, so
+     * a stale job can never clear a newer job's claim on the same task. A
+     * rollback failure is logged but never rethrown into queue failure
+     * handling.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        if ($this->claimToken === null || $this->taskIds === []) {
+            return;
+        }
+
+        try {
+            $released = Task::whereIn('id', $this->taskIds)
+                ->where('reminder_claim_token', $this->claimToken)
+                ->update([
+                    'deadline_notified_at' => null,
+                    'reminder_claim_token' => null,
+                ]);
+
+            if ($released > 0) {
+                Log::warning('Task reminder claim released after final failure', [
+                    'task_ids' => $this->taskIds,
+                    'error' => $exception?->getMessage(),
+                ]);
+            }
+        } catch (Throwable $rollbackException) {
+            Log::error('Failed to release task reminder claim', [
+                'task_ids' => $this->taskIds,
+                'error' => $rollbackException->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -37,7 +119,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return [WebPushChannel::class];
+        return [ReliableWebPushChannel::class];
     }
 
     /**
@@ -45,7 +127,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
      */
     public function backoff(): array
     {
-        return [60, 300, 900]; // 1 minute, 5 minutes, 15 minutes
+        return [60, 300]; // 1 minute, 5 minutes
     }
 
     /**
@@ -56,7 +138,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            WebPushChannel::class => 'push-notifications',
+            ReliableWebPushChannel::class => 'push-notifications',
         ];
     }
 
@@ -71,7 +153,7 @@ class TaskReminderNotification extends Notification implements ShouldQueue
             ->icon('/favicon.ico')
             ->body($body)
             ->action('View Tasks', 'view_tasks')
-            ->data(['url' => url('/todo-list'), 'due_count' => $this->dueCount])
+            ->data(['url' => url('/tasks'), 'due_count' => $this->dueCount])
             ->options(['TTL' => 86400]); // 24 hours in seconds
     }
 }
