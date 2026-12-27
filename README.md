@@ -126,6 +126,8 @@ Task Policy を実装し、
 
 通知送信時には通知済みフラグを管理し、重複送信を防止しています。
 
+Web PushにはVAPID設定（`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`）が必要です。Queue・Scheduler・Workerの運用契約と障害対応は [docs/task-reminder-operations.md](docs/task-reminder-operations.md) を参照してください（本番環境での実Push・常駐Workerは未検証です）。
+
 ### 5. テストコードの作成
 
 Web Push 通知機能のfeature testを実装。

@@ -469,6 +469,20 @@ class ReliableWebPushChannelTest extends TestCase
         );
     }
 
+    public function test_it_throws_when_vapid_keys_are_not_configured(): void
+    {
+        config([
+            'webpush.vapid.public_key' => null,
+            'webpush.vapid.private_key' => null,
+            'webpush.vapid.subject' => null,
+        ]);
+
+        $this->expectException(\ErrorException::class);
+        $this->expectExceptionMessage('You must provide a public key');
+
+        app(ReliableWebPushChannel::class);
+    }
+
     public function test_the_container_resolves_the_reminder_command_and_notification(): void
     {
         $this->assertInstanceOf(SendTaskReminders::class, app(SendTaskReminders::class));
