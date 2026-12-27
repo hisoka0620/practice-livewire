@@ -82,6 +82,39 @@ php artisan queue:listen --queue=push-notifications,default --tries=3 --timeout=
 
 デプロイ時は、Workerの再起動に合わせて滞留ジョブの扱いを確認してください。NotificationクラスはClaim Token等のプロパティを持つため、旧形式で投入されたジョブは新しいクラス定義で復元される可能性があります（プロパティは初期値を持ち、旧ペイロードでもエラーにはなりません）。安全のため、デプロイ前に `push-notifications` キューの滞留を確認し、必要に応じて先に処理を終えてから切り替えてください。キュー一括削除による対処は行わないでください。
 
+### Scheduler起動契約
+
+- 定義：`bootstrap/app.php` で `tasks:send-reminders` を毎時・Asia/Tokyoに登録しています。これは「定義」であり、実際に起動するには入口が必要です。
+- 本番の入口（参考例・未登録）：OSのcronから毎分 `php artisan schedule:run` を実行するのがLaravel標準の方式です。
+
+    ```cron
+    * * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
+    ```
+
+    `/path/to/project` はプレースホルダーです。単一Schedulerインスタンスを初期前提とし、`schedule:work`（常駐版）は開発用途との違いを確認したうえで選んでください。
+
+- 重複実行対策：Scheduler自体の多重起動を防ぐ仕組み（`withoutOverlapping`等）は追加していません。代わりにClaimの原子性により、同一Taskへの二重Queue登録は防がれます。ただしSchedulerプロセス自体の無駄な起動は防げません。
+
+### Worker運用契約
+
+| 項目       | 開発用（Repository Verified）                                            | 本番候補（Proposed / Not Verified）                                                       |
+| ---------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| コマンド   | `queue:listen --queue=push-notifications,default --tries=3 --timeout=60` | `queue:work database --queue=push-notifications,default --tries=3 --timeout=60 --sleep=3` |
+| 監視キュー | `push-notifications,default`（優先順位順）                               | 同左                                                                                      |
+| 常駐方式   | `composer run dev` の子プロセス                                          | process manager（Supervisor/systemd等・未決定）                                           |
+| コード反映 | ジョブ毎に新規プロセスで実行されるため自動反映                           | `queue:restart` で再読み込み（実環境依存）                                                |
+| 検証状況   | テストで確認済み                                                         | 未実行（Environment Required）                                                            |
+
+設定関係は HTTP timeout（30秒）< Worker timeout（60秒）< `retry_after`（90秒）の順を維持してください。この不等式だけでは実環境の全障害復旧は保証されません。
+
+### VAPID未設定時の挙動
+
+- 必要な値：公開鍵（復号後65バイト）・秘密鍵（同32バイト）。件名（subject）は未設定時 `url('/')` が補われます。
+- 未設定時の例外：チャンネル解決時（`WebPush`生成時）に `ErrorException`（`[VAPID] You must provide a public key.`）が発生します。HTTP送信には到達しません。
+- database queue時：ジョブ内で例外となり、Retry（最大3回）→ `failed_jobs` へ記録され、`failed()` がClaimを解除します。次回スイープで再claimされるため、鍵を設定すれば期限内であれば自動的に回復します。
+- sync接続時：dispatch中に例外が伝播し、トランザクションがロールバックされてClaimも残りません。
+- Scheduler側のClaim＋Queue INSERT自体はVAPID未設定でも成功します（失敗はワーカー側に現れます）。
+
 ## 障害調査手順
 
 まず読み取り専用の確認を行い、DBやQueueを変更しないでください。
@@ -173,6 +206,64 @@ SELECT id, deadline_notified_at, reminder_claim_token FROM tasks WHERE id = ?;
 - コマンドの完了ログ「Task reminder notification sent」は、**Queueへの投入（dispatch）成功**を示します。Pushの配信完了ではありません。配信結果はワーカー側のチャンネルログ（分類・件数）で確認してください。
 - 認証・設定障害（401/403）はerrorレベルで記録されます。継続する場合はVAPID設定を確認してください。
 - 監視項目の目安：Schedulerの実行有無、Worker稼働、`push-notifications` の滞留件数、Retryの増加、`failed_jobs` の増加、コマンドのエラーログ。
+
+## 監視・障害対応表
+
+| 障害                         | 検知手段                                                                                                               | 現行挙動                                             | 一次対応候補                           | 検証状況           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------- | ------------------ |
+| Scheduler停止                | `schedule:list`での登録確認、コマンド実行ログの欠落                                                                    | 実行されない                                         | cron入口の登録・復旧                   | Not Configured     |
+| Worker停止                   | `jobs`滞留の確認、プロセス確認                                                                                         | ジョブ・Claimが保持される                            | Worker常駐の復旧                       | Not Configured     |
+| Queue滞留                    | `queue:monitor database:push-notifications,database:default`（上限超過でイベント発火。リスナーがなければ読み取りのみ） | 順次処理される                                       | Worker稼働と監視キューの確認           | Partially Verified |
+| failed_jobs増加              | `queue:failed`                                                                                                         | 最終失敗が記録される                                 | exception確認後に再試行可否を判断      | Test Verified      |
+| Push一時障害（429/5xx/通信） | チャンネルのwarningログ                                                                                                | Retry→最終失敗時はClaim解除され次回スイープで再claim | 自動回復。継続時はPushサービス側の確認 | Test Verified      |
+| Subscription無効（404/410）  | packageのfailedイベント                                                                                                | 購読が削除され終端処理                               | なし（再登録はユーザー操作）           | Test Verified      |
+| VAPID未設定                  | errorログ＋failed_jobsの増加                                                                                           | Retry→失敗→claim解除のサイクル                       | 鍵の設定後に次回スイープで回復         | Test Verified      |
+| DB接続障害                   | コマンド/ワーカーのエラーログ                                                                                          | TXはロールバック。COMMIT結果不明時はClaim解除しない  | 接続復旧後に次回スイープが再判定       | Partially Verified |
+| Worker timeout               | `reserved_at`の経過と再取得                                                                                            | 90秒後に再ポップされ再検証される                     | timeoutとretry_afterの関係維持         | Partially Verified |
+
+最低限の確認コマンド（いずれも読み取り目的です）：
+
+```bash
+php artisan schedule:list
+php artisan queue:failed
+php artisan queue:monitor database:push-notifications,database:default
+```
+
+`failed_jobs` の保持期間は未設定です（自動pruneは登録されていません）。蓄積を監視し、保持方針を決めてください。削除は障害調査完了後に限ります。
+
+## デプロイ前ゲート
+
+### Gate 1：Repository Readiness（リポジトリで確認可能）
+
+- [ ] CI成功（対象コミット）
+- [ ] Migration存在と適用順序
+- [ ] Queue設定（database・同一DB接続・`after_commit=false`）
+- [ ] Scheduler定義（毎時・Asia/Tokyo）
+- [ ] Worker設定（監視キュー・tries・timeout・retry_afterの関係）
+- [ ] 環境変数項目（`QUEUE_CONNECTION`、`DB_QUEUE_CONNECTION`、VAPID 3項目が `.env.example` にあること）
+- [ ] Claim原子性の前提を固定するテストの存在
+- [ ] 本書（運用契約）と未検証事項の明記
+
+### Gate 2：Environment Readiness（実環境構築時）
+
+- [ ] デプロイ先・DBエンジン確定
+- [ ] PHP/NodeバージョンをCIと同一メジャーで確認
+- [ ] `APP_ENV`/`APP_DEBUG`/`APP_KEY`、HTTPS、VAPID 3項目の設定（値は出力しない）
+- [ ] DBバックアップとMigration適用手順
+- [ ] cron入口（毎分 `schedule:run`、単一インスタンス前提）
+- [ ] Worker常駐（`push-notifications`監視）とデプロイ時再起動手順
+- [ ] 監視手段（滞留・failed_jobs・認証障害ログ）とfailed_jobs保持方針
+
+### Gate 3：Runtime Verification（構築後に実施）
+
+- [ ] Migration適用（`migrate:status`で確認）
+- [ ] `schedule:list`で毎時登録を確認
+- [ ] テスト購読1件で実Pushスモーク（配信成功の確認）
+- [ ] 一時障害・無効Subscription・Worker再起動の動作確認
+- [ ] 実DBでのトランザクション原子性確認（対象DBがSQLite以外の場合は必須）
+- [ ] rollback手順の確認
+
+Gate 1を満たしても、Gate 2・3を満たしたことにはなりません。各項目は実環境で確認後に「確認済み」とし、未確認のまま検証済みと記載しないでください。
 
 ## 既知の制約・未検証事項
 
