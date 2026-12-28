@@ -115,8 +115,10 @@ never override a `deny`, and if no rule matches the effect is `ask`.
   their shell-default-deny except for their allowlisted commands. Treat
   shell as running with the user's authority: local permissions are a
   sensor, and the final guarantees are CI verification on every push/PR
-  plus branch protection (required status checks, no direct pushes to
-  protected branches), not local rules.
+  plus the `Protect main branch` ruleset (PRs only, and the `ci`/`quality`
+  GitHub Actions checks must succeed before merging to `main`), not local
+  rules. In short: hooks detect early locally, GitHub Actions verifies,
+  and the ruleset enforces the merge requirement.
 - **Allowlisted commands do not approve their targets.** Shell allows
   match command names/prefixes only (`composer verify*`, `npm run build`,
   ...); what those commands execute is defined by project files, so
@@ -220,7 +222,11 @@ with mode `100755`.
   terminal. The permission denies only stop the agent from doing so.
   Treat the hook as a fast local sensor, never a security boundary.
 - **CI is the final gate.** Both workflows run the verify scripts above,
-  so a bypassed local hook still faces the full check before merge.
+  so a bypassed local hook still faces the full check before merge. The
+  `ci` and `quality` checks are required by the `Protect main branch`
+  ruleset, so `main` cannot be updated until they pass (registration
+  verified at the settings level; merge blocking was not exercised with a
+  disposable PR in this phase).
 - **Partial staging limitation.** The hook inspects staged paths but the
   tools read working-tree files, so unstaged hunks of a partially staged
   file are included in the check. Deleted files are excluded and renames
