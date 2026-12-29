@@ -79,6 +79,22 @@ When generic framework or tool guidance conflicts with the levels above it, foll
 - Before committing, run the required checks above for the files changed.
 - Check `git status` before staging.
 
+### Branches
+
+- Branch from latest `origin/main` only: limited-fetch `origin/main`, then
+  `git switch -c <type>/<kebab-case> origin/main`. One purpose per branch;
+  keep branches short-lived. Prefixes: `feat/` `fix/` `docs/` `refactor/`
+  `test/` `chore/` `ci/` `style/`. Do not reintroduce a long-lived
+  `develop` branch without a separate decision.
+- Integrate through a PR to `main`; do not push to `main` directly
+  (operational rule — see `docs/harness.md` for the Ruleset mechanism).
+- Merge with a merge commit after the required `ci` and `quality` checks
+  succeed; the human makes the merge decision (`--match-head-commit`).
+- After merging, confirm post-merge CI on `main`, fast-forward local
+  `main`, then retire the branch locally with `git branch -d` and remotely
+  with `git push origin --delete` only after the SHA / ancestry / open-PR
+  checks in `docs/harness.md`. Never use `-D` or force push to retire.
+
 ## Safety
 
 - Never run `migrate:fresh`, `migrate:reset`, `db:wipe`, or `git reset --hard` without explicit user permission.
