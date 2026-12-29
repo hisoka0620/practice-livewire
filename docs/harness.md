@@ -243,6 +243,161 @@ with mode `100755`.
   `core.hooksPath` was unset. `.cursor/hooks/` is a Cursor IDE listener
   (different event namespace) and coexists unchanged.
 
+## Branch lifecycle
+
+Branches are short-lived: branch from the latest `origin/main`, integrate
+through a PR to `main` with a merge commit, then retire the branch locally
+and remotely. This section is the operational standard proven by PRs #22
+and #23 and the Phase 2 retirement work; exceptions are listed separately
+at the end and are not part of the normal flow.
+
+### Standard flow
+
+1. Confirm the working tree and worktree state (clean, one worktree unless
+   parallel work is intended).
+2. Limited-fetch `origin/main` only:
+   `git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main`.
+3. Create a short-lived branch from `origin/main` (see naming below).
+4. Develop in logical units; verify locally and commit per unit
+   (Conventional Commits, see `AGENTS.md`).
+5. After human approval, publish with a normal push
+   (`git push -u origin <branch>`).
+6. Open a normal (non-draft) PR targeting `main`.
+7. Confirm the required `ci` and `quality` checks succeed and
+   `mergeStateStatus` is `CLEAN`. Do not merge while checks are pending.
+8. Merge with a merge commit on the human's explicit decision.
+9. Confirm GitHub `main` is the merge commit and post-merge push-event CI
+   succeeds.
+10. Fast-forward local `main` to `origin/main` (see synchronization below).
+11. Retire the local branch after the retirement checks below.
+12. Retire the remote branch after a fresh SHA re-check.
+
+### Branch creation and naming
+
+- Base every branch on the latest `origin/main`:
+  `git switch -c <type>/<kebab-case> origin/main`.
+- Prefixes mirror commit types: `feat/` `fix/` `docs/` `refactor/`
+  `test/` `chore/` `ci/` `style/`.
+- One branch, one purpose. Keep branches short-lived; split large work
+  into sequential short-lived branches instead of one long-lived branch.
+- Do not reintroduce a long-lived `develop` branch. Reintroducing one
+  (for example for a release or stabilization line) needs a separate
+  design decision and approval.
+
+### Pull requests and merging
+
+- Base is `main` unless an exception is explicitly approved. Before
+  opening the PR, verify locally and review the committed diff; the PR
+  body states purpose, scope, and validation results.
+- Required checks are `ci` and `quality`. Both must succeed and
+  `mergeStateStatus` must be `CLEAN` before merging. Pending checks block
+  merging; `missing` / `expected` checks mean the check name, App, SHA, or
+  workflow trigger condition is inconsistent and must be investigated
+  before merging.
+- On failure, identify the failing step from the log and fix it with a
+  follow-up commit, then re-verify. Do not bypass a failing gate to merge.
+- Merge commits are the operational standard:
+  `gh pr merge <number> --merge --match-head-commit <head-sha>`.
+  GitHub settings currently allow merge commit, squash, and rebase; squash
+  and rebase are not the standard and need a separate human decision.
+  Auto-merge stays disabled, and the merge itself is always a human call.
+
+### Post-merge synchronization
+
+Confirm GitHub `main` is the merge commit, limited-fetch `origin/main`,
+verify local `main` is an ancestor of `origin/main` with no local-only
+commits, then fast-forward only. If local `main` has diverged or has
+local-only commits, stop; do not auto-repair with merge or rebase.
+
+- **Current branch is not `main`:** after the ancestry checks above, move
+  only the reference with
+  `git fetch . refs/remotes/origin/main:refs/heads/main`. This advances
+  local `main` while keeping the current branch and working tree intact.
+- **Current branch is `main`:** do not use a ref-update fetch against the
+  checked-out branch. After the same ancestry checks, use
+  `git merge --ff-only origin/main` instead.
+
+### Local branch retirement
+
+Retire locally only when all of the following hold:
+
+- The corresponding PR is merged.
+- The local branch SHA equals the PR head SHA.
+- The branch is an ancestor of `main` and has no unmerged commits
+  (`main..<branch>` empty; `git cherry` shows no patch-unique commits).
+- There is no tree difference to `main` (`git diff --quiet main <branch>`).
+- No other worktree uses the branch.
+- Immediately before deleting, re-confirm SHA, PR state, open PRs,
+  ancestry, and a clean working tree.
+- Switch to `main` first, then delete with `git branch -d <branch>` only.
+  If `-d` refuses, stop and report; never fall back to `-D`.
+
+### Remote branch retirement
+
+Retire remotely only when all of the following hold:
+
+- The corresponding PR is merged.
+- The remote-tracking ref, `git ls-remote`, and the GitHub API agree on
+  the branch SHA, which equals the PR head SHA.
+- The branch is an ancestor of `main` with no unmerged commits and no
+  tree difference.
+- No open PR uses the branch as head or base.
+- Immediately before deleting, re-confirm SHA, PR state, open PRs, and
+  ancestry.
+- Delete with the normal `git push origin --delete <branch>` only. Do not
+  use force forms or API-direct deletion, and do not mix in `prune`.
+- Afterwards confirm absence via the GitHub API, `git ls-remote`, and the
+  branch list, and confirm `main` and other branches are unchanged.
+  (In the Phase 2-C7b measurement, the remote-tracking ref disappeared
+  with the normal delete; that is an observation, not a guaranteed part
+  of the procedure.)
+
+### Exceptions
+
+Exceptions are separate approval units, not part of the normal flow.
+
+| Exception | Policy |
+| --- | --- |
+| Discarding an unmerged branch | Separate from normal retirement; decide preservation (for example a saved patch) explicitly before any forceful deletion |
+| Closing a PR without merging | Record the reason; decide branch retention or retirement separately |
+| A mistaken commit | Prefer a corrective follow-up commit; do not rewrite pushed history with force push |
+| Emergency fix on `main` | Still go through a short-lived branch, PR, and required CI where at all possible |
+| SHA mismatch | Stop the update or deletion and investigate; never auto-sync |
+| CI unavailable | Do not merge and do not relax the Ruleset; wait or escalate the decision |
+| Multiple worktrees | One worktree, one branch, one task; never delete a branch in use elsewhere |
+
+### Ruleset and permission notes
+
+Current Ruleset (`29106071`, "Protect main branch", active): required
+checks `ci` and `quality` from GitHub Actions (integration_id `15368`),
+strict policy `false`, required approvals `0`, no bypass actors, force
+push and branch deletion prohibited, `delete_branch_on_merge: false`,
+auto-merge disabled. Repository settings allow merge commit, squash, and
+rebase; the operational standard remains the merge commit (see above).
+
+Direct pushes to `main` are prohibited **as an operational rule**: work
+integrates through PRs. Technically, the Ruleset contains a
+`pull_request` rule requiring PRs for the default branch, which is the
+mechanism intended to restrict updates to PR flow; the required-checks
+rule by itself is not cited as a direct-push blocker, and an actual
+direct-push rejection has not been exercised. Do not claim more than the
+configuration shows.
+
+Level C verification remains open: PRs #22 and #23 showed the pending
+(BLOCKED) to success (CLEAN) transition, but whether a failing or missing
+required check blocks a merge attempt has not been independently tested.
+Keep this distinct from the registration-level confirmation in
+"CI is the final gate" above.
+
+OpenCode permissions as currently resolved: a normal `git push` is `ask`
+for Build and Plan, force-push forms are `deny`, project subagents deny
+shell writes by default, and Plan's shell resolution is the same as
+Build's (Plan's edit deny alone does not make it write-proof). Built-in
+`general` / `explore` subagents have no project shell-deny re-assertion
+and remain at `ask`. An `ask` is not a guarantee of human approval in
+environments that auto-resolve it. No permission changes accompany this
+policy; see the Permissions rationale above as the source of truth.
+
 ## Prerequisites and assumptions
 
 - The `chrome-devtools-cli` skill is vendored at
