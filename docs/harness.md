@@ -186,6 +186,177 @@ never override a `deny`, and if no rule matches the effect is `ask`.
   sessions. Each subagent's rule array also ends with `deny` rules
   (re-asserted tail denies, then subagent/edit denies).
 
+### Agent permission boundaries (Phase 3)
+
+Agent-specific rules live in the `agents.<id>.permissions` entries of
+`opencode.jsonc`: shared project rules load first, agent rules append
+after them, and the last matching rule wins. These entries only add
+rules; they do not replace a built-in agent's prompt, description, or
+mode (verified with `opencode debug agents`). A Markdown agent file
+with the same ID would replace the system prompt body, which is why
+the JSONC form was chosen for `plan` / `general` / `explore`: their
+built-in roles stay intact while only permission rules are appended.
+
+**Build — three layers.** This is a responsibility-level summary, not
+an exhaustive per-command inventory:
+
+- `allow` — routine reads, verification, and shape-limited development
+  operations (below). `allow` does not mean read-only: a limited fetch
+  updates remote-tracking refs, builds write artifacts, and dev servers
+  start processes.
+- `ask` — normal Git writes and publications: `git add`, `git commit`,
+  ordinary `git push` (including `--delete`), branch creation and
+  switching, `git stash`, `git merge`, `git rebase`, most `git reset`
+  forms, `gh pr create`, `gh pr ready`, and `gh api` (reads and writes
+  cannot be separated by pattern, see below).
+- `deny` — force-push forms, `git reset --hard`, `--no-verify`,
+  hooksPath tampering, leading `git commit -n` forms, PR merge / close /
+  reopen / edit / review / comment, `gh repo edit`, and shell output
+  redirections.
+
+Some operations with destructive potential remain `ask` rather than
+`deny` in the current resolution — for example `git switch -C`,
+`git checkout -f`, `git clean -fd`, `git commit --amend`, and
+`git push --delete`. Their control is the approval prompt, so the
+_ask_ caveats below apply. Do not describe them as denied.
+
+Shape-limited Build allows worth noting:
+
+- Branch reads are exact forms only (`git branch --list`,
+  `git branch -v`, `git branch -vv`). An earlier `git branch -v *` /
+  `-vv *` allow was removed after isolated testing showed that `-v`
+  combines with write actions: `git branch -v -D <branch>` deleted,
+  `git branch -v <name>` created, and `git branch -v -m` renamed in a
+  scratch repository. `git branch --show-current` remains `ask`.
+- `git switch -c * origin/main` was likewise removed. The wildcard
+  matched force-flag variants (`-c -f`, `-c --force`, `-c -C`) as well
+  as the intended creation form; Git itself rejected those variants in
+  isolated testing (reference/usage errors, no overwrite) and a plain
+  `-C` reset form was already `ask`, but a wildcard pattern cannot
+  express "exactly one branch-name token", so creation stays `ask`
+  rather than relying on Git's rejection.
+- Fetch allows are three exact `main`-only forms (the `--no-tags`
+  refspec form, the plain refspec form, and bare `git fetch origin
+  main`). Any other fetch (`--all`, `--prune`, other refspecs) remains
+  `ask`.
+- Dev starts are bare exact forms only (`npm run dev`,
+  `composer run dev`, `php artisan serve`); added arguments ask.
+- GitHub read allows (`gh pr view` / `checks` / `list`,
+  `gh run view` / `list`, `gh repo view`, `gh issue view` / `list`) cover
+  `--json` / `--jq` style
+  reads, but also match `--web` (opens a browser) where the subcommand
+  offers it and `--watch` on `pr checks` (long-running polling). No
+  GitHub-writing option was confirmed for these subcommands; the
+  wildcard is not claimed safe in general.
+
+**Plan.** Plan investigates and plans; it does not implement. Its
+`edit` deny is re-asserted as the last edit rule so the project's
+per-file `ask` rules cannot reopen configuration files, with the one
+documented exception after it: `~/.opencode/plan/*` stays allowed
+(the built-in exception, verified with the absolute path it resolves
+to; an actual Plan session saving a plan was not exercised in this
+phase). Shell writes are denied (Git add / commit / push / fetch /
+switch / checkout / branch writes / merge / rebase / reset / stash /
+restore / cherry-pick / revert / tag / config, all `gh` writes,
+package installs, `migrate*`, `db:seed`, queue workers, dev servers,
+`sed -i`, `perl -i`, and redirections), while reads and static checks
+(`composer analyse`, `pint --test`, ESLint, typecheck) stay allowed.
+Heavier verification (`composer verify`, Pest, `npm run build`,
+`artisan test`) is demoted to `ask`. Two residuals remain in the
+current resolution: `git clean` is still `ask` for Plan, and
+argument-bearing dev-server forms fall back to `ask` rather than the
+bare-form `deny`. Plan may still launch subagents as before.
+
+**general / explore.** Both keep their built-in prompts and
+descriptions; only permission rules were appended. `general` is for
+cross-cutting investigation and analysis (multiple files/layers,
+options comparison, reporting back to Build): shell defaults to
+`deny` with a read-only allowlist (git reads in exact/argument forms,
+gh reads, `ls`), `edit` is denied, and launching subagents is denied.
+Verification and build commands are therefore denied (they belong to
+Build). `explore` is for codebase search only (grep / glob / read
+tools plus a minimal shell read allowlist); it has no gh access,
+runs no tests or builds, and cannot edit or launch subagents. In
+both cases the shell deny is the boundary — the prompt text alone
+would not be. MCP tools are not governed by these shell rules
+(`laravel-boost_tinker` stays `ask` project-wide) and are not claimed
+to be covered by this boundary.
+
+**GitHub boundary.** Build may create a PR after human approval
+(`ask`), but merge integration stays human: `gh pr merge` is `deny`
+for Build in every form (squash, rebase, `--auto`, `--admin`,
+`--delete-branch` alike), as are PR close / reopen / edit / review /
+comment and `gh repo edit`. Humans merge from GitHub UI or a normal
+terminal; that path is outside OpenCode permissions. The deny rule
+does not depend on enumerating dangerous flags — the whole subcommand
+is closed. `gh api` stays `ask`: patterns cannot distinguish GET from
+POST/PATCH/PUT/DELETE (nor `-f` / `-F` / `--input` method changes),
+so neither allow nor deny is honest for it; API writes therefore
+rely on the approval prompt plus operational restraint.
+
+Ruleset and permissions are separate layers. The `Protect main
+branch` ruleset (ID `29106071`) requires `ci` / `quality` and, by
+configuration, a PR (`pull_request` rule) for the default branch.
+Direct pushes to `main` are prohibited **as an operational rule**
+(work integrates through PRs); the required-checks rule alone is not
+the reason, and an actual direct-push rejection has not been
+exercised. Successful-path behavior is proven (PRs #22–#24: checks
+recognized on the exact head SHA, pending showing `BLOCKED`, then
+`CLEAN` after success, and post-merge push CI green). Level C —
+whether a failing or missing required check actually blocks a merge
+attempt — remains unverified and must not be described as confirmed.
+The ruleset also does not make OpenCode permissions redundant:
+merge methods permitted in settings (merge commit, squash, rebase)
+remain a human policy choice, with merge commit as the standard.
+
+**Saved approvals and `--auto`.** As of the Phase 3-C1 inventory
+(2026-12-29), this project had zero saved `always` approvals,
+checked through the supported API (`GET /api/permission/saved`);
+that is a point-in-time measurement, not a permanent state. Saved
+approvals are durable project-scoped `allow` rules that never
+override a `deny`, so a future broad grant (for example for
+`git push *`) would silently widen the boundary above. Do not grant
+`always` approvals for write or publication commands; if one is ever
+needed, re-inventory first and record why. `--auto` (auto-approve
+everything not explicitly denied) must not be used for this project:
+it collapses every `ask` above into an approval, and no permission
+rule can express that prohibition — it is an operational rule about
+how OpenCode is launched, distinct from `gh pr merge --auto` (the
+GitHub-side merge flag, also not to be used). If `--auto` is ever
+considered, it needs its own isolated verification and explicit
+approval first. Relatedly, `ask` is only as strong as the client
+handling it: a non-interactive `opencode run` was measured to
+auto-reject `ask` requests, while `ask` handling for background
+subagents inside an interactive TUI session could not be fully
+determined. Never treat `ask` as a guarantee of human approval.
+
+**Residual risks.** The shell scanner splits compound commands and
+checks every part, and redirection-carrying forms are now denied for
+the built-in agents and Plan (verified in isolation for a read
+command redirected to a file; `2>&1` forms remain allowed for Build),
+but patterns cannot express argument types, cannot cover every
+redirection spelling, and do not police interpreters
+(`python3 -c`, `php -r`, pipeline stages) beyond the surrounding
+`ask` / `deny` defaults. Shell permission is not a sandbox and runs
+with the user's authority. Several destructive-capable forms remain
+`ask` by design (see above) and rely on the prompt. Ruleset
+enforcement and OpenCode permissions answer different questions —
+GitHub-side merge gating versus agent-side execution gating — and
+neither substitutes for the other.
+
+**Changing permissions later.** Before adding any `allow`, work
+through this checklist: define the responsibility the operation
+belongs to; identify the exact command shapes actually needed;
+prefer exact forms over trailing wildcards; enumerate dangerous
+variants (extra flags, combined short flags, option-order changes,
+redirections, compound commands) and evaluate them by resolution,
+not by assumption; check the Git/CLI semantics of those variants in
+a scratch repository where needed; confirm the change does not
+reopen a `deny` for a different agent; run `opencode debug agents`
+and compare per-agent results before/after; and record the rationale
+here. Keep changes project-local — do not widen anything through
+global configuration, and do not pin model IDs as part of a
+permission change.
 ### Background subagents and `ask` (observed)
 
 Probed live with the `reviewer`: an allowlist-external shell command
