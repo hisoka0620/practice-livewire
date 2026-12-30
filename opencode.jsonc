@@ -221,6 +221,9 @@
 
     // Playwright MCP: on-demand only. e2e-prober re-allows it as a later rule.
     { "action": "playwright_*", "resource": "*", "effect": "deny" },
+
+    // Laravel Boost: record-rule writes .ai/rules; keep read-only Boost tools only.
+    { "action": "laravel-boost_record-rule", "resource": "*", "effect": "deny" },
   ],
 
   // Hard-deny layer evaluated after permissions and saved approvals (see
