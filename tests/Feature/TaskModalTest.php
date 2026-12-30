@@ -74,6 +74,8 @@ it('resets reminder state only when the deadline changes', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
     $task = Task::factory()->for($user)->create([
+        'title' => 'Deadline reminder task',
+        'description' => 'Task for testing deadline reminder reset.',
         'deadline' => Carbon::parse('2026-09-23 18:30:00', 'Asia/Tokyo'),
         'deadline_notified_at' => Carbon::parse('2026-09-23 17:00:00', 'Asia/Tokyo'),
         'reminder_claim_token' => 'claim-token',
@@ -100,6 +102,8 @@ it('resets reminder state when only the all-day flag changes', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
     $task = Task::factory()->for($user)->create([
+        'title' => 'All-day reminder task',
+        'description' => 'Task for testing all-day reminder state.',
         'deadline' => Carbon::parse('2026-09-23 00:00:00', 'Asia/Tokyo'),
         'is_all_day' => false,
         'deadline_notified_at' => Carbon::parse('2026-09-23 00:00:00', 'Asia/Tokyo'),
@@ -120,7 +124,10 @@ it('resets reminder state when only the all-day flag changes', function () {
 it('resets form values on close and supports reopening for create and edit', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
-    $task = Task::factory()->for($user)->create();
+    $task = Task::factory()->for($user)->create([
+        'title' => 'Reset form task',
+        'description' => 'Task for testing form reset and reopening.',
+    ]);
 
     Livewire::test(TaskModal::class)
         ->call('open')
