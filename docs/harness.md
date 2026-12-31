@@ -48,9 +48,15 @@ The root `AGENTS.md` stays a short map; UI verification procedure lives in
   `mode` / `model` / `permissions`, body = system prompt) and
   `.opencode/commands/<name>.md` (frontmatter `description` / `agent` /
   `subagent` / `model`, body = prompt template). `opencode.jsonc` holds
-  machine configuration only (formatter, watcher, compaction, MCP,
-  permissions, policies) — no `agents` or `commands` blocks; do not
-  reintroduce them, or the same definition will exist in two places.
+  machine configuration (formatter, watcher, compaction, MCP,
+  permissions, policies) plus permission-only `agents` entries for
+  the built-in `build` / `plan` / `general` / `explore` agents;
+  there is no `commands` block. Do not add full agent definitions
+  (prompt, description, mode) to `opencode.jsonc`: Markdown files
+  remain the definitions for subagents, and a second definition in
+  JSONC would create two sources of truth. Agent permission rules
+  append after the project rules, so they can affect the final
+  resolution (see below).
 - Subagent delegation for `/review`, `/ui-check`, and `/e2e-probe` is
   declared in the command frontmatter (`agent` + `subagent: true`),
   not in the template body.
@@ -170,6 +176,10 @@ never override a `deny`, and if no rule matches the effect is `ask`.
   `git commit *-n *` general position is only `ask`: as a substring it
   also matches commit messages such as `-m "see -n flag"`, so denying it
   would false-positive; the unambiguous leading-flag form is denied.
+- **MCP tail denies** sit at the very end of the same `permissions`
+  array (Stitch write tools, `playwright_*`, and
+  `laravel-boost_record-rule`). They are MCP action rules, not shell
+  rules; see MCP posture below.
 - **Agent-append trap**: because agent rules are appended after global
   rules, a broad agent `shell * ask` would downgrade the global tail
   denies to asks for that agent. The `reviewer` therefore re-asserts the
@@ -278,9 +288,11 @@ Build). `explore` is for codebase search only (grep / glob / read
 tools plus a minimal shell read allowlist); it has no gh access,
 runs no tests or builds, and cannot edit or launch subagents. In
 both cases the shell deny is the boundary — the prompt text alone
-would not be. MCP tools are not governed by these shell rules
-(`laravel-boost_tinker` stays `ask` project-wide) and are not claimed
-to be covered by this boundary.
+would not be. MCP tools are not governed by the shell rules; they
+are controlled per tool by MCP action permissions instead
+(`laravel-boost_tinker` stays `ask` project-wide, and
+`laravel-boost_record-rule` is denied — see MCP posture below).
+The shell deny above is not claimed to cover MCP calls.
 
 **GitHub boundary.** Build may create a PR after human approval
 (`ask`), but merge integration stays human: `gh pr merge` is `deny`
@@ -342,7 +354,10 @@ with the user's authority. Several destructive-capable forms remain
 `ask` by design (see above) and rely on the prompt. Ruleset
 enforcement and OpenCode permissions answer different questions —
 GitHub-side merge gating versus agent-side execution gating — and
-neither substitutes for the other.
+neither substitutes for the other. The no-space redirection forms
+(`>file`, `2>file`) have not been probed; their permission
+resolution remains unverified (Phase 3-F residual R3). Any future
+probe must use an isolated scratch repository, never this tree.
 
 **Changing permissions later.** Before adding any `allow`, work
 through this checklist: define the responsibility the operation
@@ -357,6 +372,13 @@ and compare per-agent results before/after; and record the rationale
 here. Keep changes project-local — do not widen anything through
 global configuration, and do not pin model IDs as part of a
 permission change.
+- For MCP servers: compare the tool catalog before and after any
+  server update (new, renamed, or removed tools), confirm each
+  write-capable tool still resolves to its intended deny/ask, and
+  re-run the `debug agents` before/after comparison for MCP
+  actions.
+- After OpenCode upgrades, re-verify that resolution order and
+  effects are unchanged for the tail denies and MCP action rules.
 ### Background subagents and `ask` (observed)
 
 Probed live with the `reviewer`: an allowlist-external shell command
@@ -560,14 +582,17 @@ required check blocks a merge attempt has not been independently tested.
 Keep this distinct from the registration-level confirmation in
 "CI is the final gate" above.
 
-OpenCode permissions as currently resolved: a normal `git push` is `ask`
-for Build and Plan, force-push forms are `deny`, project subagents deny
-shell writes by default, and Plan's shell resolution is the same as
-Build's (Plan's edit deny alone does not make it write-proof). Built-in
-`general` / `explore` subagents have no project shell-deny re-assertion
-and remain at `ask`. An `ask` is not a guarantee of human approval in
-environments that auto-resolve it. No permission changes accompany this
-policy; see the Permissions rationale above as the source of truth.
+OpenCode permissions as currently resolved (`opencode debug agents`,
+2026-12-30): a normal `git push` is `ask` for Build and `deny` for
+Plan, `general`, and `explore`; force-push forms are `deny`, and
+project subagents deny shell writes by default. The Plan shell
+resolution differs from Build where its agent rules append (for
+example the `git push *` deny), but the Plan `edit` deny alone does
+not make it write-proof — project shell allows for reads and static
+checks still apply. An `ask` is not a guarantee of human approval in
+environments that auto-resolve it. No permission changes accompany
+this policy; see the Permissions rationale above as the source of
+truth.
 
 ## Prerequisites and assumptions
 
@@ -626,11 +651,15 @@ policy; see the Permissions rationale above as the source of truth.
     skills are added automatically on update unless excluded —
     re-check the adopted/excluded list above when that happens.
   - Boost v2 MCP surface changed: `application-info` and
-    `list-routes` were removed. Available tools are `search-docs`,
-    `browser-logs`, the `database-*` tools, `last-error`,
-    `read-log-entries`, `get-absolute-url`, and `record-rule` (do not
-    call `record-rule` unless recording a rule was explicitly
-    requested).
+    `list-routes` were removed. The server catalog offers
+    `search-docs`, `browser-logs`, the `database-*` tools,
+    `last-error`, `read-log-entries`, `get-absolute-url`, and
+    `record-rule`. In this project `record-rule` is denied by
+    permission and was not listed among the tools this client
+    exposed on 2026-12-30 (8 read-only tools listed); see MCP
+    posture below. Do not call `record-rule` unless recording a
+    rule was explicitly requested and the deny has been
+    deliberately revisited.
 - OpenCode is the canonical harness client. Cursor / Cline / Copilot
   files (`.cursor/`, `.clinerules/`, `.github/`) are deliberately not
   changed by harness work unless explicitly requested; several are
@@ -638,7 +667,8 @@ policy; see the Permissions rationale above as the source of truth.
   criteria in `.clinerules/00-core.md` differ slightly from the
   `composer verify` flow above — revisit only if Cline use grows.
 - `opencode2` on this machine is a local shell shim that execs
-  `opencode` (both report v2.5.1); upstream documents a single `opencode`
+  `opencode` (both reported v2.7.0 as of 2026-12-30; re-check after
+  OpenCode upgrades). Upstream documents a single `opencode`
   command. Nothing in the harness depends on the shim name.
 - Laravel Boost MCP tools use the dev MySQL database; never point them at
   `database/e2e.sqlite` (root `AGENTS.md`).
@@ -650,6 +680,29 @@ policy; see the Permissions rationale above as the source of truth.
   rather than by that rule alone. Playwright and Stitch disabled and
   globally denied, re-allowed only for their on-demand subagents via
   `/mcps`.
+- Laravel Boost `record-rule` (which writes `.ai/rules/**`) is
+  denied at the permission layer for every agent: the last rule
+  in `opencode.jsonc` `permissions` is
+  `{ "action": "laravel-boost_record-rule", "resource": "*",
+  "effect": "deny" }` preceded by the comment `Laravel Boost:
+  record-rule writes .ai/rules; keep read-only Boost tools only.`
+  As of 2026-12-30, all 10 resolved agents were verified to
+  resolve this action to `deny`, with no later allow overriding
+  it observed in that configuration, and the previously verified
+  read-only Boost tool resolutions were unchanged by this
+  permission change. Laravel Boost as a whole is not denied.
+  Runtime rejection has not been tested (the tool was never
+  invoked), and runtime prevention of writes to `.ai/rules` is
+  likewise unverified; do not describe either as proven. The
+  Boost server catalog still includes `record-rule`, but this
+  client did not list it among the exposed tools on 2026-12-30
+  (8 read-only tools listed); treat that absence as an
+  observation consistent with the deny, not as proof of
+  call-time rejection. New, renamed, or removed Boost tools are
+  not covered automatically: re-check the catalog and
+  resolutions on every `boost:update`, and remember that a
+  later agent-level allow (for example `laravel-boost_*` or
+  `*`) appends after this deny and would override it.
 
 ## AGENTS.md hierarchy and Boost guidelines
 
@@ -701,9 +754,10 @@ policy; see the Permissions rationale above as the source of truth.
   `search-docs` for API/version-dependent questions only,
   `database-schema` before schema work, `database-query` read-only
   unless a write was explicitly confirmed, log tools only for logged
-  errors, `get-absolute-url` when sharing project URLs. Never call
-  `record-rule` without an explicit request, never point database
-  tools at SQLite files, and keep the tinker `ask` permission.
+  errors, `get-absolute-url` when sharing project URLs. `record-rule`
+  is permission-denied in this project (see MCP posture); do not rely
+  on it, never point database tools at SQLite files, and keep the
+  tinker `ask` permission.
   Removed in v2: `application-info`, `list-routes`,
   `list-artisan-commands`, `get-config` — use `php artisan list`,
   `route:list`, and `config:show` via the shell instead (the last
