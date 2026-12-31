@@ -125,6 +125,8 @@ change, and defects found via `/e2e-probe`.
 | 2026-12-15 | Boost v1→v2 upgrade, Skills adoption, Guidelines curation (Phase 2-A–2-D) | harness / 10 tracked files (1008+/587−) + untracked `.agents/skills` (33 files) and `config/boost.php` | opencode/muse-ember-1.1-free | 1 main session + 6 `opencode run` probe sessions (manual) | No — first `composer verify` was green, but a platform-php re-resolve (Symfony 8.2→7.4) was then required; re-verified green | 1 platform fix cycle after first green verify | None in `composer verify`; `composer audit` improved 166→60 advisories (0 new), remainder filed as a separate security task | Intentional denials observed (manual): Plan-mode edit blocks during Phase 2-A (boost.json migration deferred to the next phase), `cp *.env*` policy block (scratch used `APP_ENV=local` instead), `rm -rf` scratch cleanup rejected | n/a (user phase-gate reviews between 2-A/2-B/2-C/2-D instead of `/review`) | n/a (no behavior change; E2E not run) |
 | 2026-12-15 | Phase 2-E final integration verification (inventory, consistency, live probes; no file changes) | harness / verification only; 0 files changed | opencode/muse-ember-1.1-free | 1 main session + 13 `opencode run` probe sessions in 2-E/2-F (manual) | Yes — `verify:php` green (Pint, PHPStan x2, Pest 185); agent/command/skill detection and 3 development-task probes passed | 0 (no code changes made or needed) | None in `verify:php`; audit advisories remain a separate task (see 2-A row) | No new tool failures observed; earlier intentional denials (Plan-mode edits, `cp *.env*`, `rm -rf`) unchanged | n/a (user phase-gate review; minor B findings recorded in the 2-E report instead) | n/a (no behavior change; JS/E2E not run) |
 | 2026-12-18 | Phase 3-A to C12 dependency security updates and CI reproducibility (Composer advisories 166→0 across A1–A5b incl. Pint formatting follow-up, npm alpinejs/axios removal, npm ci + Node 22 pin in lint workflow, reminder-test time pin, JUnit artifacts) | deps+harness / 22 files in 3 commits (712+/702−) + D-series uncommitted edits at recording | opencode/muse-ember-1.1-free (main sessions; window also includes hy4-flash-free/deepseek probe sessions) | 1 main session + Phase 2/3 `opencode run` probe sessions (manual; exact per-session count not tracked) | No — Pint 1.33 formatting failures required a follow-up formatting pass (A5b fix), and the PHPUnit update was initially blocked by the Pest 4.1.6 conflict (resolved via Pest 4.7.8 + PHPUnit 12.5.33 in A5a); thereafter gates green | 2 fix cycles (Pint formatting follow-up; Pest/PHPUnit resolver investigation) | None in final verify gates; one intermittent Pest failure in the A5b first verify (184/185, test name not captured) never recurred in later local or CI runs | Intentional denials observed (manual): `git push` denied by policy in C7 (user pushed from terminal), `cp *.env*` policy, Plan-mode edit blocks in Phase 2-A | n/a (user phase-gate reviews per sub-phase instead of `/review`) | None found (CI E2E 77 passed 2026-12-17; local calendar-actions 4/4) |
+| 2026-12-30 | Phase 3-F0.1 Laravel Boost `record-rule` permission deny (PR #26, merge `d89692a`) | harness / 1 file (`opencode.jsonc`, +3 lines) | not captured | not captured | Yes — static resolution: all 10 agents deny `laravel-boost_record-rule`; 350-probe before/after showed intended changes only | 1 (edit-tool formatter reformatted the file on first write; reverted and re-applied as the intended +3 lines) | None in the resolution comparison | Intentional denials observed (manual): shell redirect-to-file probes denied as designed; formatter reformat on first edit reverted and redone minimally | n/a (phase-gated reviews) | n/a (no behavior change) |
+| 2026-12-30 | Phase 3-H TaskModalTest determinism fix (PR #27, merge `723ee46`) | test / 1 file (`tests/Feature/TaskModalTest.php`, +8/-1) | not captured | not captured | Yes — single test 30/30 and file 10/10 pass locally; post-merge main CI Pest 245 passed / 910 assertions | 1 investigation-fix cycle (H1-H4) after main CI failure run 52708968659 | Pre-fix main CI failure 1 failed / 244 passed (see incident record below); post-fix main CI green with no recurrence on that run | n/a (manual) | n/a (phase-gated reviews) | Included in CI (green); no E2E changes |
 
 ### Phase 2-E outcome (2026-12-15)
 
@@ -169,6 +171,93 @@ read-only in D2-6. Residual: failure-time JUnit upload is
 configured but not yet exercised live, and the one-off Pest
 flake from A5b remains unexplained (not reproduced since,
 including in CI).
+
+### Phase 3-F0.1/H outcome (2026-12-30)
+
+PR #26 added one project permission rule denying the Laravel Boost
+`record-rule` MCP action (`laravel-boost_record-rule`, at the
+`opencode.jsonc` permissions tail). Static verification at the time
+(350 probes: 10 agents x record-rule, the 8 read-only Boost tools
+plus tinker, and representative shell/edit/Git/GitHub resolutions)
+showed exactly the intended changes: 7 agents `allow` to `deny`
+for `record-rule`, 3 agents unchanged at `deny`, no unintended
+effective changes, and the resolved rule lists differ by exactly
+the one inserted rule. The current `opencode.jsonc` is identical
+to that verified state (see the 2026-12-30 snapshot below for its
+SHA-256), so those static results carry over as static results
+only; they do not re-prove runtime behavior. Runtime rejection
+was never tested (the tool was not invoked), and runtime
+prevention of `.ai/rules` writes is unverified. Observed on
+2026-12-30: the tool listing in this client showed 8 Boost tools
+without `record-rule` (9 were listed before the deny) —
+consistent with the deny filtering exposure, not proof of
+call-time rejection. Residual risks: a later agent-level allow
+would override the project tail deny; new or renamed Boost write
+tools are not covered; OpenCode/Boost upgrades require
+re-verification (see the harness.md checklist).
+
+### Incident record: TaskModalTest main-CI failure (2026-12-30)
+
+- Failure: post-merge main CI run 52708968659 — Pest 244 passed /
+  1 failed (908 assertions). `Tests\Feature\TaskModalTest`,
+  "resets reminder state when only the all-day flag changes":
+  `is_all_day` stayed `false` (line 115).
+- Investigation (Phases H2/H3): factory `description` values
+  exceed the form `max:255` rule in 12/1000 samples (title:
+  0/1000 over `max:100`); the real validator rejects an
+  over-limit sample on `description`; a validation failure
+  aborts `update()`, leaving the DB unchanged — matching the
+  observed assertion. Single-test 30/30 and file-wide 10/10
+  local runs passed; actual factory inputs from the failing run
+  were not captured.
+- Judgment: **B — strong circumstantial evidence. The past
+  failure root cause is not established.** Do not cite this
+  incident as proof that the overflow caused that specific run,
+  that recurrence is now impossible, or that all factory inputs
+  across the suite have been audited (audit scope was the
+  TaskModal/TaskForm paths).
+- Fix: PR #27 (`ab99624`) pinned `title`/`description` in three
+  form-save tests in `tests/Feature/TaskModalTest.php` only; no
+  factory, application, or assertion changes.
+- Aftermath: post-merge main CI run 52757249760 on merge commit
+  `723ee46` passed (Pest 245 passed / 910 assertions, previously
+  failing test green) under the same environment (PHP 8.5.14,
+  ubuntu-26.04). Consistent with the fix removing the mechanism
+  for the pinned tests; not a proof of the original cause.
+
+### Residual-risk register (Phase 3-F, as of 2026-12-30)
+
+- **R2 (required-check merge blocking): unverified.**
+  Registration and the pending-to-success BLOCKED-to-CLEAN
+  transition are observed (PRs #26/#27); whether a failing or
+  missing required check blocks a merge attempt has not been
+  exercised. Needs a disposable PR in a scratch/fork repo;
+  never experiment on this repository main.
+- **R3 (no-space redirects): unverified.** Spaced redirection
+  forms are denied (observed); `>file` / `2>file` spellings have
+  not been probed. Probe only in an isolated scratch repo.
+- **R4 (background subagent `ask` handling): mechanism
+  unverified.** An ask-resolved command was observed executing
+  in a background child (see harness.md "Background subagents
+  and `ask`"), but whether the client auto-approved or a human
+  did in the parent UI could not be determined. Mitigation is
+  structural: subagent shell defaults to `deny`.
+- **R6 (direct push to main): unverified.** The ruleset contains
+  a `pull_request` rule intended to restrict updates to PR flow;
+  an actual direct-push rejection has not been exercised and
+  must not be tested against this repository main.
+
+### Verification snapshot (2026-12-30 audit)
+
+Point-in-time record, not a standing guarantee: OpenCode v2.7.0;
+`opencode.jsonc` 101 permissions / 20 policies, SHA-256
+`5cd6e394753df2e8e84f3229f92ab215d7748543b1ca0ba72b8056d9c9244fc8`;
+10 resolved agents; laravel-boost connected with `record-rule`
+denied and read-only tools unaffected; playwright/stitch
+disabled; saved always approvals 0; `main` = `origin/main` =
+`723ee46dbcd170bb17e86cda54f1162c5e3fa816`; working tree clean.
+No new `opencode stats` snapshot was captured for this entry
+(`not captured`).
 
 ## Comparison snapshots
 
