@@ -127,6 +127,8 @@ change, and defects found via `/e2e-probe`.
 | 2026-12-18 | Phase 3-A to C12 dependency security updates and CI reproducibility (Composer advisories 166→0 across A1–A5b incl. Pint formatting follow-up, npm alpinejs/axios removal, npm ci + Node 22 pin in lint workflow, reminder-test time pin, JUnit artifacts) | deps+harness / 22 files in 3 commits (712+/702−) + D-series uncommitted edits at recording | opencode/muse-ember-1.1-free (main sessions; window also includes hy4-flash-free/deepseek probe sessions) | 1 main session + Phase 2/3 `opencode run` probe sessions (manual; exact per-session count not tracked) | No — Pint 1.33 formatting failures required a follow-up formatting pass (A5b fix), and the PHPUnit update was initially blocked by the Pest 4.1.6 conflict (resolved via Pest 4.7.8 + PHPUnit 12.5.33 in A5a); thereafter gates green | 2 fix cycles (Pint formatting follow-up; Pest/PHPUnit resolver investigation) | None in final verify gates; one intermittent Pest failure in the A5b first verify (184/185, test name not captured) never recurred in later local or CI runs | Intentional denials observed (manual): `git push` denied by policy in C7 (user pushed from terminal), `cp *.env*` policy, Plan-mode edit blocks in Phase 2-A | n/a (user phase-gate reviews per sub-phase instead of `/review`) | None found (CI E2E 77 passed 2026-12-17; local calendar-actions 4/4) |
 | 2026-12-30 | Phase 3-F0.1 Laravel Boost `record-rule` permission deny (PR #26, merge `d89692a`) | harness / 1 file (`opencode.jsonc`, +3 lines) | not captured | not captured | Yes — static resolution: all 10 agents deny `laravel-boost_record-rule`; 350-probe before/after showed intended changes only | 1 (edit-tool formatter reformatted the file on first write; reverted and re-applied as the intended +3 lines) | None in the resolution comparison | Intentional denials observed (manual): shell redirect-to-file probes denied as designed; formatter reformat on first edit reverted and redone minimally | n/a (phase-gated reviews) | n/a (no behavior change) |
 | 2026-12-30 | Phase 3-H TaskModalTest determinism fix (PR #27, merge `723ee46`) | test / 1 file (`tests/Feature/TaskModalTest.php`, +8/-1) | not captured | not captured | Yes — single test 30/30 and file 10/10 pass locally; post-merge main CI Pest 245 passed / 910 assertions | 1 investigation-fix cycle (H1-H4) after main CI failure run 52708968659 | Pre-fix main CI failure 1 failed / 244 passed (see incident record below); post-fix main CI green with no recurrence on that run | n/a (manual) | n/a (phase-gated reviews) | Included in CI (green); no E2E changes |
+| 2027-01-01 | Phase K2 R2 required-check enforcement test (scratch replica) | harness-probe / 7 scratch PRs, no production changes | not captured | not captured | Yes — scratch replica: merge rejected for failing/pending/missing required checks (405 with reason), CLEAN when both succeed | 0 | None (all attempts rejected as expected) | Merge API rejections are the intended denials here (manual) | n/a (phase-gated reviews) | Included in scratch CI runs (green paths verified) |
+| 2027-01-01 | Phase K3 R6 direct-push rejection test (scratch replica) | harness-probe / scratch only | not captured | not captured | Yes — direct push to scratch main rejected (GH013); feature-branch push allowed | 0 | None | Direct-push rejection is the intended denial here (manual) | n/a (phase-gated reviews) | n/a (no behavior change) |
 
 ### Phase 2-E outcome (2026-12-15)
 
@@ -310,25 +312,61 @@ re-verification (see the harness.md checklist).
 
 ### Residual-risk register (Phase 3-F, as of 2026-12-30)
 
-- **R2 (required-check merge blocking): unverified.**
-  Registration and the pending-to-success BLOCKED-to-CLEAN
-  transition are observed (PRs #26/#27); whether a failing or
-  missing required check blocks a merge attempt has not been
-  exercised. Needs a disposable PR in a scratch/fork repo;
-  never experiment on this repository main.
-- **R3 (no-space redirects): unverified.** Spaced redirection
-  forms are denied (observed); `>file` / `2>file` spellings have
-  not been probed. Probe only in an isolated scratch repo.
+- **R2 (required-check merge blocking): measured PASS on a
+  scratch replica (2026-12-31); production ruleset not directly
+  rejection-tested.** Cases (each on its own branch/PR from the
+  same scratch base, merge attempted once per case via the Merge
+  API with the head SHA pinned): R2-A ci failure — rejected
+  (HTTP 405, `Required status check "ci" is failing`); R2-B
+  quality failure — rejected (405, quality failing); R2-C ci
+  pending — rejected (405, ci in progress); R2-D quality pending
+  — rejected (405, quality in progress); R2-E ci missing (no
+  check run or status for the context on the head SHA) —
+  rejected (405, `Required status check "ci" is expected`);
+  R2-F quality missing — rejected (405, quality expected);
+  R2-G both success — mergeable CLEAN, no merge attempted.
+  R2-H (same context name from a different integration) was not
+  tested: UNVERIFIED. Overall: main cases measured PASS, part
+  unverified. Evidence: k2-*-merge-attempt.txt files recorded
+  outside the repository (see Phase K2 record below).
+- **R3 (no-space redirects): unverified.** The no-space
+  spellings (`>file`, `2>file`) have not been probed (Phase 3-F
+  residual R3), and their runtime safety is unproven. For the
+  spaced forms, harness.md records an isolated verification
+  for a read command redirected to a file, but neither the
+  exact command nor its raw output is retained in the
+  documents, so that record is treated here as a prior record
+  rather than re-verified evidence. Design mitigations (not
+  runtime proof): the spaced forms are denied by rule for the
+  built-in agents and Plan, Build falls back to `ask` for
+  unlisted shapes, and subagents default to shell `deny`.
+  Probe only in an isolated scratch repo; priority P2.
 - **R4 (background subagent `ask` handling): mechanism
   unverified.** An ask-resolved command was observed executing
   in a background child (see harness.md "Background subagents
   and `ask`"), but whether the client auto-approved or a human
-  did in the parent UI could not be determined. Mitigation is
-  structural: subagent shell defaults to `deny`.
-- **R6 (direct push to main): unverified.** The ruleset contains
-  a `pull_request` rule intended to restrict updates to PR flow;
-  an actual direct-push rejection has not been exercised and
-  must not be tested against this repository main.
+  did in the parent UI could not be determined. Verification
+  would need client-side instrumentation to attribute the
+  approval, which is not available here; the design already
+  assumes the worst case (subagent shell defaults to `deny`,
+  so `ask` is never the only barrier). Priority P3: revisit
+  only if a future client change alters the observed
+  background behavior.
+- **R6 (direct push to main): measured PASS on a scratch
+  replica (2027-01-01); production main not push-tested.**
+  Cases: R6-A direct push to the scratch `main` (dedicated
+  local branch, `HEAD:refs/heads/main`, one attempt) —
+  rejected (GH013: `Changes must be made through a pull
+  request` and `2 of 2 required status checks are expected`);
+  R6-C ordinary feature-branch push — succeeded; R6-B --
+  CONFIG VERIFIED / Runtime UNVERIFIABLE (no bypass actors are
+  registered, which proves only that no explicit bypass is
+  configured, not that no implicit exception exists);
+  R6-D — mergeable state confirmed in the scratch replica
+  (K2 R2-G) and, as reference only, actual merges on this
+  production repository. Keep the replica result and the
+  production track record distinct. Evidence:
+  k3-r6a-push-attempt.txt recorded outside the repository.
 
 ### Verification snapshot (2026-12-30 audit)
 
