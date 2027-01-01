@@ -691,15 +691,19 @@ truth.
   it observed in that configuration, and the previously verified
   read-only Boost tool resolutions were unchanged by this
   permission change. Laravel Boost as a whole is not denied.
-  Runtime rejection has not been tested (the tool was never
-  invoked), and runtime prevention of writes to `.ai/rules` is
-  likewise unverified; do not describe either as proven. The
-  Boost server catalog still includes `record-rule`, but this
-  client did not list it among the exposed tools on 2026-12-30
-  (8 read-only tools listed); treat that absence as an
-  observation consistent with the deny, not as proof of
-  call-time rejection. New, renamed, or removed Boost tools are
-  not covered automatically: re-check the catalog and
+  Runtime behavior was tested only in an isolated A/B copy on
+  2026-12-31 (OpenCode v2.7.0, Laravel Boost v2.11.1): with the
+  deny removed in the copy, `record-rule` was listed (9 tools);
+  with the deny present, it was not (8 tools), and a single
+  invocation attempt through the regular execute
+  interface returned `Unknown tool
+  'laravel-boost.record-rule'` and created no `.ai/`. Explicit
+  call-time permission denial remains unverified: the regular
+  interface did not expose the tool, so call-time permission
+  behavior could not be observed through that interface. Do not
+  describe call-time denial as proven. See
+  `docs/harness-evaluation.md` for the evidence record. New,
+  renamed, or removed Boost tools are not covered automatically: re-check the catalog and
   resolutions on every `boost:update`, and remember that a
   later agent-level allow (for example `laravel-boost_*` or
   `*`) appends after this deny and would override it.

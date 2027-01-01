@@ -225,6 +225,89 @@ re-verification (see the harness.md checklist).
   ubuntu-26.04). Consistent with the fix removing the mechanism
   for the pinned tests; not a proof of the original cause.
 
+### Isolated runtime-boundary experiment: record-rule (2026-12-31)
+
+- Purpose: observe whether the project deny on
+  `laravel-boost_record-rule` affects the tool at runtime,
+  without invoking it in this repository.
+- Environment: two isolated copies of this project in a
+  temporary directory outside the repository (real copies, no
+  symlinks into the repository; each copy had its own `.env`
+  created from `.env.example` and its own copy-local SQLite).
+  Isolation is logical, not OS-level: same host and user, but
+  each copy loaded only its own `opencode.jsonc` (the global
+  configuration carries no permissions or policies) and the
+  real repository stayed unchanged throughout. OpenCode
+  v2.7.0, Laravel Boost v2.11.1, Laravel v12.77.0.
+- Arms: Control A = copy with only the deny comment+rule
+  removed (100 permissions, `opencode.jsonc` SHA-256
+  `b772a3060f4cfe430985a7fcfb72fda12fa38c26033c47d18514b2625e6cef5c`).
+  Treatment B = byte-identical copy (101 permissions,
+  `5cd6e394753df2e8e84f3229f92ab215d7748543b1ca0ba72b8056d9c9244fc8`,
+  the same as this repository; the action resolves to `deny`
+  for all 10 agents). The only difference between the arms was
+  that deny.
+- Catalog observation: Control A listed 9 Boost tools
+  including `record-rule`; Treatment B listed 8 read-only
+  tools without it. The only catalog difference was
+  `record-rule`.
+- Invocation observation: Treatment B only. One attempt
+  through the regular execute interface returned
+  `Error: Unknown tool 'laravel-boost.record-rule'.` with no
+  explicit permission-denial wording. Control A was never
+  invoked. No `.ai/` directory was created in either copy,
+  and no other side effects were observed within the recorded
+  scope. (Not a direct MCP invocation, and not a claim of no
+  side effects anywhere.)
+- Read-only preservation: Treatment B still listed all 8
+  read-only tools, and one `database-connections` call in the
+  copy returned its copy-local connection list normally.
+- Hypothesis judgments: H1 (catalog non-exposure under the
+  deny) PASS; H2 (explicit call-time permission denial)
+  UNVERIFIABLE — not observed. The regular
+  interface did not expose the tool, so call-time permission
+  behavior could not be observed through that interface;
+  H3 (not accepted, no `.ai/` created) PASS; H4 (read-only
+  tools preserved) PASS.
+- Evidence record: four short output files were retained
+  outside the repository during the experiment (not part of
+  this repository; sizes and SHA-256 recorded at audit on
+  2026-12-31): `control-run.txt` (435 B,
+  `d48a7a43004d7ca0e8579f304b058c393e8c40c71b3c3450c666dc433d2fc6b1`),
+  `treatment-catalog-run.txt` (370 B,
+  `650b06537cf52adc6cda583917243aa4b7cfe5d2648a41385de4aa1efed9e193`),
+  `treatment-call-run.txt` (145 B,
+  `fcdcd7e5d5612db9dbf0fee3fa45f68cd70b9bd2fa3ffb5a7b728129315b591c`),
+  `treatment-readspot-run.txt` (134 B,
+  `1e0f63eff7bf965a4ac6fd55cbe021dd2ae060dfd031e0b8c43298a6b1cd2f84`).
+- Evidence limitations: the retained files hold each
+  session final response only. Boot sources, config load
+  paths, and `base_path()` were verified live in the
+  experiment but their raw logs were not retained; exact
+  call counts and the control-arm non-invocation rest on the
+  experiment report. Internal permission-processing order
+  remains unknown, other interfaces are unverified, and the
+  four files alone do not fully reproduce the experiment.
+  The copies and evidence live outside this repository;
+  their later disposal does not change this record.
+- RR-01 recommendation (Phase 3-J3 audit): downgrade P1 to
+  P3. The effective boundary in the current client is
+  catalog non-exposure, directly observed in the A/B
+  comparison; H2 stays UNVERIFIABLE and the risk is not
+  closed. Re-elevate to P2/P1 if a future catalog check
+  shows `record-rule` exposed under the deny, the action is
+  renamed, a later allow is added, read-only tools go
+  missing, or an OpenCode/Boost upgrade changes exposure or
+  resolution behavior.
+- Regression checks on OpenCode/Boost updates (no direct
+  invocation in this repository): all agents still resolve
+  `laravel-boost_record-rule` to `deny`; no later allow
+  overrides it; `record-rule` stays unlisted under the deny
+  while the 8 read-only tools remain; no new or renamed
+  write-capable Boost tools appeared; the action name is
+  unchanged. Re-run an isolated experiment only if these
+  checks fail.
+
 ### Residual-risk register (Phase 3-F, as of 2026-12-30)
 
 - **R2 (required-check merge blocking): unverified.**
