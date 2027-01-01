@@ -311,12 +311,18 @@ branch` ruleset (ID `29106071`) requires `ci` / `quality` and, by
 configuration, a PR (`pull_request` rule) for the default branch.
 Direct pushes to `main` are prohibited **as an operational rule**
 (work integrates through PRs); the required-checks rule alone is not
-the reason, and an actual direct-push rejection has not been
-exercised. Successful-path behavior is proven (PRs #22–#24: checks
+the reason. Successful-path behavior is proven (PRs #22–#24: checks
 recognized on the exact head SHA, pending showing `BLOCKED`, then
-`CLEAN` after success, and post-merge push CI green). Level C —
-whether a failing or missing required check actually blocks a merge
-attempt — remains unverified and must not be described as confirmed.
+`CLEAN` after success, and post-merge push CI green). On
+2026-12-31, the same ruleset settings reproduced on an isolated
+scratch repository rejected merges for failing, pending, and
+missing required checks (HTTP 405 with the required-check reason),
+and on 2027-01-01 a direct push to the scratch `main` was rejected
+also. Those are scratch-environment measurements under identical
+settings, not experiments on this repository; the production
+ruleset itself has not been rejection-tested. Level C for this
+repository therefore remains unverified by direct experiment
+here and must not be described as confirmed.
 The ruleset also does not make OpenCode permissions redundant:
 merge methods permitted in settings (merge commit, squash, rebase)
 remain a human policy choice, with merge commit as the standard.
@@ -572,15 +578,20 @@ Direct pushes to `main` are prohibited **as an operational rule**: work
 integrates through PRs. Technically, the Ruleset contains a
 `pull_request` rule requiring PRs for the default branch, which is the
 mechanism intended to restrict updates to PR flow; the required-checks
-rule by itself is not cited as a direct-push blocker, and an actual
-direct-push rejection has not been exercised. Do not claim more than the
-configuration shows.
+rule by itself is not cited as a direct-push blocker. A direct-push
+rejection was measured on 2027-01-01 in an isolated scratch
+repository carrying the same ruleset settings (GH013: changes must
+be made through a pull request); this repository's own `main` has
+not been push-tested. Do not claim more than the configuration and
+that scratch measurement show.
 
-Level C verification remains open: PRs #22 and #23 showed the pending
-(BLOCKED) to success (CLEAN) transition, but whether a failing or missing
-required check blocks a merge attempt has not been independently tested.
-Keep this distinct from the registration-level confirmation in
-"CI is the final gate" above.
+Level C is measured in the scratch replica and open for this
+repository: PRs #22 and #23 showed the pending (BLOCKED) to success
+(CLEAN) transition here, and on 2026-12-31 the replica rejected
+merges for failing, pending, and missing required checks. Whether
+this repository's ruleset blocks a merge attempt has not been
+independently tested here. Keep this distinct from the
+registration-level confirmation in "CI is the final gate" above.
 
 OpenCode permissions as currently resolved (`opencode debug agents`,
 2026-12-30): a normal `git push` is `ask` for Build and `deny` for
